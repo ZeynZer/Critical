@@ -281,8 +281,8 @@ export function lens(canvas) {
 export const POST = {
   onde: ['Onde de choc', 'Des ondes partent du bas de la cuve et déforment tout sur leur passage.',
     'vec2 cc=vec2(.5,.92)*uRes; float d=length(p-cc), w=mod(uT*260.,length(uRes)*1.3), f=exp(-pow((d-w)/16.,2.)); vec2 dir=(p-cc)/max(d,1.); c=tex(p-dir*f*11.)+f*.10;'],
-  eau: ['Sous l\'eau', 'Tout ondule doucement, avec des reflets de lumière dansants ; les couleurs des astres restent les mêmes.',
-    'vec2 q=p+vec2(sin(p.y*.045+uT*1.6),cos(p.x*.04+uT*1.3))*3.; c=tex(q); float ca=pow(abs(sin(p.x*.05+uT)+sin(p.y*.06-uT*1.3)+sin((p.x+p.y)*.03+uT*.7))/3.,3.); c+=vec3(1.,.98,.95)*ca*.10;'],
+  eau: ['Sous l\'eau', 'Tout ondule doucement, comme vu à travers l\'eau ; les couleurs ne changent pas.',
+    'vec2 q=p+vec2(sin(p.y*.045+uT*1.6),cos(p.x*.04+uT*1.3))*3.; c=tex(q);'],
   aurore: ['Aurore', 'Des voiles de couleur ondulent au-dessus de la cuve.',
     'c=tex(p); float b1=sin(uv.x*6.+uT*.6+sin(uv.y*3.+uT*.4)*2.); float band=smoothstep(.6,1.,b1)*smoothstep(1.,.15,uv.y); c+=mix(vec3(.2,1.,.6),vec3(.6,.3,1.),.5+.5*sin(uv.x*3.+uT))*band*.35;'],
 };

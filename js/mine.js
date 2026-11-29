@@ -104,6 +104,7 @@ function onEvents() {
     else if (e.t === 'pierce') {
       // saut : l'espace se contracte (implosion), bang, puis le nouveau secteur se déploie — voir draw() et bang()
       texA = texB; texB = makeTex(e.depth); warp = 1; shake = 6; callout = null;
+      { const fk = Object.keys(FX_SECT).find((k) => FX_SECT[k] === e.depth + 1); if (fk && !G.duel && !G.sandbox) { anom = { fx: fk, t0: T + 1.2 }; sv.fxU = sv.fxU || {}; if (!sv.fxU[fk]) { sv.fxU[fk] = 1; save(); setTimeout(() => H.toast(`Effet débloqué : ${FX_NAMES[fk][0]} · équipe-le dans Collection › Effets`), 2600); } } }
       warpMsg = ['SECTEUR ' + (e.depth + 1), (G.mod.n || sectorName(e.depth)).toUpperCase() + ' · +' + fmt(e.pts), e.depth];
       A.chestRise(0.75); H.vib(20);
       H.track('depth', e.depth + 1, true); if (!G.nop) H.goal('sector', { n: e.depth + 1 });
@@ -456,14 +457,21 @@ function txt(s, x, y, size, col, align = 'center', font = 'Orbitron', weight = 9
 // « Selon le secteur » : ambiance de la règle du secteur + anomalies Grand Vide / Horizon (30 s). Les joueurs n'ont aucun effet pour l'instant.
 export const FX_LIST = [['vide', 'Grand Vide', 'La cuve est noire : chaque astre n\'éclaire qu\'autour de lui.'],
   ['horizon', 'Horizon', 'La lumière se courbe autour des trous noirs et quasars (vraie lentille). Lâche un trou noir pour le voir.']];
-let testFx = '', secLens = false; const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let testFx = '', secLens = false, anom = null; const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 export function setTestFx(name, admin) { testFx = admin ? String(name || '') : ''; secLens = !!admin; }
 export const testFxName = () => testFx;
-const darkOn = () => (G && !G.duel && testFx === 'vide' ? 1 : 0);
-const horizonOn = () => (G && !G.duel && testFx === 'horizon' ? 1 : 0);
+// Effets pour tous : chacun se révèle dans « son » secteur (anomalie de 25 s), puis se débloque et s'équipe dans Collection › Effets.
+export const FX_SECT = { eau: 2, onde: 3, aurore: 4, vide: 5, horizon: 6 }; // numéro de secteur (1 = départ)
+const FX_NAMES = { eau: ['Sous l\'eau', 'Tout ondule doucement, comme vu à travers l\'eau.'], onde: ['Onde de choc', 'Des ondes partent du bas de la cuve et déforment tout sur leur passage.'], aurore: ['Aurore', 'Des voiles de couleur ondulent au-dessus de la cuve.'], vide: ['Grand Vide', 'La cuve est noire : chaque astre n\'éclaire qu\'autour de lui.'], horizon: ['Horizon', 'La lumière se courbe autour des trous noirs et des quasars.'] };
+const anomFx = () => (anom && T >= anom.t0 && T - anom.t0 < 25 ? anom.fx : '');
+const curFx = () => (!G || G.duel ? '' : testFx || anomFx() || sv.fx || '');
+export function fxInfo() { sv.fxU = sv.fxU || {}; return Object.keys(FX_SECT).map((k) => ({ k, n: FX_NAMES[k][0], d: FX_NAMES[k][1], sector: FX_SECT[k], own: !!sv.fxU[k], on: sv.fx === k, shader: !!LQ.POST[k] || k === 'horizon', ok: LQ.supported() || k === 'vide' })); }
+export function fxEquip(k) { sv.fxU = sv.fxU || {}; if (k && !sv.fxU[k]) return 'locked'; sv.fx = k || ''; save(); H.refresh(); return 'ok'; }
+const darkOn = () => (curFx() === 'vide' ? 1 : 0);
+const horizonOn = () => (curFx() === 'horizon' ? 1 : 0);
 let dkC = null, dkX = null, lensG = null, lensFail = false, postG = null, postFail = false; const lensC = document.createElement('canvas'), postC = document.createElement('canvas');
 function sectorFront() { // devant les astres (sous la ligne de défaite et l'interface)
-  if (!testFx || !G) return;
+  const fx = curFx(); if (!fx || !G) return;
   let an = darkOn();
   if (an > 0) { // Grand Vide : ténèbres, chaque astre éclaire autour de lui ; la zone de lâcher reste un peu visible
     const x0 = B.x - 4, y0 = B.y - 40, w = B.w + 8, h = B.h + 44, k = Math.min(DPR, 1.5);
@@ -481,17 +489,17 @@ function sectorFront() { // devant les astres (sous la ligne de défaite et l'in
   if (an > 0) { // Horizon : lumière courbée autour des trous noirs et quasars (shader pour l'admin, anneau de photons pour tous)
     const L = G.bodies.filter((b) => b.k === 'c' && (b.tier === 10 || b.tier === 11)).slice(0, 6);
     let done = false;
-    if (secLens && L.length && !lensFail && LQ.supported()) {
+    if (L.length && !lensFail && LQ.supported()) {
       if (!lensG) { lensG = LQ.lens(lensC); if (!lensG) lensFail = true; }
       if (lensG) { const x0 = B.x - 4, y0 = B.y - 40, w = B.w + 8, h = B.h + 44, k = cv.width / W;
         try { lensG.render(cv, x0 * k, y0 * k, w * k, h * k, L.map((b) => ({ x: sx(b.x) - x0, y: sy(b.y) - y0, r: b.r * B.u, s: an })), w, h, Math.min(k, 1.5), 0.16); ctx.drawImage(lensC, x0, y0, w, h); done = true; } catch (e) { lensFail = true; } }
     }
     for (const b of L) { const x = sx(b.x), y = sy(b.y), r = b.r * B.u; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, r * 1.3, x, y, r * (done ? 1.9 : 2.3)); g.addColorStop(0, `rgba(255,210,150,${(done ? 0.12 : 0.28) * an})`); g.addColorStop(0.35, `rgba(255,170,90,${(done ? 0.05 : 0.12) * an})`); g.addColorStop(1, 'rgba(255,170,90,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, TAU); ctx.fill(); ctx.restore(); }
   }
-  if (LQ.POST[testFx] && !postFail && LQ.supported()) { // post-traitement de toute la cuve
+  if (LQ.POST[fx] && !postFail && LQ.supported()) { // post-traitement de toute la cuve
     if (!postG) { postG = LQ.post(postC); if (!postG) postFail = true; }
     if (postG) { const x0 = B.x - 4, y0 = B.y - 40, w = B.w + 8, h = B.h + 44, k = cv.width / W;
-      try { if (postG.render(testFx, cv, x0 * k, y0 * k, w * k, h * k, w, h, Math.min(k, 1.5), RM ? 0 : T)) { ctx.save(); rr(x0, y0, w, h, 22); ctx.clip(); ctx.drawImage(postC, x0, y0, w, h); ctx.restore(); } } catch (e) { postFail = true; } }
+      try { if (postG.render(fx, cv, x0 * k, y0 * k, w * k, h * k, w, h, Math.min(k, 1.5), RM ? 0 : T)) { ctx.save(); rr(x0, y0, w, h, 22); ctx.clip(); ctx.drawImage(postC, x0, y0, w, h); ctx.restore(); } } catch (e) { postFail = true; } }
   }
 }
 // Verre liquide (réservé admin) : les cases RÉSERVE et SUIVANT réfractent la cuve qu'elles recouvrent ; les astres sont dessinés par-dessus, nets.
@@ -810,7 +818,7 @@ const HTML2 = `<div class="modal" id="mn-m-duel"><div class="card glass"><h2 id=
 const entries = () => [
   ...BODIES.slice(0, F.MAX_TIER).map((b, i) => ({ key: String(i), name: b[0], tier: i, v: 0, ok: !!sv.cx[i], sub: '', info: powerText(i, 0) })),
   ...GAL.map((g, v) => ({ key: F.MAX_TIER + ':' + v, name: g.n, tier: F.MAX_TIER, v, p: F.GALAXY[v], ok: !!sv.cx[F.MAX_TIER + ':' + v], sub: odds(F.GALAXY[v]), info: powerText(F.MAX_TIER, v) })),
-  ...Object.keys(VAR).flatMap((t) => Object.keys(VAR[t]).map(Number).sort().map((v) => ({ key: t + ':' + v, name: VAR[t][v][0], tier: +t, v, p: vOdds(+t, v) || undefined, ok: !!sv.cx[t + ':' + v], sub: v === 9 ? 'Fusion' : vOdds(+t, v) ? odds(vOdds(+t, v)) : 'Pack · ' + RAR[CAT[t][v].r], r: catR(+t, v), info: powerText(+t, v) }))),
+  ...Object.keys(VAR).flatMap((t) => Object.keys(VAR[t]).map(Number).sort().map((v) => ({ key: t + ':' + v, name: VAR[t][v][0], tier: +t, v, p: vOdds(+t, v) || undefined, ok: !!sv.cx[t + ':' + v], sub: v === 9 ? 'Fusion' : CAT[t] && CAT[t][v] && CAT[t][v].src === 'pet' ? 'Élevage · exclusif' : vOdds(+t, v) ? odds(vOdds(+t, v)) : 'Pack · ' + RAR[CAT[t][v].r], r: catR(+t, v), info: powerText(+t, v) }))),
   ...Object.keys(SECRETS).map((id) => ({ key: id, name: SECRETS[id][0], tier: -1, v: 0, ok: !!sv.cx[id], sub: SECRETS[id][1], info: '' })),
 ];
 const parseKey = (k) => { const m = /^(\d{1,2})(?::(\d))?$/.exec(String(k)); return m && +m[1] <= F.MAX_TIER ? { tier: +m[1], v: +(m[2] || 0) } : null; };
@@ -975,7 +983,7 @@ function onMotion(e) { // le téléphone accélère d'un côté : les astres par
 }
 function endShaker() { // fin d'un Shaker : record propre au mode, récompenses comme une partie normale (pas de classement en ligne)
   teleRun('shaker'); const rec = G.score > (sv.shaker | 0), lv0 = levelOf(sv.xp).level; sv.shakerRuns = (sv.shakerRuns | 0) + 1; if (rec) sv.shaker = G.score; save();
-  H.track('runs', 1); H.goal('run', { score: G.score, sector: G.depth + 1, over: G.over, drops: G.drops, chain: G.maxChain, tier: G.maxTier });
+  H.track('runs', 1); petGain(); H.goal('run', { score: G.score, sector: G.depth + 1, over: G.over, drops: G.drops, chain: G.maxChain, tier: G.maxTier });
   addXp(Math.min(300, Math.round(G.depth * 25 + G.score / 400))); const gain = Math.min(800, Math.round(G.depth * 50 + G.score / 200)) + G.bonus * 10 + (rec && sv.shakerRuns > 1 ? 200 : 0); if (G.over) A.fail();
   setTimeout(() => {
     grant(gain, rec && sv.shakerRuns > 1 ? 'dont 200 : record Shaker' : ''); const L = levelInfo(); $('#mn-xp').innerHTML = `<span>NIVEAU ${L.level}${L.level > lv0 ? ' · NIVEAU SUPÉRIEUR !' : ''}</span><i><b style="width:${Math.round(L.pct * 100)}%;background:${rgba(L.col, 1)}"></b></i><small>+${fmt(G.xpGain | 0)} XP · ${fmt(L.cur)} / ${fmt(L.need)}</small>`;
@@ -1064,6 +1072,7 @@ export function upgradeCard(k) {
   sv.fr -= c.up.frag; spend(c.up.dust, 'Amélioration ' + c.name); sv.stars = sv.stars || {}; sv.stars[k] = c.stars + 1; addXp(20 * c.stars, true); save(); H.refresh(); return 'ok';
 }
 export const cardInfo = (k) => deckCard(String(k));
+export function unlockCard(k) { if (!parseKey(k)) return; sv.cx[k] = 1; sv.inv[k] = Math.max(1, sv.inv[k] | 0); save(); H.refresh(); }
 export function deckPreset(i) { sv.deckSel = i ? 1 : 0; deckRaw(); save(); H.refresh(); }
 export function buySlot() { const s = sv.slots || 2; if (s >= DECK_MAX) return 'max'; const c = SLOT_COST[s + 1]; if (!spend(c, 'Emplacement de deck ' + (s + 1))) return 'poor'; sv.slots = s + 1; save(); H.refresh(); return 'ok'; }
 // Toutes les cartes du jeu pour l'écran Collection : rareté 0..5, genre, exemplaires, état d'équipement
@@ -1129,7 +1138,7 @@ function endRun() {
   const prevBest = sv.best, prevRuns = sv.runs;
   const rec = { s: G.score > sv.best, d: G.depth + 1 > sv.depth, c: G.maxChain > sv.chain };
   sv.runs++; if (rec.s) sv.best = G.score; if (rec.d) sv.depth = G.depth + 1; if (rec.c) sv.chain = G.maxChain; sv.tier = Math.max(sv.tier, G.maxTier + 1); save();
-  H.track('score', G.score, true); H.track('runs', 1); H.goal('run', { score: G.score, sector: G.depth + 1, over: G.over, drops: G.drops, chain: G.maxChain, tier: G.maxTier });
+  H.track('score', G.score, true); H.track('runs', 1); petGain(); H.goal('run', { score: G.score, sector: G.depth + 1, over: G.over, drops: G.drops, chain: G.maxChain, tier: G.maxTier });
   const gain = Math.min(800, Math.round(G.depth * 50 + G.score / 200)) + G.bonus * 10, lv0 = levelOf(sv.xp).level; addXp(Math.min(300, Math.round(G.depth * 25 + G.score / 400))); // proportionnel au jeu réel : rien à gagner à saborder une partie
   if (G.over) A.fail();
   const rvTxt = rvDone ? `Tu as dépassé ${rv.name} !` : rv ? `À ${fmt(rv.score - G.score)} points de ${rv.name}.` : '';
@@ -1143,11 +1152,12 @@ function endRun() {
   }, G.over ? 900 : 0);
   refreshTitle();
 }
+const petGain = () => { if (!G || G.nop || !H.pet) return; const n = H.pet({ fusions: G.fusions, depth: G.depth }); if (n) setTimeout(() => H.toast(`+${n} poussière stellaire pour ton astre (Élevage)`), 2400); }; // nourriture d'élevage gagnée en jouant
 function endBlitz() { // fin d'un Blitz : record propre au mode, classement Blitz, récompenses proportionnelles
   teleRun('blitz');
   const B2 = G.blitz, rec = G.score > (sv.blitz | 0), lv0 = levelOf(sv.xp).level; sv.blitzRuns = (sv.blitzRuns | 0) + 1; if (rec) sv.blitz = G.score; save();
   rankLine(null); H.submit({ blitz: true, score: G.score, sector: G.depth + 1, tier: G.maxTier, seed: G.seed, log: G.log, steps: G.n }).then(rankLine, () => {});
-  H.track('runs', 1); addXp(Math.min(200, Math.round(G.score / 300))); const gain = Math.min(500, Math.round(G.score / 150)) + (rec && sv.blitzRuns > 1 ? 200 : 0); if (G.over) A.fail(); // +200 : record Blitz battu
+  H.track('runs', 1); petGain(); addXp(Math.min(200, Math.round(G.score / 300))); const gain = Math.min(500, Math.round(G.score / 150)) + (rec && sv.blitzRuns > 1 ? 200 : 0); if (G.over) A.fail(); // +200 : record Blitz battu
   setTimeout(() => {
     grant(gain, rec && sv.blitzRuns > 1 ? 'dont 200 : record Blitz' : ''); const L = levelInfo(); $('#mn-xp').innerHTML = `<span>NIVEAU ${L.level}${L.level > lv0 ? ' · NIVEAU SUPÉRIEUR !' : ''}</span><i><b style="width:${Math.round(L.pct * 100)}%;background:${rgba(L.col, 1)}"></b></i><small>+${fmt(G.xpGain | 0)} XP · ${fmt(L.cur)} / ${fmt(L.need)}</small>`;
     $('#mn-ot').textContent = rec && sv.blitzRuns > 1 ? 'Nouveau record Blitz !' : G.timeout ? 'Temps écoulé' : 'Effondrement'; $('#mn-share').hidden = true; $('#mn-again').textContent = 'Rejouer le Blitz';
@@ -1174,7 +1184,7 @@ function endChal(c) { // fin d'un défi du jour : réussi (objectif atteint à t
 }
 function newRun(seed, keep, opt) {
   if (!keep) dropRun(); fpsN = fpsT = 0; G = F.newGame(seed, opt); G.nop = !!(opt && (opt.sandbox || opt.rep || opt.duel)); G.duel = !!(opt && opt.duel); $('#mn').classList.toggle('sbx', !!G.sandbox); $('#mn').classList.toggle('rpl', !!(opt && opt.rep)); G.bonus = 0; warp = slow = 0; want = false; reveal = null; aimT = F.W / 2; A.setMood(0); ended = false; parts = []; rings = []; labels = []; pops.clear(); callout = null; shown = 0; ghosts = []; shake = flash = 0; aimX = F.W / 2; aiming = false;
-  resize(); // la hauteur de la cuve dépend du mode (Blitz : plus basse)
+  resize(); anom = null; // la hauteur de la cuve dépend du mode (Blitz : plus basse)
   $('#mn-bot').hidden = !(opt && opt.bot);
   if (!(opt && (opt.sandbox || opt.rep || opt.duel || opt.daily || opt.bot)) && deckKeys().length) F.equip(G, deckLoad()); // l'en-tête du journal consigne le deck (cartes, étoiles) : rediffusion identique
   texB = makeTex(0); texA = null; $('#mn-m-over').classList.remove('on');

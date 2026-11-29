@@ -42,6 +42,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.co-c.on .fx::before,.co-c.r5.on .rb{animation:none}}
 .co-c .stx{font:800 8.5px var(--disp);letter-spacing:.04em;color:#ffd75a;text-shadow:0 0 6px rgba(255,200,80,.6);position:relative;z-index:1}
 .dk-up{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}.dk-up>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dk-up b{font-size:12.5px}.dk-up small{font-size:11px;line-height:1.35;color:rgba(255,255,255,.65)}.dk-up em{font-style:normal;color:#ffd75a;font-size:12px}.dk-up button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:0;font:800 10.5px var(--disp);color:#fff;background:linear-gradient(135deg,#ffb347,#ff5fd8)}.dk-up button:disabled{opacity:.4}
+.fx-l{display:flex;flex-direction:column;gap:8px}.fx-c{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;border-radius:18px;text-align:left;color:#fff;background:radial-gradient(120% 90% at 0 0,rgba(160,120,255,.2),rgba(255,255,255,.03));border:1.5px solid rgba(255,255,255,.14)}.fx-c b{font:800 14px var(--disp)}.fx-c small{font-size:12px;line-height:1.35;color:rgba(255,255,255,.65)}.fx-c em{margin-top:3px;font:800 10.5px var(--disp);letter-spacing:.05em;font-style:normal;color:#c79bff}.fx-c.on{border-color:#5dffc0;background:radial-gradient(120% 90% at 0 0,rgba(93,255,192,.22),rgba(255,255,255,.03))}.fx-c.on em{color:#5dffc0}.fx-c.lock{opacity:.55}
 .co-empty{padding:30px 10px;text-align:center;color:rgba(255,255,255,.55);font-size:13px}
 .co-h{margin:6px 0 0;font:800 11px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)}.co-p{margin:0;font-size:12px;line-height:1.45;color:rgba(255,255,255,.6)}
 .dk-pre{display:flex;gap:6px}.dk-pre button{flex:1;height:34px;border-radius:17px;font:800 11px var(--disp);color:rgba(255,255,255,.65);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}.dk-pre button.on{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4)}
@@ -54,11 +55,14 @@ const CSS = `
 .dk-sk{display:flex;flex-wrap:wrap;gap:6px}.dk-sk button{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:11px}
 .th-g{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.th-c{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:18px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12);text-align:left}.th-c.on{border-color:#5dffc0}.th-c canvas{width:100%;height:auto;border-radius:12px;display:block;aspect-ratio:160/84;object-fit:cover}.th-c b{font-size:13px}.th-c button{height:34px;border-radius:17px;border:0;font:800 11px var(--disp);color:#fff;background:linear-gradient(135deg,#5b8cff,#b46bff);display:flex;align-items:center;justify-content:center;gap:6px}.th-c.on button{background:rgba(93,255,192,.22);color:#5dffc0}
 `;
+let goTab = null;
+export const openTab = (t) => { if (goTab) goTab(t); };
 export function mount(page, api) {
   const st = make('style'); st.textContent = CSS; document.head.appendChild(st);
   let S = { tab: 'cards', rar: -1, kind: 'all', sort: 'rar-desc', q: '' }; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ } const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, q: '' })); } catch (e) { /* ignore */ } };
   const root = make('div', 'co'), tabs = make('div', 'co-tabs'), body = make('div', 'co-body'); root.append(tabs, body); page.append(root);
-  const TABS = [['cards', 'Cartes'], ['deck', 'Deck'], ['packs', 'Packs'], ['decors', 'Décors']]; let packsBox = null;
+  goTab = (t) => { S.tab = t; save(); render(); };
+  const TABS = [['cards', 'Cartes'], ['deck', 'Deck'], ['packs', 'Packs'], ['effets', 'Effets'], ['decors', 'Décors']]; let packsBox = null;
   const paintTabs = () => { tabs.textContent = ''; for (const [k, n] of TABS) { const b = make('button', S.tab === k ? 'on' : '', n); b.addEventListener('click', () => { S.tab = k; save(); api.sfx && api.sfx(); render(); }); tabs.append(b); } };
   const thumbs = new Map(); // vignettes déjà dessinées : un filtre ou un tri ne redessine plus aucun astre, il recopie l'image
   const jobs = []; let jobRaf = 0; // dessins d'astres pas encore en cache : par petits paquets (6 ms par image au plus), dans l'ordre de la grille
@@ -158,9 +162,17 @@ export function mount(page, api) {
     body.append(make('p', 'co-p', 'L\'ambiance de fond de la cuve. Un décor acheté est à toi pour toujours.')); const g = make('div', 'th-g'); body.append(g);
     for (const t of api.themes.list()) { const c = make('div', 'th-c' + (t.on ? ' on' : '')); c.append(api.themes.preview(t.th, 160, 84), make('b', '', esc(t.n))); const b = make('button', '', t.on ? 'Équipé' : t.own ? 'Équiper' : `Acheter · ${fmt(t.cost)} ${api.icon || ''}`); b.addEventListener('click', () => { if (t.on) return; const r = api.themes.use(t.id); api.toast(r === 'ok' ? (t.own ? 'Décor équipé' : 'Décor acheté et équipé') : r === 'poor' ? 'Pas assez de Voidium' : ''); render(); }); c.append(b); g.append(c); }
   }
+  /* ---------- effets visuels : chacun se révèle dans son secteur, puis s'équipe ici ---------- */
+  function effets() {
+    const L = api.fx ? api.fx.info() : []; body.append(make('p', 'co-p', 'Chaque effet transforme ta cuve (purement visuel). Tu le découvres en atteignant son secteur : il s\'y déclenche 25 secondes, puis il est à toi pour toujours. Un seul effet équipé à la fois ; inactif en duel.'));
+    const box = make('div', 'fx-l'); body.append(box);
+    const none = make('button', 'fx-c' + (!L.some((x) => x.on) ? ' on' : ''), '<b>Aucun effet</b><small>La cuve telle quelle.</small>'); none.addEventListener('click', () => { api.fx.equip(''); api.sfx && api.sfx(); render(); }); box.append(none);
+    for (const f of L) { const c = make('button', 'fx-c' + (f.on ? ' on' : '') + (f.own ? '' : ' lock'), `<b>${esc(f.n)}</b><small>${esc(f.d)}</small><em>${f.own ? (f.on ? 'Équipé' : f.ok ? 'Équiper' : 'Indisponible sur cet appareil') : '🔒 Atteins le secteur ' + f.sector}</em>`);
+      c.addEventListener('click', () => { if (!f.own) return api.toast(`Atteins le secteur ${f.sector} pour découvrir cet effet`); if (!f.ok) return api.toast('Cet effet demande un appareil plus récent'); api.fx.equip(f.on ? '' : f.k); api.vib && api.vib(10); render(); }); box.append(c); }
+  }
   function render() {
     paintTabs(); const sc = body.scrollTop; for (const ch of [...body.children]) if (ch !== packsBox) ch.remove(); if (packsBox) packsBox.hidden = S.tab !== 'packs';
-    if (S.tab === 'cards') cards(); else if (S.tab === 'deck') deck(); else if (S.tab === 'decors') decors(); else if (S.tab === 'packs') { if (!packsBox) { packsBox = make('div'); body.append(packsBox); api.mountPacks(packsBox); } packsBox.hidden = false; }
+    if (S.tab === 'cards') cards(); else if (S.tab === 'deck') deck(); else if (S.tab === 'decors') decors(); else if (S.tab === 'effets') effets(); else if (S.tab === 'packs') { if (!packsBox) { packsBox = make('div'); body.append(packsBox); api.mountPacks(packsBox); } packsBox.hidden = false; }
     body.scrollTop = sc;
   }
   render(); return { refresh() { if (S.tab !== 'cards' || !page.contains(document.activeElement)) render(); } };

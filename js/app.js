@@ -13,7 +13,8 @@ import * as COLL from './collection.js';
 import * as CHP from './challenges.js';
 import * as VOID from './voidium.js';
 import * as EVENT from './event.js';
-import { equipable } from './catalog.js';
+import { equipable, CAT } from './catalog.js';
+import * as PET from './pet.js';
 import { ACCENTS } from './style.js';
 import * as PACKUI from './packui.js';
 import * as CLOUD from './cloud.js';
@@ -21,7 +22,7 @@ import * as LQ from './liquid.js';
 
 const $ = (s) => document.querySelector(s);
 const KEY = 'critical.v1';
-const S = { sfx: true, mus: true, vib: true, quick: false, lq: false, lqa: false, lqp: false, lqf: false, fx: '' };
+const S = { sfx: true, mus: true, vib: true, quick: false, lq: false, lqa: false, lqp: false, lqf: false, fx: '', lq2: true };
 try { Object.assign(S, (JSON.parse(localStorage.getItem(KEY) || '{}').set) || {}); } catch (e) { /* stockage indisponible */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ set: S })); } catch (e) { /* ignore */ } };
 const vib = (p) => { if (S.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { /* ignore */ } };
@@ -40,28 +41,30 @@ const tap = (id, f) => $(id).addEventListener('click', () => { A.ui(); vib(9); f
 tap('#o-prof', () => { $('#m-settings').classList.remove('on'); RANK.openMyProfile(); });
 tap('#o-save', () => { $('#m-settings').classList.remove('on'); CLOUD.open(toast); });
 tap('#o-install', () => { $('#m-settings').classList.remove('on'); INSTALL.show(); });
-tap('#b-set2', () => { $('#o-admin').hidden = !RANK.isAdmin(); $('#o-install').hidden = !INSTALL.canInstall(); $('#o-name').textContent = RANK.name() || 'Choisir un pseudo'; $('#o-tele').checked = TELE.enabled(); $('#o-sfx').checked = S.sfx; $('#o-mus').checked = S.mus; $('#o-vib').checked = S.vib; $('#o-gh').checked = MINE.ghostOn(); $('#o-quick').checked = S.quick; $('#o-lqw').hidden = !RANK.isAdmin(); $('#o-lqaw').hidden = !RANK.isAdmin(); $('#o-lqpw').hidden = !RANK.isAdmin(); $('#o-lqp').checked = !!S.lqp; $('#o-lqp').disabled = !LQ.supported(); $('#o-lqa').checked = !!S.lqa; $('#o-lqa').disabled = !LQ.supported(); $('#o-lq').checked = !!S.lq; $('#o-lq').disabled = !LQ.supported(); $('#o-duel').checked = !RANK.noDuel(); $('#m-settings').classList.add('on'); });
+tap('#b-set2', () => { $('#o-admin').hidden = !RANK.isAdmin(); $('#o-install').hidden = !INSTALL.canInstall(); $('#o-name').textContent = RANK.name() || 'Choisir un pseudo'; $('#o-tele').checked = TELE.enabled(); $('#o-sfx').checked = S.sfx; $('#o-mus').checked = S.mus; $('#o-vib').checked = S.vib; $('#o-gh').checked = MINE.ghostOn(); $('#o-quick').checked = S.quick; $('#o-lqw').hidden = false; $('#o-lq').checked = S.lq2 !== false; $('#o-lqaw').hidden = !RANK.isAdmin(); $('#o-lqpw').hidden = !RANK.isAdmin(); $('#o-lqp').checked = !!S.lqp; $('#o-lqp').disabled = !LQ.supported(); $('#o-lqa').checked = !!S.lqa; $('#o-lqa').disabled = !LQ.supported(); $('#o-lq').disabled = !LQ.supported(); $('#o-duel').checked = !RANK.noDuel(); $('#m-settings').classList.add('on'); });
 tap('#o-close', () => $('#m-settings').classList.remove('on'));
 $('#o-sfx').onchange = (e) => { S.sfx = e.target.checked; A.setSfx(S.sfx); save(); };
 $('#o-mus').onchange = (e) => { S.mus = e.target.checked; A.setMusic(S.mus); save(); };
 $('#o-duel').onchange = (e) => RANK.setNoDuel(!e.target.checked);
 $('#o-quick').onchange = (e) => { S.quick = e.target.checked; save(); };
 const lqApply = () => { // verre liquide : réservé à l'administrateur ; Full Glass (console admin) active tout d'un coup
-  const ad = RANK.isAdmin() && LQ.supported(), fu = ad && !!S.lqf, v = ad && (!!S.lq || fu);
+  const ad = RANK.isAdmin() && LQ.supported(), fu = ad && !!S.lqf, v = LQ.supported() && (S.lq2 !== false || fu); // verre liquide (barre d'onglets, cases) : pour tous, activé par défaut
   MINE.setTestFx(S.fx, RANK.isAdmin()); // banc d'effets (console admin › Shaders) : jamais chez les joueurs
   LQ.setOn(v); LQ.tabBar(v && !fu); LQ.setFull(fu); LQ.setOrbs(ad && !!S.lqa); LQ.setPane(ad && (!!S.lqp || fu));
 }; // verre liquide : réservé à l'administrateur pour l'instant
 $('#o-lqp').onchange = (e) => { S.lqp = e.target.checked; save(); lqApply(); toast(S.lqp ? 'Cuve en verre liquide activée' : 'Cuve en verre liquide désactivée'); };
 $('#o-lqa').onchange = (e) => { S.lqa = e.target.checked; save(); lqApply(); toast(S.lqa ? 'Astres en verre liquide activés' : 'Astres en verre liquide désactivés'); };
-$('#o-lq').onchange = (e) => { S.lq = e.target.checked; save(); lqApply(); toast(S.lq ? 'Verre liquide activé' : 'Verre liquide désactivé'); };
+$('#o-lq').onchange = (e) => { S.lq2 = e.target.checked; save(); lqApply(); toast(S.lq2 ? 'Verre liquide activé' : 'Verre liquide désactivé'); };
 $('#o-tele').onchange = (e) => TELE.setEnabled(e.target.checked);
 $('#o-gh').onchange = (e) => MINE.setGhost(e.target.checked);
 $('#o-vib').onchange = (e) => { S.vib = e.target.checked; save(); vib([14, 40, 14]); };
 
 // modules (chacun ajoute ses boutons au menu, home.js les met en page)
 TELE.init();
+PET.init({ paint: MINE.paintAstre, name: (k) => (MINE.astreInfo(k) || {}).name || MINE.tierName(+k), unlock: MINE.unlockCard, toast, vib, sfx: () => A.ui(), today,
+  rare: (t) => !!(CAT[t] && CAT[t][1]), style: (t) => Object.keys(CAT[t] || {}).map(Number).filter((v) => (v === 2 || v === 3) && CAT[t][v].src === 'drop') });
 CLOUD.init({ secret: RANK.secretKey, busy: () => !MINE.canNotify() }); // sauvegarde cloud silencieuse (progression retrouvable avec un code)
-MINE.init({ tele: TELE.run, eloReport: RANK.eloReport, goal: (n, d) => { GOALS.event(n, d); TELE.goal(n, d); }, back: () => { if (!MINE.isNew()) HOME.hint(); }, vib, toast, today, time: (sec) => { QS.time(); RANK.reportTime(sec); }, track: QS.track, quests: QS.html, refresh, submit: RANK.submit, rank: RANK.open, challenge: RANK.challenge, challengeCancel: RANK.challengeCancel, name: RANK.name, rival: RANK.rival, runOf: RANK.runOf, askName: RANK.askName, named: () => !!RANK.name(), online: RANK.ready });
+MINE.init({ pet: PET.fromRun, tele: TELE.run, eloReport: RANK.eloReport, goal: (n, d) => { GOALS.event(n, d); TELE.goal(n, d); }, back: () => { if (!MINE.isNew()) HOME.hint(); }, vib, toast, today, time: (sec) => { QS.time(); RANK.reportTime(sec); }, track: QS.track, quests: QS.html, refresh, submit: RANK.submit, rank: RANK.open, challenge: RANK.challenge, challengeCancel: RANK.challengeCancel, name: RANK.name, rival: RANK.rival, runOf: RANK.runOf, askName: RANK.askName, named: () => !!RANK.name(), online: RANK.ready });
 RANK.init({ view: MINE.viewCard, level: () => MINE.levelInfo().level, replay: MINE.openReplay, invite: MINE.inviteDuel, joinDuel: MINE.joinDuel, canNotify: MINE.canNotify, track: (...a) => { QS.track(...a); if (a[0] === 'likes') GOALS.event('like'); }, receive: (d, x, note, pack, n) => { if (d) MINE.grant(d, note || 'Cadeau'); if (x) MINE.giveXp(x); if (pack && n) MINE.packAdd(pack, n); toast('Cadeau reçu : ' + [d && d.toLocaleString('fr-FR') + ' Voidium', x && x + ' XP', pack && n && `${n} pack${n > 1 ? 's' : ''}`].filter(Boolean).join(' + ') + (note ? ' · ' + note : '')); }, toast, vib, today, astres: MINE.astres, astreInfo: MINE.astreInfo, paint: MINE.paintAstre, codexN: MINE.codexN, tierName: MINE.tierName, local: MINE.localStats }); RANK.whenNamed(MINE.rankLine);
 const menu = $('#s-title .menu');
 for (const [id, label, sub, f] of [['b-duel', 'Duel 1v1', 'Affronte un ami avec un code', MINE.openDuel], ['b-goals', 'Défis', ' ', GOALS.open], ['b-sandbox', 'Bac à sable', 'Tous tes astres, sans limite', MINE.openSandbox], ['b-daily', 'Défi du jour', ' ', MINE.openDaily], ['b-blitz', 'Blitz', 'Chrono · tempo', MINE.openBlitz], ['b-shaker', 'Shaker', 'Secoue ton téléphone', MINE.openShaker], ['b-themes', 'Thèmes', 'Change le décor', MINE.openThemes], ['b-codex', 'Codex', '', MINE.openCodex], ['b-profile', 'Profil', '', RANK.openMyProfile]]) {
@@ -70,14 +73,19 @@ for (const [id, label, sub, f] of [['b-duel', 'Duel 1v1', 'Affronte un ami avec 
 QS.init({ today, grant: MINE.grant, toast, vib, playtime: MINE.playtime, giveTheme: MINE.giveTheme, themeName: MINE.themeName });
 GOALS.init({ pack: MINE.packAdd, grant: MINE.grant, xp: MINE.giveXp, level: () => MINE.levelInfo().level, toast, vib, sfx: A.ui, changed: refresh });
 let packs = null;
-const adm = ADMIN.mount({ fx: { list: () => [...MINE.FX_LIST, ...Object.entries(LQ.POST).map(([k, v]) => [k, v[0], v[1], 'shader'])], get: () => S.fx || '', set: (n) => { S.fx = n; save(); lqApply(); }, sandbox: () => { MINE.openSandbox(); } }, glass: { supported: LQ.supported, full: () => !!S.lqf, setFull: (v) => { S.lqf = !!v; save(); lqApply(); } }, bot: { watch: MINE.botWatch }, call: RANK.admin, toast, vib, tierName: MINE.tierName, paint: MINE.paintAstre, local: { p: () => MINE.adminLocal.packs(3), test: (r) => packs && packs.preview(r), e: () => MINE.adminLocal.eclats(10000), x: () => MINE.adminLocal.xp(1000), u: () => MINE.adminLocal.unlock() } });
+const adm = ADMIN.mount({ pet: { food: () => { PET.admin.food(100); toast('+100 poussière stellaire'); }, xp: () => { PET.admin.xp(500); toast('+500 XP d\'élevage'); }, reset: () => { PET.admin.reset(); toast('Élevage remis à zéro'); }, open: PET.open }, fx: { list: () => [...MINE.FX_LIST, ...Object.entries(LQ.POST).map(([k, v]) => [k, v[0], v[1], 'shader'])], get: () => S.fx || '', set: (n) => { S.fx = n; save(); lqApply(); }, sandbox: () => { MINE.openSandbox(); } }, glass: { supported: LQ.supported, full: () => !!S.lqf, setFull: (v) => { S.lqf = !!v; save(); lqApply(); } }, bot: { watch: MINE.botWatch }, call: RANK.admin, toast, vib, tierName: MINE.tierName, paint: MINE.paintAstre, local: { p: () => MINE.adminLocal.packs(3), test: (r) => packs && packs.preview(r), e: () => MINE.adminLocal.eclats(10000), x: () => MINE.adminLocal.xp(1000), u: () => MINE.adminLocal.unlock() } });
 tap('#o-admin', () => { $('#m-settings').classList.remove('on'); adm.open(); });
 const evColors = Array.from({ length: 13 }, (_, i) => (MINE.BODIES[i] || [0, [200, 200, 255]])[1]);
 const ev = EVENT.mount({ call: RANK.call, name: RANK.name, askName: RANK.askName, claim: RANK.eventClaim, colors: evColors, sprite: (t) => { const c = document.createElement('canvas'); MINE.paintAstre(c, t >= 12 ? '12:2' : String(t), 96, false, true); return c; }, accent: (i) => ACCENTS[Math.max(0, Math.min(11, i | 0))].c.join(','), toast, vib, sfx: A.ui });
 const packMount = (box) => (packs = PACKUI.mount(box, { info: MINE.packInfo, open: (id) => MINE.packOpen(id), preview: (r, id) => MINE.packOpen(id, true, r), free: MINE.packFree, paintCard: MINE.paintCard, view: MINE.viewCard, buildCard: MINE.buildCard, sfx: { charge: A.packCharge, place: A.packPlace, rise: A.packRise, link: A.packLink, swallow: A.packSwallow, boom: A.packBoom, hit: A.packHit }, vib, toast, quick: () => S.quick, refresh }));
 const vdIcon = VOID.icon('vd-ic');
-HOME.init({ shaker: MINE.shakerInfo, paint: MINE.paintAstre, sfx: A.ui, levelInfo: MINE.levelInfo, openProfile: RANK.openEditorNow, event: ev, economy: () => VOID.modal(MINE.dust(), MINE.ledger()),
-  collection: (el) => COLL.mount(el, { frag: { have: MINE.fragments, info: MINE.craftInfo, craft: MINE.craft }, entries: MINE.collectionEntries, paint: MINE.paintAstre, view: MINE.viewCard, deck: { info: MINE.deckInfo, add: MINE.deckAdd, remove: MINE.deckRemove, preset: MINE.deckPreset, buySlot: MINE.buySlot, upgrade: MINE.upgradeCard, card: MINE.cardInfo }, skin: { equipable, equip: MINE.equip, of: MINE.skinOf }, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, mountPacks: packMount, toast, vib, sfx: A.ui, icon: vdIcon }),
+const goColl = (t) => { const tb = document.querySelectorAll('.hm-tab')[2]; if (tb) tb.click(); setTimeout(() => COLL.openTab(t), 50); };
+HOME.init({ pet: { key: PET.key, badge: PET.badge, open: PET.open }, news: () => [
+    { t: 'Nouveau : élève ton astre !', s: 'Fais grandir une poussière d\'étoile jusqu\'à la galaxie', go: PET.open },
+    { t: 'Nouveau : effets de secteur', s: 'Découvre-les en jouant, équipe-les dans Effets', go: () => goColl('effets') },
+    { t: 'Tes cartes et ton deck', s: 'Des capacités à équiper, améliorables jusqu\'à 3★', go: () => goColl('cards') }],
+  shaker: MINE.shakerInfo, paint: MINE.paintAstre, sfx: A.ui, levelInfo: MINE.levelInfo, openProfile: RANK.openEditorNow, event: ev, economy: () => VOID.modal(MINE.dust(), MINE.ledger()),
+  collection: (el) => COLL.mount(el, { fx: { info: MINE.fxInfo, equip: MINE.fxEquip }, frag: { have: MINE.fragments, info: MINE.craftInfo, craft: MINE.craft }, entries: MINE.collectionEntries, paint: MINE.paintAstre, view: MINE.viewCard, deck: { info: MINE.deckInfo, add: MINE.deckAdd, remove: MINE.deckRemove, preset: MINE.deckPreset, buySlot: MINE.buySlot, upgrade: MINE.upgradeCard, card: MINE.cardInfo }, skin: { equipable, equip: MINE.equip, of: MINE.skinOf }, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, mountPacks: packMount, toast, vib, sfx: A.ui, icon: vdIcon }),
   challenges: (el) => CHP.mount(el, { goals: { list: GOALS.list, claimGoal: GOALS.claimGoal, claimAll: GOALS.claimAll }, quests: { data: QS.data, claimReward: QS.claimReward, claimAll: QS.claimAll }, daily: { info: MINE.daily, play: MINE.openDaily }, toast, vib, sfx: A.ui, icon: vdIcon }) });
 // l'icône du bouton Profil devient l'astre de profil choisi
 const avatar = () => { const d = $('#b-profile'), k = RANK.avatarKey(); if (!d) return; const box = d.querySelector('.hm-sbi') || d; let c = d.querySelector('canvas.hm-av'); if (!MINE.astreInfo(k)) { if (c) c.remove(); const ic = d.querySelector('.hm-ic'); if (ic) ic.style.display = ''; return; } if (!c) { c = document.createElement('canvas'); c.className = 'hm-av'; box.prepend(c); } d.querySelector('.hm-ic').style.display = 'none'; MINE.paintAstre(c, k, 44); };

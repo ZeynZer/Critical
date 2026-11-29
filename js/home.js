@@ -27,7 +27,9 @@ const ICONS = {
 const GEM = VD.icon('hm-gem');
 const CHEV = '<svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
-const CSS = `.hm-newb{display:flex;align-items:center;gap:10px;margin:10px auto 0;max-width:330px;width:calc(100% - 32px);padding:9px 14px 9px 10px;border-radius:20px;border:1.5px solid rgba(93,255,192,.75);background:linear-gradient(120deg,rgba(93,255,192,.24),rgba(77,243,255,.14) 50%,rgba(255,79,216,.2));color:#fff;text-align:left;box-shadow:0 0 22px rgba(93,255,192,.35),inset 0 1px 0 rgba(255,255,255,.35);animation:hm-nbp 2.4s ease-in-out infinite;position:relative;z-index:7}
+const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}.hm-newb.hm-nbs span{animation:hm-nbsw .45s ease-out}
+.hm-pet{position:absolute!important;left:10px;right:auto!important;top:31%;z-index:5;display:flex!important;flex-direction:column;align-items:center;gap:1px;width:60px!important;max-width:60px!important;height:auto!important;margin:0!important;padding:6px 3px 5px;border-radius:18px;color:#fff;font:800 8px var(--disp);letter-spacing:.05em;border:1.5px solid rgba(199,155,255,.6);background:radial-gradient(100% 80% at 50% 20%,rgba(160,120,255,.35),rgba(14,16,46,.6));box-shadow:0 0 22px rgba(150,100,255,.35)}.hm-pet canvas{width:36px;height:36px}.hm-pet i{position:absolute;top:4px;right:6px;width:10px;height:10px;border-radius:5px;background:#5dffc0;box-shadow:0 0 8px #5dffc0;display:none}.hm-pet.has i{display:block}
+.hm-newb{display:flex;align-items:center;gap:10px;margin:10px auto 0;max-width:330px;width:calc(100% - 32px);padding:9px 14px 9px 10px;border-radius:20px;border:1.5px solid rgba(93,255,192,.75);background:linear-gradient(120deg,rgba(93,255,192,.24),rgba(77,243,255,.14) 50%,rgba(255,79,216,.2));color:#fff;text-align:left;box-shadow:0 0 22px rgba(93,255,192,.35),inset 0 1px 0 rgba(255,255,255,.35);animation:hm-nbp 2.4s ease-in-out infinite;position:relative;z-index:7}
 .hm-newb i{flex:none;font:900 11px var(--disp);letter-spacing:.08em;color:#04121a;background:#5dffc0;border-radius:9px;padding:5px 7px;box-shadow:0 0 12px #5dffc0;font-style:normal}.hm-newb span{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}.hm-newb b{font:800 13px var(--disp);letter-spacing:.02em}.hm-newb small{font-size:11px;color:rgba(255,255,255,.75)}.hm-newb em{font-style:normal;font-size:22px;color:#5dffc0}
 @keyframes hm-nbp{50%{box-shadow:0 0 30px rgba(93,255,192,.6),inset 0 1px 0 rgba(255,255,255,.35);transform:scale(1.02)}}
 .hm-newt{position:absolute;top:8%;right:6%;z-index:3;font:900 10px var(--disp);letter-spacing:.08em;color:#04121a;background:#5dffc0;border-radius:8px;padding:4px 6px;box-shadow:0 0 12px #5dffc0}
@@ -292,7 +294,7 @@ export function init(o = {}) {
     const it = make('div', 'hm-it'); it.style.setProperty('--c', m.col.join(',')); const ib = make('div', 'hm-ib');
     if (m.art === 'hole') { const im = new Image(); im.src = 'assets/hole.webp'; im.alt = ''; im.decoding = 'async'; ib.append(im); }
     else { const c = document.createElement('canvas'); c.dataset.key = m.key; m.cv = c; if (opts.paint) opts.paint(c, m.key, 200, false); ib.append(c); }
-    it.append(ib); if (m.live) it.append(live); if (m.isNew && !(opts.shaker && opts.shaker().runs > 2)) it.append(make('span', 'hm-newt', 'NEW')); it.setAttribute('role', 'button'); it.setAttribute('aria-label', m.n); items.push(it); slot.append(it);
+    it.append(ib); if (m.live) it.append(live); it.setAttribute('role', 'button'); it.setAttribute('aria-label', m.n); items.push(it); slot.append(it);
   });
   const info = make('div', 'hm-di'), nm = make('p', 'hm-dn'), ds = make('p', 'hm-ds'), cta = make('button', 'hm-cta'), dots = make('div', 'hm-dots'); dots.append(...MODES.map(() => make('i')));
   info.append(nm, ds, cta); slot.append(dots);
@@ -313,12 +315,21 @@ export function init(o = {}) {
     layout(); const m = MODES[sel]; if (m.cv && opts.paint && now - paintAt > 66 && Math.abs(pos - sel) < 0.3 && scr.classList.contains('on')) { paintAt = now; opts.paint(m.cv, m.key, 200, true); }
     if (drag || Math.abs(target - pos) > 0.002 || (m.cv && scr.classList.contains('on') && !document.hidden)) anim = requestAnimationFrame(step);
   }
-  // annonce du nouveau mode sur l'accueil : un toucher amène la roue sur le Shaker (disparaît après quelques parties)
-  const iSh = MODES.findIndex((m) => m.id === 'shaker');
-  if (iSh >= 0 && !(opts.shaker && opts.shaker().runs > 2)) {
-    const nb = make('button', 'hm-newb', '<i>NEW</i><span><b>Nouveau mode : Shaker !</b><small>Secoue ton téléphone, fais valser les astres</small></span><em>›</em>');
-    nb.addEventListener('click', () => { select(iSh); nb.classList.add('go'); });
-    setTimeout(() => { const tg = document.querySelector('#s-title .tag'); if (tg && tg.parentElement) tg.after(nb); else if (slot.parentElement) slot.before(nb); }, 0); // une fois la page Jouer montée
+  // annonce des nouveautés : plusieurs messages qui défilent (élevage, effets, cartes…) ; un toucher mène à la bonne page
+  const news = (opts.news && opts.news()) || [];
+  if (news.length) {
+    const nb = make('button', 'hm-newb', '<i>NEW</i><span><b></b><small></small></span><em>›</em>'); let ni = 0;
+    const show = () => { const n = news[ni % news.length]; nb.querySelector('b').textContent = n.t; nb.querySelector('small').textContent = n.s; nb.classList.remove('hm-nbs'); void nb.offsetWidth; nb.classList.add('hm-nbs'); };
+    nb.addEventListener('click', () => { const n = news[ni % news.length]; if (n.go) n.go(); }); show(); setInterval(() => { if (!document.hidden) { ni++; show(); } }, 4200);
+    setTimeout(() => { const tg = document.querySelector('#s-title .tag'); if (tg && tg.parentElement) tg.after(nb); else if (slot.parentElement) slot.before(nb); }, 0);
+  }
+  if (opts.pet) { // élevage : bouton sur le côté de la page Jouer, avec l'astre en direct
+    const pb = make('button', 'hm-pet', '<canvas></canvas><span>ÉLEVAGE</span><i></i>'); pb.setAttribute('aria-label', 'Élevage : ton astre');
+    pb.addEventListener('click', () => { if (opts.sfx) opts.sfx(); opts.pet.open(); });
+    const host = pg[1]; host.style.position = host.style.position || 'relative'; host.append(pb);
+    const pcv = pb.querySelector('canvas'); let pk = '';
+    const upd = () => { const k = opts.pet.key(); if (k !== pk && opts.paint) { pk = k; opts.paint(pcv, k, 36, false); } pb.classList.toggle('has', !!opts.pet.badge()); };
+    upd(); setInterval(upd, 3000); opts.petRefresh = () => { pk = ''; upd(); };
   }
   const launch = () => { const m = MODES[sel]; if (opts.sfx) opts.sfx(); if (m.btn) m.btn.click(); };
   cta.addEventListener('click', launch);
