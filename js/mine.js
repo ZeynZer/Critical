@@ -1353,8 +1353,8 @@ export function bigAstre(key, px) {
   const k = parseKey(key); if (!k) return null;
   const r = px * 0.36, s = build(k.tier, r, k.v); s.h = r * 1.3; const size = s.h * 2;
   if (!s.spr) { s.comp = document.createElement('canvas'); s.comp.width = s.comp.height = Math.ceil(size * DPR); s.cx = s.comp.getContext('2d'); }
-  return { size, r, color: BODIES[k.tier][1], draw(x, tNow, cx, cy, rot = 0, sx2 = 1, sy2 = 1) {
-    const keep = T; T = tNow;
+  return { size, r, color: BODIES[k.tier][1], draw(x, tNow, cx, cy, rot = 0, sx2 = 1, sy2 = 1, surf = 0) { // surf : rotation autour de l'axe vertical, en rayons de surface défilée
+    const keep = T; T = tNow + surf / Math.max(0.05, Math.abs(s.sp || 0.5)) * Math.sign(s.sp || 0.5);
     try { x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(sx2, sy2);
       if (s.spr) { x.rotate(tNow * (s.spin || 0)); x.drawImage(s.spr, -size / 2, -size / 2, size, size); } else { compose(s, k.tier, false); x.drawImage(s.comp, -size / 2, -size / 2, size, size); }
       x.restore(); } finally { T = keep; }

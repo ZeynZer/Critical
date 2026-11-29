@@ -66,8 +66,9 @@ const CSS = `#pet{position:fixed;inset:0;z-index:60;display:none;color:#fff;over
 .pet-tip{margin:10px 0 0;max-width:380px;font:500 11.5px var(--font,system-ui);line-height:1.4;color:rgba(255,255,255,.6);text-align:center}
 .pet-pop{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;text-align:center;transition:opacity .4s,transform .4s;width:90%}.pet-pop.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.pet-pop b{display:block;font:900 24px var(--disp,system-ui);text-shadow:0 0 24px #ff4fd8}.pet-pop span{font:700 13px var(--font,system-ui)}`;
 let root = null, raf = 0, cv, cx, gl = null, glC, W = 0, H = 0, DPR = 1, rig = null, rigKey = '', rigPx = 0, last = 0, T = 0;
-let rot = 0, omega = 0, squash = 0, combo = 0, comboT = 0, energy = 0, flash = 0;
+let rot = 0, surf = 0, omega = 0, squash = 0, combo = 0, comboT = 0, energy = 0, flash = 0;
 let smoke = [], sparks = [], floats = [], orbs = [], drag = null, ptr = null;
+const hsl = (h, s2, l) => { const k = (n) => (n + h / 30) % 12, a = s2 * Math.min(l, 1 - l), f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return [f(0), f(8), f(4)].map((v) => Math.round(v * 255)); };
 const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const STARS = Array.from({ length: 150 }, (_, i) => { const h = (n) => { const x = Math.sin(n * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); }; return { x: h(1), y: h(2), z: 0.2 + h(3) * 0.8, p: h(4) * 6.28 }; });
 const C = () => ({ x: W / 2, y: H * 0.47, R: Math.min(W * 0.3, H * 0.2, 150) }); // centre et rayon visible de l'astre
@@ -78,13 +79,16 @@ function burst(x, y, n, c, sp) { for (let i = 0; i < n; i++) { const a = Math.ra
 function float(txt, x, y, c) { floats.push({ txt, x, y, l: 0, c }); }
 function step(dt) {
   const c = C();
-  rot += omega * dt; omega *= Math.exp(-dt * 0.8); if (Math.abs(omega) < 0.02) omega = 0;
+  surf -= omega * dt * 0.45; omega *= Math.exp(-dt * 0.8); // axe vertical : la surface défile vers la droite (omega > 0) ou la gauche if (Math.abs(omega) < 0.02) omega = 0;
   squash *= Math.exp(-dt * 9); if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
   // fumée lumineuse : libérée par le bord de l'astre quand il tourne vite
   const sp = Math.abs(omega), dir = Math.sign(omega) || 1;
   if (sp > 1.2) {
     const n = Math.min(14, sp * dt * 14 + (Math.random() < sp * dt * 9 % 1 ? 1 : 0));
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, ex = Math.cos(a), ey = Math.sin(a), tv = sp * c.R * 0.22; smoke.push({ x: c.x + ex * c.R * 0.95, y: c.y + ey * c.R * 0.95, vx: -ey * tv * dir + ex * 18, vy: ex * tv * dir + ey * 18, l: 0, m: 1.5 + Math.random() * 0.9, s: 10 + Math.random() * 12, tx: null }); }
+    const heat = Math.min(1, sp / 14); // plus ça tourne, plus la fumée est intense et colorée (arc-en-ciel à pleine vitesse)
+    for (let i = 0; i < n; i++) { const yy = (Math.random() * 2 - 1) * 0.9, side = Math.random() < 0.75 ? dir : -dir, ex = side * Math.sqrt(1 - yy * yy), tv = sp * c.R * 0.2;
+      const hue = (T * 90 + Math.random() * 140 + (yy + 1) * 60) % 360, hc = hsl(hue, 1, 0.62), base = col(), cl = base.map((v, j) => Math.round(v + (hc[j] - v) * heat));
+      smoke.push({ x: c.x + ex * c.R * 0.96, y: c.y + yy * c.R * 0.96, vx: dir * tv + ex * 14, vy: yy * 14 - 10 * Math.random(), l: 0, m: 1.3 + Math.random() * 0.9 + heat * 0.6, s: 10 + Math.random() * 12 + heat * 14, a: 0.4 + heat * 0.55, cl, tx: null }); }
     if (energyLeft() > 0) { energy += sp * dt * 0.07; if (energy >= 1 && orbs.length < 7) { energy -= 1; spawnOrb(c); } }
   }
   for (const p of smoke) { p.l += dt; if (p.tx != null) { const k = Math.min(1, dt * 3.2); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } else { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.exp(-dt * 1.4); p.vy *= Math.exp(-dt * 1.4); } p.s += dt * 16; }
@@ -117,13 +121,13 @@ function draw() {
   cx.globalCompositeOperation = 'lighter';
   neb(W * (0.3 + 0.05 * Math.sin(t * 0.1)), H * 0.3, W * 0.9, '90,60,220', 0.22); neb(W * (0.75 + 0.05 * Math.cos(t * 0.08)), H * 0.62, W * 0.8, '255,70,180', 0.15); neb(c.x, c.y, c.R * 3, col().join(','), 0.12 + 0.05 * Math.sin(t * 0.6) + Math.min(0.25, Math.abs(omega) * 0.012));
   for (const s of STARS) { const y = (s.y + t * 0.004 * s.z) % 1, a = (0.3 + 0.7 * Math.abs(Math.sin(t * s.z * 1.5 + s.p))) * s.z; cx.fillStyle = `rgba(220,230,255,${a})`; cx.fillRect(s.x * W, y * H, 1 + s.z * 1.4, 1 + s.z * 1.4); }
-  for (let i = 0; i < 40; i++) { const a = t * (0.2 + (i % 5) * 0.05) + i * 2.39 + rot * 0.15, r = c.R * 1.25 + (i * 37) % (c.R * 1.1); cx.fillStyle = `rgba(${i % 3 ? '200,180,255' : '255,220,150'},${0.3 + 0.25 * Math.sin(t * 2 + i)})`; cx.beginPath(); cx.arc(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.42, 1.1 + (i % 3) * 0.5, 0, 6.283); cx.fill(); }
+  for (let i = 0; i < 40; i++) { const a = t * (0.2 + (i % 5) * 0.05) + i * 2.39 - surf * 0.4, r = c.R * 1.25 + (i * 37) % (c.R * 1.1); cx.fillStyle = `rgba(${i % 3 ? '200,180,255' : '255,220,150'},${0.3 + 0.25 * Math.sin(t * 2 + i)})`; cx.beginPath(); cx.arc(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.42, 1.1 + (i % 3) * 0.5, 0, 6.283); cx.fill(); }
   // fumée lumineuse (sous l'astre et au-dessus du fond)
   const cc = col(), lite = cc.map((v) => Math.min(255, v + 90));
-  for (const p of smoke) { const q = p.l / p.m, a = (q < 0.15 ? q / 0.15 : 1 - q) * 0.55, g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.s); g.addColorStop(0, `rgba(${lite.join(',')},${a})`); g.addColorStop(0.5, `rgba(${cc.join(',')},${a * 0.45})`); g.addColorStop(1, `rgba(${cc.join(',')},0)`); cx.fillStyle = g; cx.fillRect(p.x - p.s, p.y - p.s, p.s * 2, p.s * 2); }
+  for (const p of smoke) { const q = p.l / p.m, a = (q < 0.15 ? q / 0.15 : 1 - q) * (p.a || 0.55), pc = p.cl || cc, pl = pc.map((v) => Math.min(255, v + 90)), g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.s); g.addColorStop(0, `rgba(${pl.join(',')},${a})`); g.addColorStop(0.5, `rgba(${pc.join(',')},${a * 0.45})`); g.addColorStop(1, `rgba(${pc.join(',')},0)`); cx.fillStyle = g; cx.fillRect(p.x - p.s, p.y - p.s, p.s * 2, p.s * 2); }
   cx.globalCompositeOperation = 'source-over';
   // l'astre : rotation, rebond (étirement) au toucher, léger souffle
-  ensureRig(); const br = 1 + (RM ? 0 : 0.02 * Math.sin(t * 2)); if (rig) rig.draw(cx, T, c.x, c.y, rot, br * (1 + squash * 0.1), br * (1 - squash * 0.08));
+  ensureRig(); const br = 1 + (RM ? 0 : 0.02 * Math.sin(t * 2)); if (rig) rig.draw(cx, T, c.x, c.y, 0, br * (1 + squash * 0.1), br * (1 - squash * 0.08), surf);
   cx.globalCompositeOperation = 'lighter';
   for (const p of sparks) { const a = 1 - p.l / p.m; cx.fillStyle = `rgba(${p.c},${a})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * a + 0.5, 0, 6.283); cx.fill(); }
   if (flash > 0) { cx.fillStyle = `rgba(255,255,255,${flash})`; cx.fillRect(0, 0, W, H); flash = Math.max(0, flash - 0.035); }
@@ -181,8 +185,7 @@ function onMove(e) {
   const now = performance.now(), dt = Math.max(0.008, (now - ptr.t) / 1000), dx = p.x - ptr.x, dy = p.y - ptr.y, c = C();
   if (Math.hypot(p.x - ptr.x0, p.y - ptr.y0) > 10) ptr.moved = true;
   if (ptr.moved) { // glisser : couple = vitesse tangentielle (haut vers la droite = sens horaire)
-    const rx = p.x - c.x, ry = p.y - c.y, rr = Math.max(c.R * 0.5, Math.hypot(rx, ry)), tang = (rx * dy - ry * dx) / rr;
-    omega += (tang / dt / c.R) * 0.55; omega = Math.max(-30, Math.min(30, omega));
+    omega += (dx / dt / c.R) * 0.55; omega = Math.max(-30, Math.min(30, omega)); // axe vertical : seule la vitesse horizontale du doigt compte
   }
   ptr.x = p.x; ptr.y = p.y; ptr.t = now;
 }
