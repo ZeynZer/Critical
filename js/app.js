@@ -61,7 +61,7 @@ $('#o-vib').onchange = (e) => { S.vib = e.target.checked; save(); vib([14, 40, 1
 
 // modules (chacun ajoute ses boutons au menu, home.js les met en page)
 TELE.init();
-PET.init({ paint: MINE.paintAstre, name: (k) => (MINE.astreInfo(k) || {}).name || MINE.tierName(+k), unlock: MINE.unlockCard, toast, vib, sfx: () => A.ui(), today,
+PET.init({ big: MINE.bigAstre, snd: { mult: A.mult, ping: A.ping, gulp: A.gulp, win: A.win, star: A.star }, paint: MINE.paintAstre, name: (k) => (MINE.astreInfo(k) || {}).name || MINE.tierName(+k), unlock: MINE.unlockCard, toast, vib, sfx: () => A.ui(), today,
   rare: (t) => !!(CAT[t] && CAT[t][1]), style: (t) => Object.keys(CAT[t] || {}).map(Number).filter((v) => (v === 2 || v === 3) && CAT[t][v].src === 'drop') });
 CLOUD.init({ secret: RANK.secretKey, busy: () => !MINE.canNotify() }); // sauvegarde cloud silencieuse (progression retrouvable avec un code)
 MINE.init({ pet: PET.fromRun, tele: TELE.run, eloReport: RANK.eloReport, goal: (n, d) => { GOALS.event(n, d); TELE.goal(n, d); }, back: () => { if (!MINE.isNew()) HOME.hint(); }, vib, toast, today, time: (sec) => { QS.time(); RANK.reportTime(sec); }, track: QS.track, quests: QS.html, refresh, submit: RANK.submit, rank: RANK.open, challenge: RANK.challenge, challengeCancel: RANK.challengeCancel, name: RANK.name, rival: RANK.rival, runOf: RANK.runOf, askName: RANK.askName, named: () => !!RANK.name(), online: RANK.ready });
