@@ -1,6 +1,8 @@
 # Tests automatiques à chaque envoi : moteur du jeu (déterminisme, physique, rejeu…) et base de données (chaque série sur une base neuve).
 name: Tests
-on: [push, pull_request]
+on:
+  push: { paths-ignore: ['lab/**'] }   # les publications du Labo IA (données seules) ne relancent pas les tests
+  pull_request:
 jobs:
   tests:
     runs-on: ubuntu-latest
