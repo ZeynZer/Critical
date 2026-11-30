@@ -34,7 +34,7 @@ precision highp float;in vec2 vUV;in vec4 vK;in vec4 vS;uniform float uT;uniform
 void main(){float d=length(vUV),ty=vK.w;vec3 col=vK.rgb;
  if(ty<.5){ // astre géant : bandes, nuages, atmosphère, terminateur jour/nuit
   vec3 L=normalize(uSun);
-  if(d>1.){float hl=exp(-(d-1.)*7.)*.9;vec2 dir=vUV/d;float lit=.35+.65*max(dot(dir,normalize(L.xy+vec2(1e-3))),0.);hl*=lit;if(hl<.004)discard;o=vec4(col*hl,hl*.6);return;}
+  if(d>1.){float hl=exp(-(d-1.)*7.)*.9;vec2 dir=vUV/d;float lit=.35+.65*max(dot(dir,normalize(L.xy+vec2(1e-3))),0.);hl*=lit;if(hl<.004)discard;o=vec4(col*hl,hl*.6)*vS.w;return;}
   vec3 n=vec3(vUV,sqrt(1.-d*d));float lat=asin(n.y),lon=atan(n.x,n.z)+uT*vS.z+vS.x*6.;
   float b=fbm(vec2(lon*1.6,lat*7.+vS.x*9.)),cl=fbm(vec2(lon*4.,lat*4.)+vS.x*3.+uT*.02);
   vec3 s=mix(col*.35,col*1.2,b);s=mix(s,mix(col,vec3(1.),.6),smoothstep(.55,.8,cl)*vS.y);
@@ -47,25 +47,26 @@ void main(){float d=length(vUV),ty=vK.w;vec3 col=vK.rgb;
  }else{ // étoile : cœur aveuglant, halo, branches
   float g=exp(-d*2.2)*1.1+exp(-d*9.)*1.5,ray=exp(-abs(vUV.x)*28.)*exp(-abs(vUV.y)*1.4)+exp(-abs(vUV.y)*28.)*exp(-abs(vUV.x)*1.4);
   vec3 c=col*(g+ray*.6)+vec3(1.)*pow(max(0.,1.-d*3.),3.);float a=clamp(g*.8+ray*.3,0.,1.);o=vec4(c,a);}
+ o*=vS.w;
 }`;
 function prog(vs, fs) { const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
 const U = (p, names) => Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)]));
 // ---------- état ----------
-const MAXO = 220, NSTAR = 1400;
+const CX = 48, CY = 34, MAXO = 220, NSTAR = 1400;
 let S = null, W = 0, H = 0, DPR = 1, objs = [], inst = null, vao = {};
 const rnd = (a, b) => a + Math.random() * (b - a);
 function reset() {
-  S = { cam: [0, 0, 0], ship: [0, 0], tgt: [0, 0], v: 160, d: 0, t: 0, roll: 0, shake: 0, flash: 0, dead: false, deadT: 0, zone: 0, zoneT: -9, nextGiant: 260, nextAst: 0, cracks: [], best: +(localStorage.getItem('critical.voyage.best') || 0) };
+  S = { cam: [0, 0, 0], ship: [0, 0], tgt: [0, 0], v: 160, d: 0, t: 0, roll: 0, bank: 0, shake: 0, flash: 0, dead: false, deadT: 0, zone: 0, zoneT: -9, nextGiant: 260, nextAst: 0, cracks: [], best: +(localStorage.getItem('critical.voyage.best') || 0) };
   objs = []; for (let i = 0; i < 70; i++) spawnAst(-rnd(200, 2600));
   spawnGiant(-1400, true);
 }
 const zone = () => ZONES.reduce((z, x, i) => (S.d >= x.at ? i : z), 0);
-function spawnAst(dz) { const z = ZONES[zone()], s = S; objs.push({ k: 1, p: [s.ship[0] + rnd(-70, 70), s.ship[1] + rnd(-50, 50), s.cam[2] + dz], r: rnd(1.6, 7) * (Math.random() < 0.08 ? 2.5 : 1), c: [0.55 + rnd(-0.1, 0.1), 0.5, 0.47].map((v, i) => v * (0.8 + 0.4 * z.p[0][i] / 255)), seed: Math.random(), vel: [rnd(-6, 6), rnd(-4, 4)] }); }
+function spawnAst(dz) { const z = ZONES[zone()], s = S; objs.push({ k: 1, sd: -dz, p: [rnd(-CX - 14, CX + 14), rnd(-CY - 10, CY + 10), s.cam[2] + dz], r: rnd(1.6, 7) * (Math.random() < 0.08 ? 2.5 : 1), c: [0.55 + rnd(-0.1, 0.1), 0.5, 0.47].map((v, i) => v * (0.8 + 0.4 * z.p[0][i] / 255)), seed: Math.random(), vel: [rnd(-6, 6), rnd(-4, 4)] }); }
 function spawnGiant(dz, first) { // astre gigantesque qui passe juste à côté (parfois une étoile au loin)
   const z = ZONES[zone()], R = first ? 420 : rnd(260, 1100), side = Math.random() < 0.5 ? -1 : 1, col = z.p[Math.floor(Math.random() * z.p.length)].map((v) => v / 255);
-  if (!first && Math.random() < 0.25) { objs.push({ k: 2, p: [S.ship[0] + side * rnd(300, 900), S.ship[1] + rnd(-300, 300), S.cam[2] - 7800], r: rnd(60, 140), c: col, seed: Math.random() }); return; }
-  objs.push({ k: 0, p: [S.ship[0] + side * (R + rnd(14, 70)), S.ship[1] + rnd(-R * 0.35, R * 0.35), S.cam[2] + (dz || -7800)], r: R, c: col, seed: Math.random(), cl: Math.random(), spin: rnd(0.01, 0.05) });
+  if (!first && Math.random() < 0.25) { objs.push({ k: 2, sd: 7800, p: [side * rnd(300, 900), rnd(-300, 300), S.cam[2] - 7800], r: rnd(60, 140), c: col, seed: Math.random() }); return; }
+  objs.push({ k: 0, sd: first ? 99999 : 7800, p: [side * (R + rnd(CX + 14, CX + 90)), rnd(-R * 0.35, R * 0.35), S.cam[2] + (dz || -7800)], r: R, c: col, seed: Math.random(), cl: Math.random(), spin: rnd(0.01, 0.05) });
 }
 function persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2), nf = 1 / (n - f); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) * nf, -1, 0, 0, 2 * f * n * nf, 0]); }
 function initGL() {
@@ -93,7 +94,7 @@ function step(dt) {
   if (!s.dead) { s.v = Math.min(620, s.v + dt * (7 + s.d / 900)); s.d += s.v * dt * 0.1; } else { s.deadT += dt; s.v *= Math.exp(-dt * 1.6); }
   const z0 = s.cam[2]; s.cam[2] -= s.v * dt;
   if (!s.dead) { s.ship[0] += (s.tgt[0] - s.ship[0]) * Math.min(1, dt * 6); s.ship[1] += (s.tgt[1] - s.ship[1]) * Math.min(1, dt * 6); }
-  const vx = (s.tgt[0] - s.ship[0]); s.roll += ((s.dead ? s.deadT * 2.2 : -vx * 0.03) - s.roll) * Math.min(1, dt * (s.dead ? 1.5 : 4));
+  const vx = (s.tgt[0] - s.ship[0]); s.bank += (-vx * 0.03 - s.bank) * Math.min(1, dt * 5); s.roll += ((s.dead ? s.deadT * 2.2 : 0) - s.roll) * Math.min(1, dt * (s.dead ? 1.5 : 4));
   s.cam[0] = s.ship[0]; s.cam[1] = s.ship[1] - (s.dead ? s.deadT * s.deadT * 12 : 0);
   s.shake *= Math.exp(-dt * 5); s.flash *= Math.exp(-dt * 3);
   const z = zone(); if (z !== s.zone) { s.zone = z; s.zoneT = s.t; api.vib([20, 40, 20]); }
@@ -130,13 +131,16 @@ function draw() {
   const list = objs.map((o) => { const r = [o.p[0] - s.cam[0], o.p[1] - s.cam[1], o.p[2] - s.cam[2]]; return { o, r }; }).filter((q) => q.r[2] < -0.6).sort((a, b) => a.r[2] - b.r[2]).slice(-MAXO);
   const c = Math.cos(s.roll), sn = Math.sin(s.roll), D = inst.data; let n = 0;
   const sh = s.shake ? [rnd(-1, 1) * s.shake * 0.04, rnd(-1, 1) * s.shake * 0.04] : [0, 0];
-  for (const { o, r } of list) { const x = r[0] * c - r[1] * sn + sh[0] * -r[2] * 0.01, y = r[0] * sn + r[1] * c + sh[1] * -r[2] * 0.01; D.set([x, y, r[2], o.r, o.c[0], o.c[1], o.c[2], o.k, o.seed, o.cl || 0, o.spin || 0, 0], n * 12); n++; }
+  for (const { o, r } of list) { const x = r[0] * c - r[1] * sn + sh[0] * -r[2] * 0.01, y = r[0] * sn + r[1] * c + sh[1] * -r[2] * 0.01; D.set([x, y, r[2], o.r, o.c[0], o.c[1], o.c[2], o.k, o.seed, o.cl || 0, o.spin || 0, Math.min(1, Math.max(0, (o.sd + r[2]) / (o.sd * 0.28)))], n * 12); n++; }
   gl.useProgram(progs.ob); gl.bindVertexArray(vao.ob); const ou = progs.obU; gl.uniformMatrix4fv(ou.uProj, false, P); gl.uniform1f(ou.uT, s.t); gl.uniform3f(ou.uSun, -0.55, 0.35, 0.75);
   gl.bindBuffer(gl.ARRAY_BUFFER, inst.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
   gl.bindVertexArray(null);
   // interface : viseur, vitesse, distance, zone, fissures
   const k = DPR; hx.setTransform(k, 0, 0, k, 0, 0); hx.clearRect(0, 0, W, H);
-  if (!s.dead) { hx.strokeStyle = 'rgba(160,230,255,.55)'; hx.lineWidth = 1.5; hx.beginPath(); hx.arc(W / 2, H / 2, 18, 0, 6.283); hx.moveTo(W / 2 - 30, H / 2); hx.lineTo(W / 2 - 22, H / 2); hx.moveTo(W / 2 + 22, H / 2); hx.lineTo(W / 2 + 30, H / 2); hx.stroke(); }
+  if (!s.dead) { hx.save(); hx.translate(W / 2, H / 2); hx.rotate(s.bank); hx.strokeStyle = 'rgba(160,230,255,.55)'; hx.lineWidth = 1.5; hx.beginPath(); hx.arc(0, 0, 18, 0, 6.283); hx.moveTo(-34, 0); hx.lineTo(-22, 0); hx.moveTo(22, 0); hx.lineTo(34, 0); hx.stroke(); hx.restore();
+    const ex = Math.max(0, (Math.abs(s.ship[0]) - CX * 0.82) / (CX * 0.18)), ey = Math.max(0, (Math.abs(s.ship[1]) - CY * 0.82) / (CY * 0.18));
+    if (ex > 0) { const L = s.ship[0] < 0, g = hx.createLinearGradient(L ? 0 : W, 0, L ? 60 : W - 60, 0); g.addColorStop(0, `rgba(255,90,120,${0.45 * ex})`); g.addColorStop(1, 'rgba(255,90,120,0)'); hx.fillStyle = g; hx.fillRect(0, 0, W, H); }
+    if (ey > 0) { const T = s.ship[1] > 0, g = hx.createLinearGradient(0, T ? 0 : H, 0, T ? 60 : H - 60); g.addColorStop(0, `rgba(255,90,120,${0.45 * ey})`); g.addColorStop(1, 'rgba(255,90,120,0)'); hx.fillStyle = g; hx.fillRect(0, 0, W, H); } }
   const vg = hx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${0.45 + Math.min(0.3, s.v / 2000)})`); hx.fillStyle = vg; hx.fillRect(0, 0, W, H);
   hx.fillStyle = '#fff'; hx.font = '900 26px Orbitron,system-ui'; hx.textAlign = 'center'; hx.fillText(fmt(s.d) + ' km', W / 2, 74); hx.font = '700 11px Orbitron,system-ui'; hx.fillStyle = 'rgba(160,230,255,.8)'; hx.fillText(Math.round(s.v * 9) + ' km/s', W / 2, 94);
   const zt = s.t - s.zoneT; if (zt < 3.2) { hx.globalAlpha = Math.min(1, zt * 2, (3.2 - zt) * 2); hx.font = '900 20px Orbitron,system-ui'; hx.fillStyle = '#fff'; hx.shadowColor = '#ff4fd8'; hx.shadowBlur = 18; hx.fillText(ZONES[s.zone].n.toUpperCase(), W / 2, H * 0.3); hx.shadowBlur = 0; hx.globalAlpha = 1; }
@@ -147,7 +151,7 @@ function resize() { DPR = Math.min(devicePixelRatio || 1, 1.5); W = root.clientW
 // ---------- pilotage : le doigt déplace le vaisseau (relatif) ----------
 let drag = null;
 function onDown(e) { drag = { x: e.clientX, y: e.clientY }; }
-function onMove(e) { if (!drag || !S || S.dead) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; S.tgt[0] += dx * 0.22; S.tgt[1] -= dy * 0.22; }
+function onMove(e) { if (!drag || !S || S.dead) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; S.tgt[0] = Math.max(-CX, Math.min(CX, S.tgt[0] + dx * 0.22)); S.tgt[1] = Math.max(-CY, Math.min(CY, S.tgt[1] - dy * 0.22)); }
 function onUp() { drag = null; }
 const CSS = `#vy{position:fixed;inset:0;z-index:70;display:none;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}#vy.on{display:block}#vy canvas{position:absolute;inset:0;width:100%;height:100%}
 #vy .vy-x{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;width:42px;height:42px;border-radius:21px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:17px}
@@ -173,6 +177,6 @@ export function open(a = {}) {
   reset(); root.classList.add('on'); resize(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return true;
 }
 export function close() { if (!root) return; root.classList.remove('on'); cancelAnimationFrame(raf); raf = 0; }
-export const _state = () => S && { d: Math.round(S.d), v: Math.round(S.v), dead: S.dead, objs: objs.length, zone: S.zone }; // (tests)
+export const _state = () => S && { ship: S.ship.map(Math.round), near: objs.filter((o) => o.k === 1 && Math.abs(o.p[0] - S.ship[0]) < 25 && Math.abs(o.p[1] - S.ship[1]) < 25).length, d: Math.round(S.d), v: Math.round(S.v), dead: S.dead, objs: objs.length, zone: S.zone }; // (tests)
 export const _jump = (d) => { if (S) { S.d = d; S.nextGiant = d; } }; // (tests)
-export const _hit = () => { if (S) objs.push({ k: 1, p: [S.ship[0], S.ship[1], S.cam[2] - 40], r: 4, c: [0.6, 0.5, 0.45], seed: 0.3 }); }; // (tests)
+export const _hit = () => { if (S) objs.push({ k: 1, sd: 40, p: [S.ship[0], S.ship[1], S.cam[2] - 40], r: 4, c: [0.6, 0.5, 0.45], seed: 0.3 }); }; // (tests)
