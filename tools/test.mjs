@@ -229,3 +229,11 @@ const playF = (seed, drops) => { const g = F.newGame(seed), r = mulberry32(seed 
   const short = BOT.playGame(9, 'expert', { maxDrops: 40 }); assert.ok(short.drops >= 40 || short.over, 'partie de robot');
   console.log('robots OK (expert : ' + short.score + ' pts en 40 lâchers)');
 }
+// ---- Labo IA : la copie rapide ne modifie pas la partie, une partie d'IA se rejoue à l'identique ----
+{
+  const LAB = await import('./lab/brain.mjs');
+  const g = F.newGame(11); for (let i = 0; i < 25; i++) { F.drop(g, 1 + (i * 3.3) % 8); for (let k = 0; k < 80; k++) F.step(g); }
+  const snap = JSON.stringify(g), P = LAB.seedBrain(() => 0.5), d = LAB.decide(g, P); assert.equal(JSON.stringify(g), snap, 'IA : la réflexion ne modifie pas la partie'); assert.ok(d.x > 0 && d.x < F.W, 'IA : décision valide');
+  const r = LAB.play(21, P, { maxDrops: 40 }); assert.ok(LAB.verify(r), 'IA : partie rejouée à l\'identique');
+  console.log('labo IA OK (' + r.score + ' pts en ' + r.drops + ' lâchers, rejeu identique)');
+}
