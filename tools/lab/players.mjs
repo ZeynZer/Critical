@@ -35,7 +35,7 @@ const res = {
   updated: new Date().toISOString(), n: out.length, verified: out.filter((g) => g.ok).length, scores: top.map((g) => g.real), sectors: top.map((g) => g.realSector), drops: top.map((g) => g.realDrops),
   best: top[0] ? top[0].real : 0, median: med(out.map((g) => g.real)), holdRate: +(sum('holds') / (out.reduce((a, g) => a + g.realDrops, 0) || 1)).toFixed(3), jokers: sum('jokers', V), comets: sum('comets', V), deckGames: out.filter((g) => g.deck).length,
   xs: hist('xs'), xsBig: hist('xsBig', V), fusionsPerDrop: +(V.reduce((a, g) => a + g.fusions, 0) / (V.reduce((a, g) => a + g.drops, 0) || 1)).toFixed(2), maxChain: Math.max(...V.map((g) => g.maxChain)),
-  scoreAt: curve(V, 'scoreAt'), curveGames: V.length, sectorAt: curve(V, 'sectorAt'), tierAt: curve(V, 'tierAt'),
+  scoreAt: curve(V, 'scoreAt'), curveGames: V.length, topCurves: okG.slice().sort((a, b) => b.real - a.real).slice(0, 3).map((g) => ({ score: g.real, sector: g.realSector, drops: g.realDrops, scoreAt: g.st.scoreAt })), sectorAt: curve(V, 'sectorAt'), tierAt: curve(V, 'tierAt'),
 };
 writeFileSync(new URL('../../lab/players.json', import.meta.url), JSON.stringify(res));
 console.log(`\n${res.n} parties rejouées (courbes : ${res.curveGames} parties fidèles), ${res.verified} identiques au score enregistré · médiane ${res.median} · réserve ${res.holdRate} par lâcher · ${res.deckGames} avec deck`);
