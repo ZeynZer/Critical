@@ -33,6 +33,6 @@ jobs:
           total="${{ github.event.inputs.minutes || '300' }}"; end=$(( $(date +%s) + total * 60 ))
           while [ $(( end - $(date +%s) )) -gt 300 ]; do
             left=$(( (end - $(date +%s)) / 60 )); chunk=$(( left < 30 ? left : 30 ))
-            node tools/lab/train.mjs --gens 100000 --minutes "$chunk" --pop "${{ github.event.inputs.pop || '24' }}" --seeds 4 --cap 300 --test 6 --testcap 500
+            node tools/lab/train.mjs --gens 100000 --minutes "$chunk" --pop "${{ github.event.inputs.pop || '24' }}" --seeds 2 --cap 250 --test 6 --testcap 500
             publish
           done
