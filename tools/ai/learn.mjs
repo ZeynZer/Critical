@@ -23,12 +23,14 @@ const nNew = bins.reduce((a, b) => a + b.n, 0), Xn = new Uint8Array(nNew * E.NIN
 writeBin(`${BUF}/it-${String(IT).padStart(5, '0')}.bin`, Xn, Yn);
 // 2) mémoire : les plus récentes d'abord, jusqu'à KEEP situations
 const files = readdirSync(BUF).filter((f) => /^it-\d+\.bin$/.test(f)).sort().reverse(); let have = 0; const parts = [];
+for (const f of files.slice()) { const b = readFileSync(`${BUF}/${f}`); if (b.readUInt32LE(4) !== E.NIN) { unlinkSync(`${BUF}/${f}`); files.splice(files.indexOf(f), 1); } } // mémoire d'une ancienne version des « yeux » : effacée
 for (const f of files) { if (have >= KEEP) { unlinkSync(`${BUF}/${f}`); continue; } const b = readBin(`${BUF}/${f}`); parts.push(b); have += b.n; }
 const N = Math.min(have, KEEP), X = new Float32Array(N * E.NIN), Y = new Float32Array(N); { let o = 0; for (const b of parts) { const m = Math.min(b.n, N - o); for (let i = 0; i < m * E.NIN; i++) X[o * E.NIN + i] = b.X[i] / 255; for (let i = 0; i < m; i++) Y[o + i] = b.Y[i] / VSCALE; o += m; if (o >= N) break; } }
 // 2b) leçons des champions : toujours présentes (×2), jamais oubliées
 let Xt = X, Yt = Y; if (existsSync(`${DIR}/expert.bin.gz`)) { const xb2 = readBin(`${DIR}/expert.bin.gz`), m = xb2.n, rep = 2; Xt = new Float32Array((N + m * rep) * E.NIN); Yt = new Float32Array(N + m * rep); Xt.set(X); Yt.set(Y); for (let r = 0; r < rep; r++) { const o = N + r * m; for (let i = 0; i < m * E.NIN; i++) Xt[o * E.NIN + i] = xb2.X[i] / 255; for (let i = 0; i < m; i++) Yt[o + i] = xb2.Y[i] / VSCALE; } }
 // 3) précision de l'intuition AVANT apprentissage, sur des parties qu'elle n'a jamais vues (les nouvelles)
 let net = existsSync(CUR) ? NN.load(readFileSync(CUR, 'utf8')) : existsSync(CHAMP) ? NN.load(readFileSync(CHAMP, 'utf8')) : null;
+if (net && net.sizes[0] !== E.NIN) net = null; // ancienne version des « yeux » : on repart de zéro
 const played = net ? NN.save(net) : null; // la version qui a joué cette itération (candidate championne)
 const sub = Math.min(nNew, 4000), Xv = X.subarray(0, sub * E.NIN), Yv = Y.subarray(0, sub);
 const maeBefore = net ? NN.mae(net, Xv, Yv) * VSCALE : null;

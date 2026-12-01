@@ -2,14 +2,14 @@
 # Une exécution = une itération : 8 machines jouent 25 min avec l'intuition actuelle (dont 1 partie d'examen chacune),
 # une machine rassemble les situations, entraîne le réseau, tient le tournoi et publie lab/ai.json (+ la championne).
 # La mémoire de situations et l'intuition en cours passent d'une itération à l'autre par le cache de GitHub.
-# Sessions : automatiques deux fois par jour (5 h), ou à la main (Actions › Labo IA v2 › Run workflow).
+# Sessions : automatiques toutes les 6 h (5 h 50 chacune : presque en continu), ou à la main (Actions › Labo IA v2 › Run workflow).
 name: Labo IA v2
 on:
   workflow_dispatch:
     inputs:
       until: { description: 'Fin de session (horodatage Unix, vide = dans 5 h)', default: '' }
   schedule:
-    - cron: '17 3,15 * * *'
+    - cron: '17 3,9,15,21 * * *'
 concurrency: { group: lab-ai, cancel-in-progress: false }
 permissions: { contents: write, actions: write }
 env: { MINUTES: '25' }
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: p
         run: |
-          u="${{ github.event.inputs.until }}"; [ -z "$u" ] && u=$(( $(date +%s) + 5 * 3600 ))
+          u="${{ github.event.inputs.until }}"; [ -z "$u" ] && u=$(( $(date +%s) + 350 * 60 ))
           echo "until=$u" >> "$GITHUB_OUTPUT"
           it=$(node -e 'try{const p=require("./lab/ai.json");console.log(p.iters.slice(-1)[0].iter+1)}catch(e){console.log(0)}')
           echo "iter=$it" >> "$GITHUB_OUTPUT"

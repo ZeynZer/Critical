@@ -8,7 +8,7 @@ import * as NN from './nn.mjs';
 import * as E from './eyes.mjs';
 import { fastClone, settle, ready } from '../lab/brain.mjs';
 
-export const GAMMA = 0.99, DEATH = 60, UNIT = 1000, VSCALE = 20; // le réseau apprend la valeur divisée par VSCALE (nombres proches de 1 : apprentissage stable)
+export const GAMMA = 0.99, NSTEP = 20, DEATH = 100, UNIT = 1000, VSCALE = 20; // le réseau apprend la valeur divisée par VSCALE (nombres proches de 1 : apprentissage stable)
 const xb = new Float32Array(E.NIN);
 export const value = (net, G, hide) => NN.forward(net, E.encode(G, xb, hide)) * VSCALE;
 const rOf = (it) => (it.k === 'c' ? F.TIERS[it.tier].r : F.R_SPECIAL);
@@ -31,7 +31,7 @@ export function decide(G, net, opt = {}) {
   const cands = [];
   for (const hold of canHold ? [false, true] : [false]) {
     let base = G; if (hold) { base = fastClone(G); F.swapHold(base); }
-    for (const x of positions(base, base.cur, pos)) { const m = tryMove(G, x, hold); if (!m) continue; m.q = m.dead ? -DEATH : m.r + GAMMA * value(net, m.c, false); cands.push(m); }
+    for (const x of positions(base, base.cur, pos)) { const m = tryMove(G, x, hold); if (!m) continue; m.v = m.dead ? -DEATH : value(net, m.c, false); m.q = m.dead ? -DEATH : m.r + GAMMA * m.v; cands.push(m); }
   }
   if (!cands.length) return { x: F.W / 2, hold: false, q: 0, after: null, cands: [] };
   cands.sort((a, b) => b.q - a.q);
@@ -43,7 +43,7 @@ export function decide(G, net, opt = {}) {
   const ranked = depth >= 2 ? cands.slice(0, top).sort((a, b) => b.q2 - a.q2) : cands;
   let pick = ranked[0];
   if (opt.eps && opt.rnd && opt.rnd() < opt.eps) pick = ranked[Math.floor(opt.rnd() * Math.min(3, ranked.length))]; // exploration : parfois un autre bon coup
-  return { x: pick.x, hold: pick.hold, q: depth >= 2 ? pick.q2 : pick.q, after: pick.c, cands: cands.map((c) => ({ x: c.x, hold: c.hold, q: depth >= 2 && c.q2 != null ? c.q2 : c.q })) };
+  return { x: pick.x, hold: pick.hold, q: depth >= 2 ? pick.q2 : pick.q, v: pick.v, after: pick.c, cands: cands.map((c) => ({ x: c.x, hold: c.hold, q: depth >= 2 && c.q2 != null ? c.q2 : c.q })) };
 }
 // Partie complète (ou depuis une situation de départ `start`) avec enregistrement des situations pour l'apprentissage.
 // policy(G) → { x, hold } (l'IA v1 peut servir de politique au tout début) ; sinon l'intuition `net`.
@@ -55,7 +55,7 @@ export function play({ seed, start, net, policy, maxDrops = 6000, opt = {}, reco
   while (!G.over && G.drops - d0 < maxDrops && Date.now() - t0 < timeLimit) {
     if (ready(G, last)) {
       const d = policy ? policy(G) : decide(G, net, opt);
-      if (record) { const after = d.after || (tryMove(G, d.x, d.hold) || {}).c; if (after && !after.over) { E.encode(after, xf, false); const q = new Uint8Array(E.NIN); for (let i = 0; i < E.NIN; i++) q[i] = Math.round(xf[i] * 255); let qh = null; if (traj.length % 3 === 0) { E.encode(after, xf, true); qh = new Uint8Array(E.NIN); for (let i = 0; i < E.NIN; i++) qh[i] = Math.round(xf[i] * 255); } traj.push({ x: q, xh: qh, s: after.score }); } }
+      if (record) { const after = d.after || (tryMove(G, d.x, d.hold) || {}).c; if (after && !after.over) { E.encode(after, xf, false); const q = new Uint8Array(E.NIN); for (let i = 0; i < E.NIN; i++) q[i] = Math.round(xf[i] * 255); let qh = null; if (traj.length % 3 === 0) { E.encode(after, xf, true); qh = new Uint8Array(E.NIN); for (let i = 0; i < E.NIN; i++) qh[i] = Math.round(xf[i] * 255); } traj.push({ x: q, xh: qh, s: after.score, v: d.v }); } }
       if (st.th && d.cands) st.th.push(thought(d)); // « pensées » : valeur prévue de chaque colonne de la cuve (rediffusion du Labo)
       if (d.hold) { F.swapHold(G); st.holds++; }
       if (F.drop(G, d.x)) { last = G.t; st.xs[Math.max(0, Math.min(9, Math.floor(d.x)))]++; if ((G.drops - d0) % 25 === 0) st.scoreAt.push(G.score); if (d.q != null && (G.drops - d0) % 25 === 0) st.qs.push(+d.q.toFixed(2)); }
@@ -63,12 +63,19 @@ export function play({ seed, start, net, policy, maxDrops = 6000, opt = {}, reco
     F.step(G); if (G.ev.length > 200) G.ev.length = 0;
   }
   G.ev.length = 0;
-  // cibles : points gagnés ensuite (escomptés), défaite = −DEATH ; partie interrompue : on complète avec l'intuition
+  // cibles : points gagnés pendant les NSTEP lâchers suivants (escomptés), puis l'estimation de l'intuition à ce moment-là
+  // (apprentissage par différences temporelles : bien moins bruité que d'attendre la fin, dans un jeu aussi chaotique) ;
+  // sans intuition (professeur) ou en fin de partie : on va jusqu'au bout. Défaite = −DEATH.
   const ex = [];
   if (record && traj.length) {
-    let tail = G.over ? -DEATH : net ? value(net, G, false) : 0, ret = tail, prevS = G.score;
-    for (let k = traj.length - 1; k >= 0; k--) { ret = (prevS - traj[k].s) / UNIT + GAMMA * ret; prevS = traj[k].s; ex.push({ x: traj[k].x, y: ret }); if (traj[k].xh) ex.push({ x: traj[k].xh, y: ret }); } // (+ version « astre en main inconnu », pour juger honnêtement les feuilles de recherche)
-    ex.reverse();
+    const T = traj.length, tail = G.over ? -DEATH : net ? value(net, G, false) : 0, D = new Float64Array(T);
+    for (let k = 0; k < T; k++) D[k] = ((k + 1 < T ? traj[k + 1].s : G.score) - traj[k].s) / UNIT;
+    const mc = new Float64Array(T + 1); mc[T] = tail; for (let k = T - 1; k >= 0; k--) mc[k] = D[k] + GAMMA * mc[k + 1];
+    for (let k = 0; k < T; k++) {
+      let y; const j2 = k + NSTEP;
+      if (net && j2 < T && traj[j2].v != null) { y = 0; let g = 1; for (let j = k; j < j2; j++) { y += g * D[j]; g *= GAMMA; } y += g * traj[j2].v; } else y = mc[k];
+      ex.push({ x: traj[k].x, y }); if (traj[k].xh) ex.push({ x: traj[k].xh, y }); // (+ version « astre en main inconnu », pour juger honnêtement les feuilles de recherche)
+    }
   }
   return { G, st, ex, sec: (Date.now() - t0) / 1000 };
 }

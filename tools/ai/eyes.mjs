@@ -2,9 +2,11 @@
 // Aucune stratégie n'est écrite ici : on décrit seulement ce qu'il y a, où, et ce que le joueur a en main.
 // Toutes les valeurs sont ramenées entre 0 et 1 (stockage compact sur un octet).
 import * as F from '../../js/fusion.js';
+import { features as v1features, NF as V1N } from '../lab/brain.mjs';
 
-export const GW = 12, GH = 16, CH = 5, NG = 36;
-export const NIN = GW * GH * CH + NG; // 996 entrées
+export const GW = 12, GH = 16, CH = 5, NG = 36 + V1N;
+export const NIN = GW * GH * CH + NG; // 1 032 entrées : l'image de la cuve + des repères (marge, paires, astres enterrés… les mesures de l'IA v1)
+const v1buf = new Float64Array(V1N);
 const itemCode = (it) => (!it ? 15 : it.k === 'c' ? it.tier : it.k === 'j' ? 13 : it.k === 'b' ? 14 : 13);
 
 // x : Float32Array(NIN) rempli ; hideCur : l'astre en main est inconnu (feuille de recherche : honnêteté)
@@ -32,5 +34,6 @@ export function encode(G, x, hideCur = false) {
   x[i + Math.min(15, itemCode(G.hold))] = 1; i += 16; // réserve (15 = vide)
   const margin = top - F.LINE;
   x[i++] = Math.max(0, Math.min(1, margin / HT)); x[i++] = Math.min(1, G.danger || 0); x[i++] = Math.min(1, G.depth / 40); x[i++] = Math.min(1, n / 50);
+  v1features(G, G.score, v1buf); for (let k = 0; k < V1N; k++) x[i + k] = Math.max(0, Math.min(1, (v1buf[k] + 1) / 2));
   return x;
 }

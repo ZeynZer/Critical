@@ -35,7 +35,8 @@ if (!isMainThread) {
   const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
   const SH = +arg('shard', 0), IT = +arg('iter', 0), MIN = +arg('minutes', 25), NETP = arg('net', 'lab/ai/cur.json'), OUT = arg('out', 'lab/ai/out'), CORES = +arg('cores', cpus().length);
   const E = await import('./eyes.mjs');
-  const net = existsSync(NETP) ? readFileSync(NETP, 'utf8') : existsSync('lab/ai/champion.json') ? readFileSync('lab/ai/champion.json', 'utf8') : null; // sinon la championne publiée
+  const fits = (txt) => { try { return JSON.parse(txt).sizes[0] === E.NIN ? txt : null; } catch (e) { return null; } }; // une intuition d'une ancienne version des « yeux » est ignorée
+  const net = (existsSync(NETP) && fits(readFileSync(NETP, 'utf8'))) || (existsSync('lab/ai/champion.json') && fits(readFileSync('lab/ai/champion.json', 'utf8'))) || null; // sinon la championne publiée, sinon le professeur
   const teacher = net ? null : JSON.parse(readFileSync('lab/state.json', 'utf8')).theta; // pas encore d'intuition : l'IA v1 sert de professeur
   const ms = MIN * 60000, tasks = [{ mode: 'exam', seed: EXAM[SH % EXAM.length], ms, net, teacher }];
   const starts = existsSync('lab/ai/starts.json') ? JSON.parse(readFileSync('lab/ai/starts.json', 'utf8')) : [];
