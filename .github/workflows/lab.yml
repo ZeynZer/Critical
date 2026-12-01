@@ -1,50 +1,88 @@
-# Labo IA : entraîne l'IA joueuse par évolution sur les machines gratuites de GitHub (dépôt public), puis publie les progrès
-# (lab/progress.json, lu par la console admin › Labo IA) et l'état de l'entraînement (lab/state.json, pour reprendre la fois suivante).
-# Lancement : automatique deux fois par jour, ou à la main (onglet Actions › Labo IA › Run workflow).
+# Labo IA : entraîne l'IA joueuse par évolution sur 8 machines gratuites de GitHub EN MÊME TEMPS (dépôt public).
+# Une exécution = une génération : 8 machines jouent chacune leur part des mutants, une 9ᵉ rassemble les résultats, fait évoluer
+# le cerveau, fait passer l'examen et publie (lab/progress.json, lab/state.json). Toutes les 6 générations, le grand examen
+# (8 parties complètes) tourne en parallèle et publie lab/grand.json. Puis l'exécution relance la suivante, jusqu'à la fin de la session.
+# Sessions : automatiques deux fois par jour (5 h chacune), ou à la main (Actions › Labo IA › Run workflow).
 name: Labo IA
 on:
   workflow_dispatch:
     inputs:
-      minutes: { description: 'Durée d''entraînement (minutes, max 330)', default: '300' }
-      pop: { description: 'Taille de la population', default: '24' }
+      until: { description: 'Fin de session (horodatage Unix, vide = dans 5 h)', default: '' }
   schedule:
     - cron: '17 3,15 * * *'
 concurrency: { group: lab, cancel-in-progress: false }
-permissions: { contents: write }
+permissions: { contents: write, actions: write }
+env: { POP: '32', ARGS: '--seeds 2 --cap 250 --test 6 --testcap 500 --machines 8' }
 jobs:
-  train:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    outputs:
+      until: ${{ steps.p.outputs.until }}
+      grand: ${{ steps.p.outputs.grand }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          u="${{ github.event.inputs.until }}"; [ -z "$u" ] && u=$(( $(date +%s) + 5 * 3600 ))
+          echo "until=$u" >> "$GITHUB_OUTPUT"
+          echo "grand=$(node -e 'const fs=require("fs");const g=JSON.parse(fs.readFileSync("lab/state.json")).gen;let last=-99;try{last=JSON.parse(fs.readFileSync("lab/grand.json")).slice(-1)[0].gen}catch(e){}console.log(g-last>=6?"oui":"non")')" >> "$GITHUB_OUTPUT"
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { matrix: { i: [0, 1, 2, 3, 4, 5, 6, 7] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Grand examen puis entraînement (publié toutes les ~30 min)
+      - run: node tools/lab/train.mjs --shard ${{ matrix.i }}/8 --pop $POP $ARGS
+      - uses: actions/upload-artifact@v4
+        with: { name: 'shard-${{ matrix.i }}', path: 'lab/out/shard-${{ matrix.i }}.json', retention-days: 1 }
+  merge:
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { path: lab/out, pattern: 'shard-*', merge-multiple: true }
+      - run: node tools/lab/train.mjs --merge --pop $POP $ARGS
+      - name: Publier
         run: |
-          git config user.name "labo-ia"
-          git config user.email "labo-ia@users.noreply.github.com"
-          publish() {
-            git add lab/*.json
-            git diff --cached --quiet && return 0
-            git commit -q -m "Labo IA : génération $(node -e 'console.log(require("./lab/progress.json").gens.slice(-1)[0].gen)')"
-            for i in 1 2 3 4; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && return 0; sleep $((i * 10)); done
-            return 1
-          }
-          # grand examen : la championne joue 4 parties complètes (comparables aux meilleurs joueurs)
-          node tools/lab/grand.mjs --games 4 --max 6000 && publish
-          total="${{ github.event.inputs.minutes || '300' }}"; end=$(( $(date +%s) + total * 60 ))
-          while [ $(( end - $(date +%s) )) -gt 300 ]; do
-            left=$(( (end - $(date +%s)) / 60 )); chunk=$(( left < 30 ? left : 30 ))
-            node tools/lab/train.mjs --gens 100000 --minutes "$chunk" --pop "${{ github.event.inputs.pop || '24' }}" --seeds 2 --cap 250 --test 6 --testcap 500
-            publish
-          done
-      - name: Publier ce qui reste (si la session est interrompue)
-        if: cancelled() || failure()
-        run: |
-          git config user.name "labo-ia"
-          git config user.email "labo-ia@users.noreply.github.com"
-          git add lab/*.json
-          git diff --cached --quiet && exit 0
-          git commit -q -m "Labo IA : sauvegarde de fin de session"
-          for i in 1 2 3 4; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done
+          git config user.name "labo-ia"; git config user.email "labo-ia@users.noreply.github.com"
+          git add lab/progress.json lab/state.json
+          git commit -q -m "Labo IA : génération $(node -e 'console.log(require("./lab/progress.json").gens.slice(-1)[0].gen)')"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done
           exit 1
+  grand:
+    needs: plan
+    if: needs.plan.outputs.grand == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/lab/grand.mjs --games 8 --max 6000
+      - name: Publier
+        run: |
+          git config user.name "labo-ia"; git config user.email "labo-ia@users.noreply.github.com"
+          git add lab/grand.json
+          git commit -q -m "Labo IA : grand examen (génération $(node -e 'console.log(require("./lab/state.json").gen)'))"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done
+          exit 1
+  next:
+    needs: [plan, merge, grand]
+    if: always() && needs.merge.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Relancer la génération suivante (tant que la session n'est pas finie)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          u="${{ needs.plan.outputs.until }}"
+          if [ $(( u - $(date +%s) )) -gt 900 ]; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/lab.yml/dispatches" -f ref=main -f "inputs[until]=$u"
+            echo "génération suivante lancée"
+          else echo "fin de la session"; fi
