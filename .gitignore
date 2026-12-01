@@ -1,1 +1,4 @@
 lab/out/
+lab/ai/out/
+lab/ai/buf/
+lab/ai/cur.json

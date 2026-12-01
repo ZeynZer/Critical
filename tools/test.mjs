@@ -245,3 +245,13 @@ const playF = (seed, drops) => { const g = F.newGame(seed), r = mulberry32(seed 
   const old = F.replay(606, g.log.slice(2), 10); assert.equal(old.ver, 1, 'ancien journal (sans version) : ancien moteur');
   console.log('moteur v2 OK (version consignée, rejeu identique, anciens journaux inchangés)');
 }
+// ---- IA v2 : yeux, réseau, réflexion, partie rejouable ----
+{
+  const E = await import('./ai/eyes.mjs'), NN = await import('./ai/nn.mjs'), AG = await import('./ai/agent.mjs');
+  const net = NN.create([E.NIN, 16, 8, 1], 5), g = F.newGame(77); for (let i = 0; i < 20; i++) { F.drop(g, 1 + (i * 2.9) % 8); for (let k = 0; k < 80; k++) F.step(g); }
+  const x = E.encode(g, new Float32Array(E.NIN)); assert.ok(x.every((v) => v >= 0 && v <= 1), 'entrées entre 0 et 1'); assert.ok(x.some((v) => v > 0), 'la cuve est vue');
+  const snap = JSON.stringify(g), d = AG.decide(g, net, { depth: 2 }); assert.equal(JSON.stringify(g), snap, 'IA v2 : la réflexion ne modifie pas la partie'); assert.ok(d.x > 0 && d.x < F.W && d.cands.length > 5, 'IA v2 : décision valide');
+  const r = AG.play({ seed: 31, net, maxDrops: 25 }); assert.equal(F.replay(r.G.seed, r.G.log, r.G.n).score, r.G.score, 'IA v2 : partie rejouée à l\'identique'); assert.ok(r.ex.length >= 25 && r.ex.every((e) => e.x.length === E.NIN && isFinite(e.y)), 'IA v2 : exemples d\'apprentissage');
+  const back = NN.load(NN.save(net)); assert.equal(NN.forward(back, x), NN.forward(net, x), 'réseau sauvegardé à l\'identique');
+  console.log('IA v2 OK (' + E.NIN + ' entrées, ' + d.cands.length + ' coups envisagés, ' + r.ex.length + ' exemples en 25 lâchers)');
+}

@@ -2,14 +2,12 @@
 # Une exécution = une génération : 8 machines jouent chacune leur part des mutants, une 9ᵉ rassemble les résultats, fait évoluer
 # le cerveau, fait passer l'examen et publie (lab/progress.json, lab/state.json). Toutes les 6 générations, le grand examen
 # (8 parties complètes) tourne en parallèle et publie lab/grand.json. Puis l'exécution relance la suivante, jusqu'à la fin de la session.
-# Sessions : automatiques deux fois par jour (5 h chacune), ou à la main (Actions › Labo IA › Run workflow).
+# Remplacée par l'IA v2 (lab-ai.yml) : ne se lance plus qu'à la main (Actions › Labo IA › Run workflow).
 name: Labo IA
 on:
   workflow_dispatch:
     inputs:
       until: { description: 'Fin de session (horodatage Unix, vide = dans 5 h)', default: '' }
-  schedule:
-    - cron: '17 3,15 * * *'
 concurrency: { group: lab, cancel-in-progress: false }
 permissions: { contents: write, actions: write }
 env: { POP: '32', ARGS: '--seeds 2 --cap 250 --test 6 --testcap 500 --machines 8' }

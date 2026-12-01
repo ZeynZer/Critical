@@ -1,0 +1,80 @@
+# Labo IA v2 (réseau de neurones + réflexion sur 2 coups, auto-apprentissage) sur 8 machines GitHub en parallèle.
+# Une exécution = une itération : 8 machines jouent 25 min avec l'intuition actuelle (dont 1 partie d'examen chacune),
+# une machine rassemble les situations, entraîne le réseau, tient le tournoi et publie lab/ai.json (+ la championne).
+# La mémoire de situations et l'intuition en cours passent d'une itération à l'autre par le cache de GitHub.
+# Sessions : automatiques deux fois par jour (5 h), ou à la main (Actions › Labo IA v2 › Run workflow).
+name: Labo IA v2
+on:
+  workflow_dispatch:
+    inputs:
+      until: { description: 'Fin de session (horodatage Unix, vide = dans 5 h)', default: '' }
+  schedule:
+    - cron: '17 3,15 * * *'
+concurrency: { group: lab-ai, cancel-in-progress: false }
+permissions: { contents: write, actions: write }
+env: { MINUTES: '25' }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      until: ${{ steps.p.outputs.until }}
+      iter: ${{ steps.p.outputs.iter }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          u="${{ github.event.inputs.until }}"; [ -z "$u" ] && u=$(( $(date +%s) + 5 * 3600 ))
+          echo "until=$u" >> "$GITHUB_OUTPUT"
+          echo "iter=$(node -e 'try{const p=require("./lab/ai.json");console.log(p.iters.slice(-1)[0].iter+1)}catch(e){console.log(0)}')" >> "$GITHUB_OUTPUT"
+  play:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { matrix: { i: [0, 1, 2, 3, 4, 5, 6, 7] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: lab/ai/cur.json, key: 'ai-net-${{ github.run_id }}', restore-keys: 'ai-net-' }
+      - run: node tools/ai/selfplay.mjs --shard ${{ matrix.i }} --iter ${{ needs.plan.outputs.iter }} --minutes $MINUTES
+      - uses: actions/upload-artifact@v4
+        with: { name: 'ai-${{ matrix.i }}', path: 'lab/ai/out/shard-${{ matrix.i }}.*', retention-days: 1 }
+  learn:
+    needs: [plan, play]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: lab/ai/cur.json, key: 'ai-net-${{ github.run_id }}', restore-keys: 'ai-net-' }
+      - uses: actions/cache/restore@v4
+        with: { path: lab/ai/buf, key: 'ai-buf-${{ github.run_id }}', restore-keys: 'ai-buf-' }
+      - uses: actions/download-artifact@v4
+        with: { path: lab/ai/out, pattern: 'ai-*', merge-multiple: true }
+      - run: node --max-old-space-size=6000 tools/ai/learn.mjs --in lab/ai/out --iter ${{ needs.plan.outputs.iter }} --minutes $MINUTES
+      - uses: actions/cache/save@v4
+        with: { path: lab/ai/cur.json, key: 'ai-net-${{ github.run_id }}' }
+      - uses: actions/cache/save@v4
+        with: { path: lab/ai/buf, key: 'ai-buf-${{ github.run_id }}' }
+      - name: Publier
+        run: |
+          git config user.name "labo-ia"; git config user.email "labo-ia@users.noreply.github.com"
+          git add lab/ai.json lab/ai/champion.json 2>/dev/null || git add lab/ai.json
+          git commit -q -m "Labo IA v2 : itération ${{ needs.plan.outputs.iter }}"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done
+          exit 1
+  next:
+    needs: [plan, learn]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Relancer l'itération suivante (tant que la session n'est pas finie)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          u="${{ needs.plan.outputs.until }}"
+          if [ $(( u - $(date +%s) )) -gt 1800 ]; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/lab-ai.yml/dispatches" -f ref=main -f "inputs[until]=$u"
+            echo "itération suivante lancée"
+          else echo "fin de la session"; fi

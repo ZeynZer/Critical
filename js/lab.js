@@ -31,6 +31,8 @@ const CSS = `
 .lb-rank{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(51,140,237,.18),rgba(226,77,139,.12));border:1px solid rgba(255,255,255,.12)}.lb-rank b{font:900 30px var(--disp);color:#fff}.lb-rank span{font:600 12px/1.4 var(--font);color:rgba(255,255,255,.8)}
 .lb-bar{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}.lb-bar span{flex:1;font:600 11.5px/1.4 var(--font);color:rgba(255,255,255,.75)}.lb-bar span i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px;background:#5dffc0;box-shadow:0 0 8px #5dffc0;animation:lbpulse 1.6s ease-in-out infinite}.lb-bar span i.off{background:#888;box-shadow:none;animation:none}@keyframes lbpulse{50%{opacity:.35}}
 .lb-ref{flex:none;height:38px;padding:0 14px;border-radius:13px;border:1px solid rgba(77,243,255,.45);background:rgba(77,243,255,.12);color:#fff;font:800 12px var(--font)}.lb-ref.spin::before{content:'';display:inline-block;width:10px;height:10px;margin-right:7px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:lbspin .7s linear infinite;vertical-align:-1px}
+.lb-arch{border-radius:18px;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.16);padding:4px 10px}.lb-arch>summary{cursor:pointer;padding:10px 4px;font:800 12px var(--font);color:rgba(255,255,255,.7);list-style:none}.lb-arch>summary::before{content:'▸ ';color:#ffc247}.lb-arch[open]>summary::before{content:'▾ '}.lb-arch>.lb{padding-bottom:10px}
+.lb-v2{position:relative;overflow:hidden;padding:18px 16px 16px;border-radius:24px;background:radial-gradient(110% 90% at 100% 0%,rgba(138,107,255,.35),transparent 60%),radial-gradient(90% 80% at 0% 100%,rgba(51,140,237,.28),transparent 60%),rgba(255,255,255,.04);border:1px solid rgba(160,140,255,.35)}.lb-v2 small{display:block;font:800 10px var(--disp);letter-spacing:.16em;color:#c9b8ff;text-transform:uppercase}.lb-v2 b{display:block;margin:6px 0 2px;font:900 40px var(--disp);background:linear-gradient(90deg,#c9b8ff,#fff 60%);-webkit-background-clip:text;background-clip:text;color:transparent}.lb-v2 p{margin:0;font:600 12px/1.45 var(--font);color:rgba(255,255,255,.75)}.lb-v2 p em{font-style:normal;color:#9fffd6}.lb-v2 p i{font-style:normal;color:#ff9bbd}.lb-v2 p strong{color:#fff}
 .lb-tg{align-self:flex-start;height:30px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:700 11px var(--font)}
 `;
 // ---------- graphique en lignes ----------
@@ -74,21 +76,25 @@ export async function mount(el, api) {
   if (!document.getElementById('lb-css')) { const st = make('style'); st.id = 'lb-css'; st.textContent = CSS; document.head.append(st); }
   const before = el.dataset.gen ? +el.dataset.gen : null;
   if (!el.firstChild) el.append(make('p', 'lb-note', 'Chargement du labo…'));
-  const [P, BL, PL, GR] = await Promise.all([load('progress'), load('baseline'), load('players'), load('grand')]);
+  const [P, BL, PL, GR, AI] = await Promise.all([load('progress'), load('baseline'), load('players'), load('grand'), load('ai')]);
+  const V2 = !!(AI && AI.iters && AI.iters.length);
   el.textContent = ''; const root = make('div', 'lb'); el.append(root);
   // barre d'état : quand la dernière génération a été publiée, quand arrive la suivante, bouton Actualiser
-  if (P && P.gens && P.gens.length) {
-    const G0 = P.gens, lg = G0[G0.length - 1], pg = G0[G0.length - 2], at = new Date(lg.at).getTime();
-    const step = pg && at - new Date(pg.at).getTime() < 3600e3 ? at - new Date(pg.at).getTime() : (lg.sec || 600) * 1000;
+  if ((P && P.gens && P.gens.length) || V2) {
+    const G0 = V2 ? AI.iters.map((r) => ({ gen: r.iter, at: r.at, sec: 2100 })) : P.gens, lg = G0[G0.length - 1], pg = G0[G0.length - 2], at = new Date(lg.at).getTime(), word = V2 ? 'Itération' : 'Génération';
+    const step = pg && at - new Date(pg.at).getTime() < 5400e3 ? at - new Date(pg.at).getTime() : (lg.sec || 600) * 1000;
     const bar = make('div', 'lb-bar'), txt = make('span'), ref = make('button', 'lb-ref', '↻ Actualiser');
     const paint = () => { const now = Date.now(), m = Math.round((now - at) / 60000), due = at + step, late = now > due + 20 * 60000, hh = new Date(due).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      txt.innerHTML = `<i class="${late ? 'off' : ''}"></i>Génération ${lg.gen} publiée ${m < 1 ? 'à l\'instant' : `il y a ${m} min`}. ${late ? 'Pas d\'entraînement en cours (la prochaine session démarre à 4 h 17 ou 16 h 17).' : now < due ? `La suivante est attendue vers ${hh} (≈ ${Math.max(1, Math.round(step / 60000))} min par génération).` : 'La suivante arrive d\'une minute à l\'autre.'}`; };
+      txt.innerHTML = `<i class="${late ? 'off' : ''}"></i>${word} ${lg.gen}${V2 ? ' (IA v2)' : ''} publiée ${m < 1 ? 'à l\'instant' : `il y a ${m} min`}. ${late ? 'Pas d\'entraînement en cours (la prochaine session démarre à 4 h 17 ou 16 h 17).' : now < due ? `La suivante est attendue vers ${hh} (≈ ${Math.max(1, Math.round(step / 60000))} min par ${word.toLowerCase()}).` : 'La suivante arrive d\'une minute à l\'autre.'}`; };
     paint(); const tick = setInterval(() => (bar.isConnected ? paint() : clearInterval(tick)), 30000);
     ref.addEventListener('click', async () => { ref.classList.add('spin'); ref.textContent = 'Actualisation'; el.dataset.gen = lg.gen; await mount(el, api); });
     bar.append(txt, ref); root.append(bar);
-    if (before != null && lg.gen > before && api.toast) api.toast(`Nouvelle génération : ${lg.gen} !`); else if (before != null && api.toast) api.toast('Déjà à jour');
+    if (before != null && lg.gen > before && api.toast) api.toast(`Nouvelle ${word.toLowerCase()} : ${lg.gen} !`); else if (before != null && api.toast) api.toast('Déjà à jour');
     delete el.dataset.gen;
   }
+  // --- IA v2 (réseau de neurones) : en tête ; l'IA v1 passe dans les archives ---
+  renderV2(root, AI, { PL, BL, GR, api });
+  const v1Start = root.children.length;
   if (!P || !P.gens || !P.gens.length) { root.append(card('Labo IA', 'Aucun entraînement publié pour l\'instant.', make('p', 'lb-note', 'Lance <code>node tools/lab/train.mjs</code> puis publie <code>lab/progress.json</code>.'))); return; }
   const G = P.gens, last = G[G.length - 1], prev = G[G.length - 2], first = G[0], A = P.analysis || {}, ex = BL && BL.bots.expert, cap = (P.config || {}).testcap || 500;
   const plAt = PL && PL.scoreAt ? PL.scoreAt[Math.round(cap / 25) - 1] : null; // joueurs (moyenne) au même nombre de lâchers que l'examen
@@ -158,4 +164,29 @@ export async function mount(el, api) {
     root.append(card('Détail par génération', '', tg, wrap)); }
   // --- fiabilité & méthode ---
   root.append(card('Fiabilité', '', make('p', 'lb-note', `Chaque partie de l'IA est rejouée avec le moteur du jeu : <b>${fmt(P.verified)}</b> sur ${fmt(P.games)} identiques${P.mismatches ? ` — <b style="color:#ff8aa0">${P.mismatches} écart(s) !</b>` : ''}. Population : ${(P.config || {}).pop} mutants × ${(P.config || {}).seeds} parties par génération, ${(P.config || {}).params} réglages dans le cerveau.${PL ? ` Parties des joueurs analysées : ${PL.n} (meilleure partie de chaque joueur) ; ${PL.verified} se rejouent encore à l'identique avec le moteur actuel.` : ''} Mise à jour ${ago(P.updated)}.`)));
+  { const kids = [...root.children].slice(v1Start); if (kids.length) { const det = make('details', 'lb-arch'); det.append(make('summary', '', `Archives · IA v1 (évolution, ${P.gens.length} générations)`)); const box = make('div', 'lb'); box.append(...kids); det.append(box); root.append(det); det.addEventListener('toggle', () => { if (det.open) window.dispatchEvent(new Event('resize')); }); } }
+}
+
+// ---------- IA v2 : réseau de neurones + réflexion, auto-apprentissage ----------
+function renderV2(root, AI, { PL, BL, GR, api }) {
+  if (!AI || !AI.iters || !AI.iters.length) { root.append(make('div', 'lb-v2', '<small>IA v2 · réseau de neurones</small><b>Démarrage…</b><p>La première itération est en cours sur 8 machines (≈ 35 min) : l\'IA v1 joue d\'abord en <strong>professeur</strong>, puis le réseau apprend et joue lui-même. Les résultats apparaîtront ici.</p>')); return; }
+  const its = AI.iters, last = its[its.length - 1], own = its.filter((r) => !r.teacher), ch = AI.champion, gl = GR && GR.length ? GR[GR.length - 1] : null, tch = AI.teacherExam;
+  const headN = ch ? ch.exam.mean : last.exam.mean, rk = ch && PL && PL.scores ? PL.scores.filter((x) => x > ch.exam.best).length + 1 : null;
+  const cmp = (a, b, label) => (a != null && b ? ` · <${a >= b ? 'em' : 'i'}>${a >= b ? '+' : ''}${Math.round((a / b - 1) * 100)} %</${a >= b ? 'em' : 'i'}> vs ${label}` : '');
+  const hero = make('div', 'lb-v2', `<small>IA v2 · ${ch ? 'championne : itération ' + ch.iter : 'itération ' + last.iter} · ${own.length} itération${own.length > 1 ? 's' : ''} d'auto-apprentissage</small><b>0</b><p>points en moyenne à l'examen (<strong>8 parties</strong>, ${1500} lâchers max, mêmes parties que le grand examen de l'IA v1)${cmp(headN, gl && gl.mean, 'l\'IA v1')}${cmp(headN, tch && tch.mean, 'son professeur')}${ch ? ` · meilleure partie ${fmt(ch.exam.best)}${rk ? ` (<em>${rk}ᵉ</em> au classement)` : ''}` : ''}</p>`);
+  root.append(hero); { const b = hero.querySelector('b'), t0 = performance.now(); const f = (t) => { const k = Math.min(1, (t - t0) / 1100); b.textContent = fmt(headN * (1 - (1 - k) ** 3)); if (k < 1 && b.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  const T = AI.totals || {}, ok = T.verified != null && T.games ? Math.round((T.verified / T.games) * 1000) / 10 : 100;
+  root.append(make('div', 'lb-tiles', [[fmt(own.length), 'itérations'], [kfmt(T.samples), 'situations apprises'], [kfmt(T.games), 'parties jouées'], [last.maeBefore != null ? kfmt(last.maeBefore * 1000) : '–', 'erreur de prévision (pts)'], [kfmt(last.memory), 'en mémoire'], [(T.mismatches ? '⚠ ' : '') + String(ok).replace('.', ',') + ' %', 'rejouées à l\'identique']].map(([v, l]) => `<div class="lb-t"><b>${v}</b><span>${l}</span></div>`).join('')));
+  // examen à chaque itération
+  { const box = make('div'), refs = [...(gl ? [{ name: 'IA v1', color: C.rb, y: gl.mean }] : []), ...(PL ? [{ name: 'Meilleur joueur', color: C.jo, y: PL.best }] : [])];
+    root.append(card('Examen à chaque itération', 'Score moyen sur les 8 parties d\'examen, joué par la version de chaque itération (l\'itération 0 est le professeur : l\'IA v1). Les versions moins bonnes ne deviennent jamais championnes.', legend([['IA v2', C.ia], ...(gl ? [['IA v1 (grand examen)', C.rb, 'd']] : []), ...(PL ? [['Meilleur joueur', C.jo, 'd']] : [])]), box));
+    requestAnimationFrame(() => lineChart(box, { xs: its.map((r) => r.iter), xName: 'Itération', series: [{ name: 'IA v2', color: C.ia, vals: its.map((r) => r.exam.mean), glow: true, label: kfmt(last.exam.mean) }], refs })); }
+  // intuition : erreur de prévision
+  if (own.some((r) => r.maeBefore != null)) { const box = make('div');
+    root.append(card('Intuition', 'Erreur moyenne quand elle prévoit les points des 100 prochains lâchers, sur des parties qu\'elle n\'a jamais vues (plus c\'est bas, mieux elle « comprend » la cuve). Comparée à une prévision naïve (toujours la moyenne).', legend([['IA v2', C.ia], ['Prévision naïve', C.rb]]), box));
+    requestAnimationFrame(() => lineChart(box, { xs: own.map((r) => r.iter), xName: 'Itération', h: 170, yFmt: (v) => kfmt(v * 1000), series: [{ name: 'IA v2', color: C.ia, vals: own.map((r) => r.maeBefore), glow: true, label: 'IA' }, { name: 'Prévision naïve', color: C.rb, vals: own.map((r) => r.baseMae), label: 'naïve' }] })); }
+  // dernière série d'examen
+  if (AI.lastExam && AI.lastExam.games.length) { const g = AI.lastExam.games, mx = Math.max(...g.map((x) => x.score)) || 1;
+    root.append(card(`Dernier examen · itération ${AI.lastExam.iter}`, 'Chaque partie d\'examen (graine réservée). « limite » : la partie était encore en cours à la fin du temps imparti.', make('div', 'lb-bars', g.slice().sort((a, b) => b.score - a.score).map((x, i) => `<div class="bar"><span>Partie ${i + 1} · ${x.drops} lâchers${x.over ? '' : ' · limite'}</span><u style="width:${Math.max(1.5, (x.score / mx) * 100)}%;background:${C.ia};animation-delay:${i * 0.06}s"></u><b>${kfmt(x.score)}</b></div>`).join('')))); }
+  if (ch && ch.replay && ch.replay.log && api.replay) { const b = make('button', 'lb-go', `▶ Regarder la meilleure partie de la championne · ${fmt(ch.replay.score)} pts`); b.addEventListener('click', () => api.replay({ name: 'IA v2 · itération ' + ch.iter, seed: ch.replay.seed, log: ch.replay.log, steps: ch.replay.steps, score: ch.replay.score, sector: ch.replay.sector })); root.append(b); }
 }
