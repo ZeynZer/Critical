@@ -51,11 +51,12 @@ export function decide(G, net, opt = {}) {
 export function play({ seed, start, net, policy, maxDrops = 6000, opt = {}, record = true, timeLimit = Infinity }) {
   const G = start ? fastClone(start) : F.newGame(seed); if (start) G.log = start.log.slice();
   let last = -9; const t0 = Date.now(), traj = [], xf = new Float32Array(E.NIN), d0 = G.drops;
-  const st = { holds: 0, scoreAt: [], xs: new Array(10).fill(0), qs: [] };
+  const st = { holds: 0, scoreAt: [], xs: new Array(10).fill(0), qs: [], th: opt.think ? [] : null };
   while (!G.over && G.drops - d0 < maxDrops && Date.now() - t0 < timeLimit) {
     if (ready(G, last)) {
       const d = policy ? policy(G) : decide(G, net, opt);
       if (record) { const after = d.after || (tryMove(G, d.x, d.hold) || {}).c; if (after && !after.over) { E.encode(after, xf, false); const q = new Uint8Array(E.NIN); for (let i = 0; i < E.NIN; i++) q[i] = Math.round(xf[i] * 255); let qh = null; if (traj.length % 3 === 0) { E.encode(after, xf, true); qh = new Uint8Array(E.NIN); for (let i = 0; i < E.NIN; i++) qh[i] = Math.round(xf[i] * 255); } traj.push({ x: q, xh: qh, s: after.score }); } }
+      if (st.th && d.cands) st.th.push(thought(d)); // « pensées » : valeur prévue de chaque colonne de la cuve (rediffusion du Labo)
       if (d.hold) { F.swapHold(G); st.holds++; }
       if (F.drop(G, d.x)) { last = G.t; st.xs[Math.max(0, Math.min(9, Math.floor(d.x)))]++; if ((G.drops - d0) % 25 === 0) st.scoreAt.push(G.score); if (d.q != null && (G.drops - d0) % 25 === 0) st.qs.push(+d.q.toFixed(2)); }
     }
@@ -71,3 +72,5 @@ export function play({ seed, start, net, policy, maxDrops = 6000, opt = {}, reco
   }
   return { G, st, ex, sec: (Date.now() - t0) / 1000 };
 }
+// Pensée compacte d'une décision : [valeur choisie ×10, position ×100, réserve, puis meilleure valeur ×10 par dixième de cuve (null : rien essayé)]
+export function thought(d) { const bins = new Array(10).fill(null); for (const c of d.cands) { const b = Math.max(0, Math.min(9, Math.floor(c.x))); if (bins[b] == null || c.q > bins[b]) bins[b] = c.q; } return [Math.round(d.q * 10), Math.round(d.x * 100), d.hold ? 1 : 0, ...bins.map((v) => (v == null ? null : Math.round(v * 10)))]; }

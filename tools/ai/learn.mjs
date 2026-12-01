@@ -49,7 +49,7 @@ P.totals.cpuSec += 8 * 4 * 60 * +(arg('minutes', 25));
 const top = exams.slice().sort((a, b) => b.score - a.score)[0];
 P.lastExam = { iter: IT, teacher, games: exams.map((e) => ({ seed: e.seed, score: e.score, drops: e.drops, sector: e.sector, over: e.over, holds: e.holds, scoreAt: e.scoreAt, qs: e.qs })) };
 let note = '';
-if (!teacher && played && (!P.champion || ex.mean > P.champion.exam.mean)) { writeFileSync(CHAMP, played); P.champion = { iter: IT, exam: ex, at: row.at, replay: top && { seed: top.seed, score: top.score, sector: top.sector, drops: top.drops, steps: top.steps, log: top.log } }; note = 'nouvelle championne'; }
+if (!teacher && played && (!P.champion || ex.mean > P.champion.exam.mean)) { writeFileSync(CHAMP, played); P.champion = { iter: IT, exam: ex, at: row.at, replay: top && { seed: top.seed, score: top.score, sector: top.sector, drops: top.drops, steps: top.steps, log: top.log, thoughts: top.th || null } }; note = 'nouvelle championne'; }
 else if (!teacher && P.champion) { const recent = P.iters.filter((r) => !r.teacher).slice(-2); if (recent.length === 2 && recent.every((r) => r.exam.mean < 0.8 * P.champion.exam.mean) && existsSync(CHAMP)) { net = NN.load(readFileSync(CHAMP, 'utf8')); note = 'régression : retour à la championne'; } }
 if (teacher && !P.teacherExam) P.teacherExam = ex;
 row.note = note;

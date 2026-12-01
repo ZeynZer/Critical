@@ -55,6 +55,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: lab/ai/out, pattern: 'ai-*', merge-multiple: true }
       - run: node --max-old-space-size=6000 tools/ai/learn.mjs --in lab/ai/out --iter ${{ needs.plan.outputs.iter }} --minutes $MINUTES
+      - name: Coach (toutes les 3 itérations)
+        if: needs.plan.outputs.iter % 3 == 0
+        run: node tools/ai/coach.mjs --n 240
       - uses: actions/cache/save@v4
         with: { path: lab/ai/cur.json, key: 'ai-net-${{ github.run_id }}' }
       - uses: actions/cache/save@v4
