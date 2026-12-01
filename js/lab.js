@@ -29,6 +29,8 @@ const CSS = `
 .lb-note{font:500 11.5px/1.5 var(--font);color:rgba(255,255,255,.65)}.lb-note code{font-size:10.5px;color:#9fd0ff;user-select:text;-webkit-user-select:text}
 .lb-bars{display:flex;flex-direction:column;gap:7px}.lb-bars .bar{display:grid;grid-template-columns:118px 1fr 56px;align-items:center;gap:8px;font:600 11.5px var(--font);color:rgba(255,255,255,.75)}.lb-bars u{display:block;height:12px;border-radius:0 4px 4px 0;text-decoration:none;transform-origin:left;animation:lbgrow 1.1s cubic-bezier(.3,.7,.2,1) both}.lb-bars b{text-align:right;color:#fff;font:800 11.5px var(--font)}
 .lb-rank{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(51,140,237,.18),rgba(226,77,139,.12));border:1px solid rgba(255,255,255,.12)}.lb-rank b{font:900 30px var(--disp);color:#fff}.lb-rank span{font:600 12px/1.4 var(--font);color:rgba(255,255,255,.8)}
+.lb-bar{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}.lb-bar span{flex:1;font:600 11.5px/1.4 var(--font);color:rgba(255,255,255,.75)}.lb-bar span i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px;background:#5dffc0;box-shadow:0 0 8px #5dffc0;animation:lbpulse 1.6s ease-in-out infinite}.lb-bar span i.off{background:#888;box-shadow:none;animation:none}@keyframes lbpulse{50%{opacity:.35}}
+.lb-ref{flex:none;height:38px;padding:0 14px;border-radius:13px;border:1px solid rgba(77,243,255,.45);background:rgba(77,243,255,.12);color:#fff;font:800 12px var(--font)}.lb-ref.spin::before{content:'';display:inline-block;width:10px;height:10px;margin-right:7px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:lbspin .7s linear infinite;vertical-align:-1px}
 .lb-tg{align-self:flex-start;height:30px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:700 11px var(--font)}
 `;
 // ---------- graphique en lignes ----------
@@ -70,9 +72,23 @@ async function load(name) { try { const r = await fetch(`lab/${name}.json?t=${Da
 
 export async function mount(el, api) {
   if (!document.getElementById('lb-css')) { const st = make('style'); st.id = 'lb-css'; st.textContent = CSS; document.head.append(st); }
-  el.textContent = ''; el.append(make('p', 'lb-note', 'Chargement du labo…'));
+  const before = el.dataset.gen ? +el.dataset.gen : null;
+  if (!el.firstChild) el.append(make('p', 'lb-note', 'Chargement du labo…'));
   const [P, BL, PL, GR] = await Promise.all([load('progress'), load('baseline'), load('players'), load('grand')]);
   el.textContent = ''; const root = make('div', 'lb'); el.append(root);
+  // barre d'état : quand la dernière génération a été publiée, quand arrive la suivante, bouton Actualiser
+  if (P && P.gens && P.gens.length) {
+    const G0 = P.gens, lg = G0[G0.length - 1], pg = G0[G0.length - 2], at = new Date(lg.at).getTime();
+    const step = pg && at - new Date(pg.at).getTime() < 3600e3 ? at - new Date(pg.at).getTime() : (lg.sec || 600) * 1000;
+    const bar = make('div', 'lb-bar'), txt = make('span'), ref = make('button', 'lb-ref', '↻ Actualiser');
+    const paint = () => { const now = Date.now(), m = Math.round((now - at) / 60000), due = at + step, late = now > due + 20 * 60000, hh = new Date(due).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      txt.innerHTML = `<i class="${late ? 'off' : ''}"></i>Génération ${lg.gen} publiée ${m < 1 ? 'à l\'instant' : `il y a ${m} min`}. ${late ? 'Pas d\'entraînement en cours (la prochaine session démarre à 4 h 17 ou 16 h 17).' : now < due ? `La suivante est attendue vers ${hh} (≈ ${Math.max(1, Math.round(step / 60000))} min par génération).` : 'La suivante arrive d\'une minute à l\'autre.'}`; };
+    paint(); const tick = setInterval(() => (bar.isConnected ? paint() : clearInterval(tick)), 30000);
+    ref.addEventListener('click', async () => { ref.classList.add('spin'); ref.textContent = 'Actualisation'; el.dataset.gen = lg.gen; await mount(el, api); });
+    bar.append(txt, ref); root.append(bar);
+    if (before != null && lg.gen > before && api.toast) api.toast(`Nouvelle génération : ${lg.gen} !`); else if (before != null && api.toast) api.toast('Déjà à jour');
+    delete el.dataset.gen;
+  }
   if (!P || !P.gens || !P.gens.length) { root.append(card('Labo IA', 'Aucun entraînement publié pour l\'instant.', make('p', 'lb-note', 'Lance <code>node tools/lab/train.mjs</code> puis publie <code>lab/progress.json</code>.'))); return; }
   const G = P.gens, last = G[G.length - 1], prev = G[G.length - 2], first = G[0], A = P.analysis || {}, ex = BL && BL.bots.expert, cap = (P.config || {}).testcap || 500;
   const plAt = PL && PL.scoreAt ? PL.scoreAt[Math.round(cap / 25) - 1] : null; // joueurs (moyenne) au même nombre de lâchers que l'examen
