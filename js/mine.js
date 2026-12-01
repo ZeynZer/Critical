@@ -1191,7 +1191,7 @@ function newRun(seed, keep, opt) {
   rv = null; rvDone = false; gh = null; const tok = ++runTok;
   if (!opt && H.online()) H.rival(sv.best).then((r) => {
     if (tok !== runTok || !r || !r.name || G.chal || tut >= 0) return; rv = r;
-    if (sv.ghost) H.runOf(r.name).then((run) => { if (tok === runTok && run && Array.isArray(run.log)) gh = { G: F.newGame(run.seed), log: run.log, steps: run.steps || 0, i: 0, done: false, name: r.name }; }).catch(() => {});
+    if (sv.ghost) H.runOf(r.name).then((run) => { if (tok === runTok && run && Array.isArray(run.log)) gh = { G: F.newGame(run.seed, { legacy: true }), log: run.log, steps: run.steps || 0, i: 0, done: false, name: r.name }; }).catch(() => {});
   }).catch(() => {});
 }
 function stepGhost() { // le fantôme rejoue la partie du rival, calée sur le temps de la mienne (même nombre de pas)

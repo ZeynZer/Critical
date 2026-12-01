@@ -8,7 +8,9 @@ import * as F from '../../js/fusion.js';
 const runs = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const out = [];
 for (const run of runs) {
-  const G = F.newGame(run.seed), L = run.log; let deck = false;
+  // ancienne partie : Math.hypot du navigateur du joueur ; si ce n'était pas celui de Chrome, on essaie la formule exacte (navigateurs où elle coïncide)
+  const legacy = F.replay(run.seed, run.log, run.steps).score === run.score;
+  const G = F.newGame(run.seed, { legacy: true }), L = run.log; let deck = false; if (!legacy) G.ver = 2;
   const st = { holds: 0, jokers: 0, comets: 0, xs: new Array(10).fill(0), xsBig: new Array(10).fill(0), scoreAt: [], sectorAt: [], tierAt: [] };
   for (let i = 0; i < L.length && !G.over; i += 2) {
     while (G.n < L[i] && !G.over) F.step(G);

@@ -45,7 +45,11 @@ export const BLITZ = { max: 10, inset: 1.2, ht: 11, start: 8, fast: 0.9, gainFas
 // celui dont l'astre reste au-dessus de la ligne a perdu. Pas de secteurs ni de réserve. Le créateur du salon simule et envoie l'état, l'invité reçoit (voir mine.js).
 export const SHARED = { inset: 1.0, ht: 11.5, cool: 0.2, turn: 8 };
 const hh = (G) => G.ht || HT; // parties sauvegardées avant l'ajout de G.ht : sol d'origine
-const hyp = (G, x, y) => (G.shared ? Math.sqrt(x * x + y * y) : Math.hypot(x, y));
+// Distance : Math.hypot n'est PAS calculé pareil selon les navigateurs (iPhone, Android, ordinateur…) : une différence infime suffit,
+// dans ce jeu chaotique, pour qu'une partie ne se rejoue plus à l'identique ailleurs. Depuis la version 2 du moteur (G.ver ≥ 2),
+// on utilise √(x² + y²), identique partout (opérations exigées exactes par la norme). Les anciennes parties gardent Math.hypot.
+const hyp = (G, x, y) => (G.shared || G.ver >= 2 ? Math.sqrt(x * x + y * y) : Math.hypot(x, y));
+export const ENGINE = 2;
 const modOf = (G, d) => { const m = mod(d); if (G.blitz && m.inset < BLITZ.inset) m.inset = BLITZ.inset; if (G.shared && m.inset < SHARED.inset) m.inset = SHARED.inset; return m; };
 export const radiusOf = (b) => (b.k === 'c' ? RAD[b.tier] : R_SPECIAL);
 
@@ -67,6 +71,8 @@ export function newGame(seed = (Math.random() * 2 ** 32) >>> 0, opt = {}) {
     cur: null, queue: [], hold: null, swapped: false, ev: [], pend: [], mod: mod(0), inset: 0, eaten: 0, ht: opt.blitz ? BLITZ.ht : opt.shared ? SHARED.ht : HT, shared: opt.shared ? { turn: 0, last: 0, hot: -1, loser: -1, drops: [0, 0] } : null, powers: null, blitz: opt.blitz ? { left: BLITZ.start, started: false, combo: 0, mult: 1, maxMult: 1, last: -9 } : null, timeout: false, shaker: opt.shake ? { cool: 0, n: 0 } : null, sandbox: !!opt.sandbox, // bac à sable : jamais de défaite, pas de score, pas de tirage rare, l'astre choisi reste en main
   };
   G.mod = modOf(G, 0); G.inset = G.mod.inset; G.cur = nextItem(G); G.queue = [nextItem(G), nextItem(G)];
+  // version du moteur, consignée en tête du journal (une rediffusion part en « ancien moteur » et lit cette entrée)
+  if (opt.legacy || opt.rep) G.ver = 1; else { G.ver = ENGINE; G.log.push(0, -(7e6 + ENGINE)); }
   return G;
 }
 
@@ -96,8 +102,9 @@ export function drop(G, x) {
 // pour que le serveur, les rediffusions et les fantômes rejouent la partie à l'identique.
 export const maskOf = (p) => Object.keys(p || {}).reduce((m, t) => (p[t] ? m | (1 << +t) : m), 0);
 export const powersOf = (m) => { const p = {}; for (let t = 0; t <= MAX_TIER; t++) if ((m >> t) & 1) p[t] = 1; return p; };
-// Entrées négatives du journal : ≤ -5e6 secousse (mode Shaker) · ≤ -3e6 carte du deck (rang, variante, étoiles) · ≤ -1e6 ancien masque de pouvoirs · -1 échange de réserve
+// Entrées négatives du journal : ≤ -7e6 version du moteur · ≤ -5e6 secousse (mode Shaker) · ≤ -3e6 carte du deck (rang, variante, étoiles) · ≤ -1e6 ancien masque de pouvoirs · -1 échange de réserve
 export function act(G, x) {
+  if (x <= -7e6) { G.ver = -x - 7e6; return true; } // version du moteur (en tête du journal)
   if (x <= -5e6) { const c = -x - 5e6; shakeApply(G, (Math.floor(c / 1000) - 300) / 10, ((c % 1000) - 300) / 10); return true; }
   if (x <= -3e6) { const c = -x - 3e6; loadCard(G, Math.floor(c / 1000), Math.floor(c / 10) % 100, c % 10); return true; }
   if (x <= -1e6) { G.powers = powersOf(-1e6 - x); return true; }
@@ -350,7 +357,7 @@ export function tick(G, dt) {
 // Rejoue une partie depuis sa graine et son journal jusqu'au pas `end` : même moteur, même résultat.
 // Sert à vérifier un score (côté serveur plus tard) : un score qui ne se rejoue pas à l'identique est faux.
 export function replay(seed, log, end, opt) {
-  const G = newGame(seed, opt);
+  const G = newGame(seed, { ...(opt || {}), legacy: true });
   for (let i = 0; i < log.length && !G.over; i += 2) {
     while (G.n < log[i] && !G.over) sub(G);
     if (log[i + 1] < 0) act(G, log[i + 1]); else drop(G, log[i + 1] / 1000);

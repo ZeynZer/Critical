@@ -172,7 +172,7 @@ const playF = (seed, drops) => { const g = F.newGame(seed), r = mulberry32(seed 
 }
 { // pouvoirs équipés : la variante à pouvoir à chaque fusion de ce rang, sans bonus de points ; consignés dans le journal, rejouables
   const mk = (G, t) => { G.bodies.length = 0; const r = F.TIERS[t].r; G.bodies.push({ id: 1, k: 'c', tier: t, v: 0, x: 4, y: 10, vx: 0, vy: 0, r, ang: 0, av: 0, age: 5, hit: true, dead: false }, { id: 2, k: 'c', tier: t, v: 0, x: 4 + r * 1.9, y: 10, vx: 0, vy: 0, r, ang: 0, av: 0, age: 5, hit: true, dead: false }); G.chain = 0; G.chainT = 0; };
-  const run = (power) => { const G = F.newGame(41); if (power) { G.log.push(0, -1e6 - F.maskOf({ 8: 1 })); F.act(G, G.log[1]); } mk(G, 7); G.score = 0; for (let k = 0; k < 20 && !G.bodies.some((b) => b.tier === 8); k++) F.tick(G, 1 / 60); return [G, G.bodies.find((b) => b.tier === 8)]; };
+  const run = (power) => { const G = F.newGame(41); if (power) { G.log.push(0, -1e6 - F.maskOf({ 8: 1 })); F.act(G, G.log[G.log.length - 1]); } mk(G, 7); G.score = 0; for (let k = 0; k < 20 && !G.bodies.some((b) => b.tier === 8); k++) F.tick(G, 1 / 60); return [G, G.bodies.find((b) => b.tier === 8)]; };
   const [g0, b0] = run(false), [g1, b1] = run(true);
   assert.ok(b0 && !b0.v, 'sans pouvoir équipé : astre ordinaire'); assert.ok(b1 && b1.v === 1 && b1.eq, 'pouvoir équipé : supergéante à chaque fusion'); assert.equal(g1.score, g0.score, 'aucun bonus de points pour un pouvoir équipé');
   assert.deepEqual(F.powersOf(F.maskOf({ 8: 1, 3: 1 })), { 3: 1, 8: 1 }, 'masque aller-retour');
@@ -236,4 +236,12 @@ const playF = (seed, drops) => { const g = F.newGame(seed), r = mulberry32(seed 
   const snap = JSON.stringify(g), P = LAB.seedBrain(() => 0.5), d = LAB.decide(g, P); assert.equal(JSON.stringify(g), snap, 'IA : la réflexion ne modifie pas la partie'); assert.ok(d.x > 0 && d.x < F.W, 'IA : décision valide');
   const r = LAB.play(21, P, { maxDrops: 40 }); assert.ok(LAB.verify(r), 'IA : partie rejouée à l\'identique');
   console.log('labo IA OK (' + r.score + ' pts en ' + r.drops + ' lâchers, rejeu identique)');
+}
+// ---- Moteur v2 : distance identique sur tous les navigateurs (√ au lieu de Math.hypot), version consignée dans le journal ----
+{
+  const g = F.newGame(606); assert.equal(g.ver, F.ENGINE, 'nouvelle partie : moteur v2'); assert.deepEqual(g.log.slice(0, 2), [0, -(7e6 + F.ENGINE)], 'version en tête du journal');
+  const r = mulberry32(606); for (let i = 0; i < 120 && !g.over; i++) { F.drop(g, r() * F.W); for (let k = 0; k < 60; k++) F.step(g); }
+  const rep = F.replay(g.seed, g.log, g.n); assert.equal(rep.ver, F.ENGINE); assert.equal(rep.score, g.score, 'partie v2 rejouée à l\'identique');
+  const old = F.replay(606, g.log.slice(2), 10); assert.equal(old.ver, 1, 'ancien journal (sans version) : ancien moteur');
+  console.log('moteur v2 OK (version consignée, rejeu identique, anciens journaux inchangés)');
 }
