@@ -650,7 +650,7 @@ function draw() {
   else if (G.chal) { const left = Math.max(0, G.chal[2] - G.t), m = Math.floor(left / 60); txt(`DÉFI · ${m}:${String(Math.floor(left % 60)).padStart(2, '0')}`, cx, ty + 37, 13, left < 15 ? '#ff6a8a' : '#ffc247', 'center', 'Orbitron', 900); }
   else if (G.shared && duel) sharedHud(cx, ty);
   else if (G.duel && duel) txt(duel.phase === 'done' ? 'DUEL TERMINÉ' : 'DUEL · ' + fmtT(Math.max(0, duel.dur - G.n / 120)), cx, ty + 35, 11, AM, 'center', 'Orbitron', 900);
-  else if (G.rep) txt('REDIFFUSION · ' + G.rep.run.name.toUpperCase(), cx, ty + 35, 9.5, AM, 'center', 'Orbitron', 700);
+  else if (G.rep) { txt('REDIFFUSION · ' + G.rep.run.name.toUpperCase(), cx, ty + 35, 9.5, AM, 'center', 'Orbitron', 700); if (G.rep.run.thoughts) thoughts(G.rep.run.thoughts); }
   else if (G.mod.n) txt(G.mod.n.toUpperCase(), cx, ty + 35, 9.5, rgba(MG, 1), 'center', 'Orbitron', 700);
   else if (sv.best) txt(G.score > sv.best ? 'NOUVEAU RECORD' : 'RECORD ' + fmt(sv.best), cx, ty + 35, 9.5, G.score > sv.best ? '#5dffc0' : 'rgba(255,255,255,.5)', 'center', 'Orbitron', 700);
   }
@@ -709,6 +709,13 @@ function update(dt) {
   const turnOk = !G.shared || (duel && duel.phase === 'play' && G.shared.turn === duel.my); // duel de cuve : seulement à mon tour (mais tout de suite après le lâcher de l'autre)
   if (G.shaker) checkMotion();
   if (want && G.cool <= 0 && !ended && !paused) { want = false; if (!(G.duel && duel.phase !== 'play') && turnOk && F.drop(G, aimT)) { aimX = aimT; A.release(); H.vib(6); saveRun(); if (G.duel) dsendDrop(); } } if (G.duel && (duel.phase !== 'play' || !turnOk)) want = false; // un relâché pendant le temps de recharge est mémorisé
+}
+function thoughts(TH) { // rediffusion d'une partie de l'IA (Labo) : ce qu'elle « pense » du prochain lâcher — valeur prévue par dixième de cuve, colonne choisie, prévision
+  const th = TH[Math.min(G.drops, TH.length - 1)]; if (!th) return;
+  const bins = th.slice(3), vals = bins.filter((v) => v != null); if (!vals.length) return; const lo = Math.min(...vals), hi = Math.max(...vals), cw = B.w / 10, y = B.y + 4, chosen = Math.max(0, Math.min(9, Math.floor(th[1] / 100)));
+  for (let i = 0; i < 10; i++) { const v = bins[i]; if (v == null) continue; const k = hi > lo ? (v - lo) / (hi - lo) : 1; ctx.fillStyle = `rgba(${Math.round(255 - 205 * k)},${Math.round(80 + 163 * k)},${Math.round(120 + 135 * k)},${0.25 + 0.55 * k})`; rr(B.x + i * cw + 1.5, y, cw - 3, 9, 4); ctx.fill(); }
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; rr(B.x + chosen * cw + 0.5, y - 1, cw - 1, 11, 5); ctx.stroke();
+  txt(`L'IA PRÉVOIT ≈ ${fmt(Math.max(0, th[0]) * 100)} PTS À VENIR${th[2] ? ' · RÉSERVE' : ''}`, B.x + B.w / 2, y + 23, 8.5, 'rgba(201,184,255,.95)', 'center', 'Orbitron', 700);
 }
 function driveReplay(dt) { // rejoue le journal pas à pas, à la vitesse choisie ; les lâchers tombent exactement au pas où ils ont eu lieu
   const R = G.rep; if (R.done) return;
