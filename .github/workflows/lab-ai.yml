@@ -19,13 +19,16 @@ jobs:
     outputs:
       until: ${{ steps.p.outputs.until }}
       iter: ${{ steps.p.outputs.iter }}
+      coach: ${{ steps.p.outputs.coach }}
     steps:
       - uses: actions/checkout@v4
       - id: p
         run: |
           u="${{ github.event.inputs.until }}"; [ -z "$u" ] && u=$(( $(date +%s) + 5 * 3600 ))
           echo "until=$u" >> "$GITHUB_OUTPUT"
-          echo "iter=$(node -e 'try{const p=require("./lab/ai.json");console.log(p.iters.slice(-1)[0].iter+1)}catch(e){console.log(0)}')" >> "$GITHUB_OUTPUT"
+          it=$(node -e 'try{const p=require("./lab/ai.json");console.log(p.iters.slice(-1)[0].iter+1)}catch(e){console.log(0)}')
+          echo "iter=$it" >> "$GITHUB_OUTPUT"
+          echo "coach=$([ $(( it % 3 )) -eq 0 ] && echo oui || echo non)" >> "$GITHUB_OUTPUT"
   play:
     needs: plan
     runs-on: ubuntu-latest
@@ -56,7 +59,7 @@ jobs:
         with: { path: lab/ai/out, pattern: 'ai-*', merge-multiple: true }
       - run: node --max-old-space-size=6000 tools/ai/learn.mjs --in lab/ai/out --iter ${{ needs.plan.outputs.iter }} --minutes $MINUTES
       - name: Coach (toutes les 3 itérations)
-        if: needs.plan.outputs.iter % 3 == 0
+        if: needs.plan.outputs.coach == 'oui'
         run: node tools/ai/coach.mjs --n 240
       - uses: actions/cache/save@v4
         with: { path: lab/ai/cur.json, key: 'ai-net-${{ github.run_id }}' }
