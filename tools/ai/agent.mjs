@@ -13,10 +13,33 @@ const xb = new Float32Array(E.NIN);
 export const value = (net, G, hide) => NN.forward(net, E.encode(G, xb, hide)) * VSCALE;
 const rOf = (it) => (it.k === 'c' ? F.TIERS[it.tier].r : F.R_SPECIAL);
 export function positions(G, it, n) {
-  const r = rOf(it), lo = G.inset + r + 0.03, hi = F.W - G.inset - r - 0.03, xs = [];
+  const r = rOf(it), lo = G.inset + r + 0.03, hi = F.W - G.inset - r - 0.03, xs = [], at = (x) => xs.push(Math.max(lo, Math.min(hi, x)));
   for (let i = 0; i < n; i++) xs.push(lo + (hi - lo) * (i / (n - 1)));
-  for (const b of G.bodies.slice().sort((a, b2) => a.y - b2.y).slice(0, 6)) xs.push(Math.max(lo, Math.min(hi, b.x)));
+  for (const b of G.bodies.slice().sort((a, b2) => a.y - b2.y).slice(0, 6)) at(b.x);
+  // coups des pros : au-dessus du pilier (matière exotique), des avaleurs (déchets), des astres identiques
+  const A = anchorOf(G); if (A && it.k === 'j') { at(A.x); at(A.x - A.r * 0.4); at(A.x + A.r * 0.4); }
+  if (it.k === 'c') for (const b of G.bodies) { const pw = F.absorbOf(b); if (pw && it.tier <= pw[0]) { at(b.x); at(b.x - b.r * 0.5); at(b.x + b.r * 0.5); } }
+  if (it.k === 'c') for (const b of G.bodies.filter((o) => o.k === 'c' && o.tier === it.tier).slice(0, 4)) { at(b.x); at(b.x - b.r * 0.5); at(b.x + b.r * 0.5); }
   return [...new Set(xs.map((x) => Math.round(x * 100) / 100))];
+}
+// ---------- stratégie des meilleurs joueurs (expliquée par le créateur du jeu) ----------
+// Un gros astre « pilier » contre un bord, jamais recouvert ; on fusionne du côté opposé ; les petits ne sont jamais enterrés ;
+// la matière exotique est gardée en réserve, puis sert à faire monter le pilier (trou noir → quasar → galaxie) ; les déchets vont dans
+// les avaleurs ; la dernière matière exotique sur la galaxie déclenche le Big Bang. Ces repères s'ajoutent à l'intuition (en milliers de points).
+export const PRO = { side: 3, grow: 1.4, cover: 3.5, bury: 0.8, hold: 6, feed: 0.5, swap: 0.4 };
+export function anchorOf(G) { let A = null; for (const b of G.bodies) if (b.k === 'c' && b.tier >= 5 && (!A || b.tier > A.tier || (b.tier === A.tier && Math.min(b.x, F.W - b.x) < Math.min(A.x, F.W - A.x)))) A = b; return A; }
+export function strategy(G) {
+  let s = 0; const A = anchorOf(G), B = G.bodies;
+  if (A) {
+    const wall = Math.min(A.x - A.r - G.inset, F.W - G.inset - A.x - A.r); s += PRO.side * Math.max(0, 1 - wall / 1.2) * (A.tier / 12); // collé au bord
+    s += PRO.grow * A.tier; // un pilier plus gros vaut plus
+    for (const b of B) { if (b === A || b.y >= A.y) continue; const dx = b.x - A.x; if (Math.abs(dx) < A.r + b.r * 0.5 && Math.hypot(dx, b.y - A.y) < A.r + b.r + 0.35) s -= PRO.cover * (0.6 + b.r); } // rien sur le pilier
+  }
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j]; if (a.k !== 'c' || b.k !== 'c') continue; const up = a.y < b.y ? a : b, dn = up === a ? b : a;
+    if (up.tier > dn.tier && dn.tier <= 4 && Math.abs(up.x - dn.x) < (up.r + dn.r) * 0.85 && Math.hypot(up.x - dn.x, up.y - dn.y) < up.r + dn.r + 0.3) s -= PRO.bury * (up.tier - dn.tier); } // petits enterrés
+  if (G.hold && G.hold.k === 'j') s += PRO.hold; // matière exotique gardée en réserve
+  const eaters = B.filter((b) => F.absorbOf(b)); if (eaters.length) for (const o of B) { if (o.k !== 'c' || o.tier > 3) continue; for (const e of eaters) { const pw = F.absorbOf(e); if (o.tier <= pw[0] && Math.hypot(o.x - e.x, o.y - e.y) - e.r - o.r < pw[2] + 0.35) { s += PRO.feed; break; } } } // déchets à portée d'un avaleur
+  return s;
 }
 // Joue un coup sur une copie : { c (situation obtenue), r (points gagnés, en milliers), dead }
 export function tryMove(G, x, hold, steps = 70) {
@@ -31,14 +54,14 @@ export function decide(G, net, opt = {}) {
   const cands = [];
   for (const hold of canHold ? [false, true] : [false]) {
     let base = G; if (hold) { base = fastClone(G); F.swapHold(base); }
-    for (const x of positions(base, base.cur, pos)) { const m = tryMove(G, x, hold); if (!m) continue; m.v = m.dead ? -DEATH : value(net, m.c, false); m.q = m.dead ? -DEATH : m.r + GAMMA * m.v; cands.push(m); }
+    for (const x of positions(base, base.cur, pos)) { const m = tryMove(G, x, hold); if (!m) continue; m.v = m.dead ? -DEATH : value(net, m.c, false); m.q = m.dead ? -DEATH : m.r + GAMMA * (m.v + strategy(m.c)) - (hold ? PRO.swap : 0); cands.push(m); }
   }
   if (!cands.length) return { x: F.W / 2, hold: false, q: 0, after: null, cands: [] };
   cands.sort((a, b) => b.q - a.q);
   if (depth >= 2) for (const m of cands.slice(0, top)) { // un coup plus loin, avec l'astre suivant (connu du joueur)
     if (m.dead) continue; let best = -DEATH;
-    for (const x of positions(m.c, m.c.cur, pos2)) { const m2 = tryMove(m.c, x, false); if (!m2) continue; const v = m2.dead ? -DEATH : m2.r + GAMMA * value(net, m2.c, true); if (v > best) best = v; }
-    m.q2 = m.r + GAMMA * best;
+    for (const x of positions(m.c, m.c.cur, pos2)) { const m2 = tryMove(m.c, x, false); if (!m2) continue; const v = m2.dead ? -DEATH : m2.r + GAMMA * (value(net, m2.c, true) + strategy(m2.c)); if (v > best) best = v; }
+    m.q2 = m.r + GAMMA * best - (m.hold ? PRO.swap : 0);
   }
   const ranked = depth >= 2 ? cands.slice(0, top).sort((a, b) => b.q2 - a.q2) : cands;
   let pick = ranked[0];
