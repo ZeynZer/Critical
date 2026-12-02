@@ -96,6 +96,7 @@ const pastille = () => HOME.profile(RANK.name(), RANK.avatarKey());
 RANK.whenProfile(() => { avatar(); pastille(); }); RANK.whenNamed(() => { MINE.rankLine(); pastille(); }); avatar(); pastille();
 refresh();
 setTimeout(lqApply, 0); // une fois l'accueil monté
+window.addEventListener('critical:admin', () => lqApply()); // le statut admin arrive du serveur après le démarrage
 
 // démarrage : « Zeyn's Games » en fondu, puis un appui pour entrer (c'est aussi lui qui débloque le son)
 const sp = $('#splash');
