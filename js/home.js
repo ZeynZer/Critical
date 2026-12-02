@@ -200,6 +200,43 @@ const grab = (...nodes) => nodes.filter(Boolean);
 const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // Décor : un trou noir en haut de l'écran, son disque d'accrétion, et un champ d'étoiles qui spirale vers lui (elles s'étirent en arcs
 // en s'approchant : la lumière est courbée). Un seul canvas, 30 images/s, à l'arrêt dès que l'écran n'est pas visible.
+// Saison du Givre : ciel glacé, aurore qui ondule, planète de glace à l'horizon, cristaux hexagonaux qui dérivent
+const WCSS = `html.winter .hm-bh,html.winter img[src$="hole.webp"]{filter:grayscale(1) brightness(1.1) sepia(1) hue-rotate(165deg) saturate(2.4) drop-shadow(0 0 22px rgba(150,215,255,.45))}
+html.winter .hm-cta{background:linear-gradient(135deg,#bfe9ff,#6fb8ef 55%,#9a8cff)!important;color:#08213d!important;box-shadow:0 8px 28px rgba(110,190,255,.45),inset 0 2px 0 rgba(255,255,255,.7)!important;text-shadow:none!important}
+html.winter .glass,html.winter .gl,html.winter .modal .card,html.winter .modal>div>.box{background:linear-gradient(160deg,rgba(225,242,255,.17),rgba(140,190,235,.07) 60%,rgba(200,230,255,.12))!important;border-color:rgba(205,236,255,.38)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -8px 18px rgba(170,220,255,.08),0 6px 22px rgba(0,10,30,.35)!important}
+html.winter h1,html.winter h2,html.winter .hm-t{text-shadow:0 0 14px rgba(170,225,255,.45)}
+html.winter #mn{--acc:#9fdcff}`;
+let WINTER = false; export const setWinter = (v) => { WINTER = !!v; document.documentElement.classList.toggle('winter', WINTER); if (WINTER && !document.getElementById('w-css')) { const st = document.createElement('style'); st.id = 'w-css'; st.textContent = WCSS; document.head.append(st); } };
+const FLAKES = Array.from({ length: 34 }, (_, i) => ({ x: rnd(i * 5.1), y: rnd(i * 9.3), s: 3 + rnd(i * 2.7) * 9, v: 0.012 + rnd(i * 4.4) * 0.03, w: rnd(i * 1.9) * 6.28, r: rnd(i * 7.7) * 6.28 }));
+function flake(x, px, py, s, rot, a) { // cristal de neige à six branches
+  x.save(); x.translate(px, py); x.rotate(rot); x.strokeStyle = `rgba(220,238,255,${a})`; x.lineWidth = Math.max(0.8, s * 0.09); x.beginPath();
+  for (let k = 0; k < 6; k++) { const an = (k / 6) * Math.PI * 2, c = Math.cos(an), sn = Math.sin(an); x.moveTo(0, 0); x.lineTo(c * s, sn * s);
+    for (const f of [0.45, 0.7]) { const bx = c * s * f, by = sn * s * f, l = s * (0.9 - f) * 0.7; for (const d of [-0.6, 0.6]) { x.moveTo(bx, by); x.lineTo(bx + Math.cos(an + d) * l, by + Math.sin(an + d) * l); } } }
+  x.stroke(); x.restore();
+}
+function winterSky(x, W, H, T, cx, cy, SZ, dt) {
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#07122a'); bg.addColorStop(0.5, '#0a1834'); bg.addColorStop(1, '#0c1d3a'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'lighter';
+  // aurore : rideaux qui ondulent dans le haut du ciel
+  for (let k = 0; k < 3; k++) {
+    const base = H * (0.12 + k * 0.07), hue = [160, 185, 280][k], amp = H * 0.035;
+    for (let i = 0; i <= 48; i++) { const u = i / 48, px = u * W, py = base + Math.sin(u * 7 + T * (0.35 + k * 0.12) + k * 2) * amp + Math.sin(u * 17 - T * 0.5) * amp * 0.3, h = H * (0.16 + 0.06 * Math.sin(u * 5 + T * 0.4 + k));
+      const g = x.createLinearGradient(px, py, px, py + h); g.addColorStop(0, `hsla(${hue},90%,65%,0)`); g.addColorStop(0.25, `hsla(${hue},90%,62%,${0.075 - k * 0.015})`); g.addColorStop(1, `hsla(${hue},90%,55%,0)`); x.fillStyle = g; x.fillRect(px - W / 48, py, W / 24 + 1, h); }
+  }
+  const glow = (px, py, r, col) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
+  glow(cx, cy, SZ * 0.45, 'rgba(140,200,255,.22)'); glow(W * 0.15, H * 0.5, W * 0.7, 'rgba(60,140,255,.12)');
+  x.globalCompositeOperation = 'source-over';
+  // planète de glace à l'horizon (grand arc), éclairée par le haut, givre et crevasses
+  const R0 = W * 1.6, pcx = W * 0.5, pcy = H + R0 - H * 0.14;
+  const pg = x.createRadialGradient(pcx - R0 * 0.1, pcy - R0, R0 * 0.2, pcx, pcy, R0); pg.addColorStop(0, '#dff3ff'); pg.addColorStop(0.08, '#9fcbea'); pg.addColorStop(0.3, '#3d6f9c'); pg.addColorStop(1, '#0b1f38');
+  x.fillStyle = pg; x.beginPath(); x.arc(pcx, pcy, R0, 0, Math.PI * 2); x.fill();
+  x.save(); x.beginPath(); x.arc(pcx, pcy, R0, 0, Math.PI * 2); x.clip(); x.strokeStyle = 'rgba(230,245,255,.22)'; x.lineWidth = 1;
+  for (let i = 0; i < 9; i++) { const a0 = -Math.PI / 2 + (rnd(i * 3.3) - 0.5) * 0.5, l = 0.05 + rnd(i * 1.1) * 0.08; x.beginPath(); x.arc(pcx, pcy, R0 * (0.985 - rnd(i * 5.7) * 0.03), a0 - l, a0 + l); x.stroke(); }
+  x.restore();
+  const rim = x.createRadialGradient(pcx, pcy, R0 * 0.985, pcx, pcy, R0 * 1.03); rim.addColorStop(0, 'rgba(170,225,255,0)'); rim.addColorStop(0.45, 'rgba(170,225,255,.45)'); rim.addColorStop(1, 'rgba(170,225,255,0)'); x.fillStyle = rim; x.fillRect(0, H * 0.7, W, H * 0.3);
+  // cristaux qui dérivent
+  for (const f of FLAKES) { f.y += f.v * dt; f.w += dt * 0.6; f.r += dt * 0.15; if (f.y > 1.05) { f.y = -0.05; f.x = Math.random(); } flake(x, (f.x + Math.sin(f.w) * 0.02) * W, f.y * H, f.s, f.r, 0.35 + 0.25 * Math.sin(f.w * 1.7)); }
+}
 function space(cv, scr) {
   const x = cv.getContext('2d', { alpha: false }), TAU = Math.PI * 2; let W = 0, H = 0, last = 0;
   // Trou noir : l'image du logo (assets/hole.webp), posée sur le bouton Jouer ; elle respire doucement et glisse avec les pages.
@@ -223,14 +260,15 @@ function space(cv, scr) {
     if (Math.abs(tcy - cy) > 0.3) cy += (tcy - cy) * 0.2; // glisse vers sa place au lieu de sauter quand le titre finit son animation
     hw.style.top = cy - SZ / 2 + 'px';
     const U = H * 0.8, T = t / 1000;
+    if (WINTER) { winterSky(x, W, H, T, cx, cy, SZ, dt); x.globalCompositeOperation = 'lighter'; } else {
     const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a0b22'); bg.addColorStop(0.55, '#070818'); bg.addColorStop(1, '#03030c'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     x.globalCompositeOperation = 'lighter';
-    glow(W * 0.12, H * 0.42, W * 0.75, 'rgba(40,120,255,.2)'); glow(W * 0.95, H * 0.62, W * 0.7, 'rgba(255,60,200,.16)'); glow(W * 0.3, H * 0.98, W * 0.6, 'rgba(255,170,50,.1)'); glow(cx, cy, SZ * 0.4, 'rgba(150,80,255,.26)');
+    glow(W * 0.12, H * 0.42, W * 0.75, 'rgba(40,120,255,.2)'); glow(W * 0.95, H * 0.62, W * 0.7, 'rgba(255,60,200,.16)'); glow(W * 0.3, H * 0.98, W * 0.6, 'rgba(255,170,50,.1)'); glow(cx, cy, SZ * 0.4, 'rgba(150,80,255,.26)'); }
     x.lineCap = 'round';
     for (const s of S) { // plus une étoile est près, plus elle tourne vite et plus son image s'étire
       s.a += dt * 0.05 / (s.r * s.r + 0.03); s.r -= dt * 0.012 * (0.4 + 0.6 / (s.r + 0.2)); if (s.r < 0.11) { s.r = 1.45; s.a = rnd(s.a) * TAU; }
       const rad = s.r * U, al = (0.4 + 0.6 * Math.abs(Math.sin(T * s.z * 1.7 + s.a))) * s.z * Math.min(1, (s.r - 0.1) * 12), len = 0.012 / (s.r * s.r);
-      x.strokeStyle = `rgba(215,232,255,${al})`; x.lineWidth = 1 + s.z; x.beginPath(); x.ellipse(cx, cy, rad, rad * 0.92, 0, s.a - len, s.a + 0.002); x.stroke();
+      x.strokeStyle = WINTER ? `rgba(225,242,255,${al})` : `rgba(215,232,255,${al})`; x.lineWidth = 1 + s.z; x.beginPath(); x.ellipse(cx, cy, rad, rad * 0.92, 0, s.a - len, s.a + 0.002); x.stroke();
     }
     x.globalCompositeOperation = 'source-over';
     tabUpdate(); // barre d'onglets en verre liquide (si activé) : réfracte cette image du fond

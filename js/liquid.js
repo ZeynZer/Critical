@@ -10,8 +10,14 @@ const FS = `#version 300 es
 precision highp float;
 #define MAX ${MAX}
 uniform sampler2D uBg;uniform vec2 uRes;uniform vec4 uS[MAX];uniform float uR[MAX];uniform int uN;
-uniform float uK,uIor,uBezel,uDepth,uDisp,uBlur,uTint,uLight,uSpec,uDpr,uShadow;uniform int uEdge;
+uniform float uK,uIor,uBezel,uDepth,uDisp,uBlur,uTint,uLight,uSpec,uDpr,uShadow,uIce;uniform int uEdge;
 out vec4 o;
+// glace : facettes cristallines (cellules), givre (bruit), éclats
+float ih(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+vec2 ih2(vec2 q){return fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5453);}
+float in2(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(ih(i),ih(i+vec2(1,0)),f.x),mix(ih(i+vec2(0,1)),ih(i+1.),f.x),f.y);}
+float ifbm(vec2 q){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*in2(q);q=q*2.07+3.1;a*=.5;}return s;}
+vec3 cells(vec2 q){vec2 g=floor(q),f=fract(q);float m1=8.,m2=8.;vec2 id=vec2(0);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 b=vec2(i,j),r=b+ih2(g+b)-f;float d=dot(r,r);if(d<m1){m2=m1;m1=d;id=g+b;}else if(d<m2)m2=d;}return vec3(sqrt(m2)-sqrt(m1),ih(id),0.);}
 float sdBox(vec2 p,vec2 b,float r){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float map(vec2 p){float d=1e5;for(int i=0;i<MAX;i++){if(i>=uN)break;float di=sdBox(p-uS[i].xy,uS[i].zw,uR[i]);d=i==0?di:smin(d,di,uK);}return d;}
@@ -32,7 +38,10 @@ void main(){
  float h=bez*root,slope=min(e/root,40.);
  vec2 gd=vec2(map(p+vec2(1,0))-map(p-vec2(1,0)),map(p+vec2(0,1))-map(p-vec2(0,1)));gd/=max(length(gd),1e-5);
  vec3 n=normalize(vec3(gd*slope,1.));
- float dist=h+uDepth*uDpr,br=uBlur*uDpr;
+ vec2 qc=p/uDpr; vec3 ce=uIce>0.?cells(qc/38.):vec3(1.,0.,0.);
+ if(uIce>0.){ // chaque facette de glace a sa propre inclinaison : la réfraction se brise en éclats
+  float a2=ce.y*6.283; n=normalize(n+vec3(cos(a2),sin(a2),0.)*.09*uIce*(.4+.6*t)); }
+ float dist=h+uDepth*uDpr,br=uBlur*uDpr*(1.+1.6*uIce);
  vec3 col=vec3(blurTex(p+refrOff(n,1./(uIor-uDisp),dist),br).r,blurTex(p+refrOff(n,1./uIor,dist),br).g,blurTex(p+refrOff(n,1./(uIor+uDisp),dist),br).b);
  float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.18);col=mix(col,vec3(1.),uTint);
  float F=.04+.96*pow(1.-n.z,5.);col=mix(col,tex(p-n.xy*bez*2.,6.)*1.1+.12,clamp(F,0.,1.)*.7);
@@ -40,6 +49,15 @@ void main(){
  float spec=pow(max(dot(n,Hh),0.),80.)*1.2,face=dot(gd,L2);
  float rim=exp(d/(1.2*uDpr))*(.35+.65*pow(abs(face),1.5))*(face>0.?1.:.6);
  col+=(spec+rim*.9)*uSpec;col*=1.-.08*e*e;
+ if(uIce>0.){
+  float fr=ifbm(qc*.09), edge=1.-smoothstep(0.,.07,ce.x);
+  col=mix(col,vec3(.8,.91,1.),uIce*(.22+.28*fr));                 // glace laiteuse, givre irrégulier
+  col=mix(col,vec3(.93,.97,1.),uIce*e*e*(.35+.4*fr));               // le givre s'épaissit vers les bords
+  col+=vec3(.7,.88,1.)*edge*.07*uIce*(.3+.7*t);                    // arêtes des cristaux
+  float gl=step(.985,ih(floor(qc/2.5)))*smoothstep(.55,.9,fr);       // éclats qui scintillent
+  col+=vec3(1.)*gl*.8*uIce;
+  col=mix(col,col*vec3(.86,.95,1.08),uIce*.6);                      // teinte bleu glacier
+ }
  float m=clamp(.5-d/uDpr,0.,1.);
  o=vec4(col*m,m+sh*(1.-m));
 }`;
@@ -55,12 +73,12 @@ export function setOn(v) { enabled = !!v; }
 export function glass(canvas, params = {}, max = MAX) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
   if (!gl) return null;
-  const P = Object.assign({ ior: 1.5, bezel: 30, depth: 40, disp: 0.04, blur: 1.5, tint: 0.06, fuse: 60, light: -45, spec: 1, shadow: 0.25 }, params);
+  const P = Object.assign({ ior: 1.5, bezel: 30, depth: 40, disp: 0.04, blur: 1.5, tint: 0.06, fuse: 60, light: -45, spec: 1, shadow: 0.25, ice: 0 }, params);
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   let prog; try { prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fsFor(max))); gl.linkProgram(prog); gl.useProgram(prog); } catch (e) { return null; }
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-  const U = {}; for (const n of ['uBg', 'uRes', 'uS', 'uR', 'uN', 'uK', 'uIor', 'uBezel', 'uDepth', 'uDisp', 'uBlur', 'uTint', 'uLight', 'uSpec', 'uDpr', 'uShadow', 'uEdge']) U[n] = gl.getUniformLocation(prog, n);
+  const U = {}; for (const n of ['uBg', 'uRes', 'uS', 'uR', 'uN', 'uK', 'uIor', 'uBezel', 'uDepth', 'uDisp', 'uBlur', 'uTint', 'uLight', 'uSpec', 'uDpr', 'uShadow', 'uEdge', 'uIce']) U[n] = gl.getUniformLocation(prog, n);
   const tx = gl.createTexture(), bc = document.createElement('canvas'), bx = bc.getContext('2d');
   gl.bindTexture(gl.TEXTURE_2D, tx); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
@@ -78,7 +96,7 @@ export function glass(canvas, params = {}, max = MAX) {
     gl.uniform1i(U.uBg, 0); gl.uniform2f(U.uRes, cw, ch); gl.uniform4fv(U.uS, a); gl.uniform1fv(U.uR, r); gl.uniform1i(U.uN, s.length);
     gl.uniform1f(U.uK, Math.max(P.fuse, 0.01) * dpr); gl.uniform1f(U.uIor, P.ior); gl.uniform1f(U.uBezel, P.bezel); gl.uniform1f(U.uDepth, P.depth);
     gl.uniform1f(U.uDisp, P.disp); gl.uniform1f(U.uBlur, P.blur); gl.uniform1f(U.uTint, P.tint); gl.uniform1f(U.uLight, P.light);
-    gl.uniform1f(U.uSpec, P.spec); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uShadow, P.shadow); gl.uniform1i(U.uEdge, P.edge ? 1 : 0);
+    gl.uniform1f(U.uSpec, P.spec); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uShadow, P.shadow); gl.uniform1i(U.uEdge, P.edge ? 1 : 0); gl.uniform1f(U.uIce, P.ice || 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   return { render, params: P, destroy() { gl.deleteProgram(prog); gl.deleteTexture(tx); gl.deleteBuffer(buf); } };
@@ -87,11 +105,16 @@ export function glass(canvas, params = {}, max = MAX) {
 // Barre d'onglets de l'accueil en verre liquide : un calque WebGL sous les boutons, qui réfracte le fond étoilé (toile .hm-space).
 // update() est appelé par le fond étoilé après chaque image (30 i/s sur la page Jouer, 15 ailleurs).
 let tab = null;
+// Style « glace » (saison du Givre) : verre glacé, plus dépoli, facettes, givre, éclats
+export const ICE = { ior: 1.31, bezel: 22, depth: 28, disp: 0.02, blur: 2.4, tint: 0.14, spec: 1.25, ice: 1 };
+let ice = false;
+export const iceOn = () => ice;
+export function setIce(v) { v = !!v; if (v === ice) return; ice = v; if (tab) { tab.cv.remove(); tab.g.destroy(); tab = null; } if (full) { setFull(false); setFull(true); } }
 export function tabBar(on) {
   const nav = document.querySelector('.hm-tabs'), space = document.querySelector('.hm-space');
   if (!on || !supported() || !nav || !space) { if (tab) { tab.cv.remove(); tab.g.destroy(); tab = null; } if (nav) nav.classList.remove('lq'); return null; }
   if (tab) return tab;
-  const cv = document.createElement('canvas'); cv.className = 'lq-cv'; const g = glass(cv, { ior: 1.5, bezel: 22, depth: 30, disp: 0.045, blur: 2.2, tint: 0.07, fuse: 40, spec: 1, shadow: 0.35 });
+  const cv = document.createElement('canvas'); cv.className = 'lq-cv'; const g = glass(cv, { ior: 1.5, bezel: 22, depth: 30, disp: 0.045, blur: 2.2, tint: 0.07, fuse: 40, spec: 1, shadow: 0.35, ...(ice ? ICE : {}) });
   if (!g) return null;
   nav.prepend(cv); nav.classList.add('lq');
   if (!document.getElementById('lq-css')) { const st = document.createElement('style'); st.id = 'lq-css'; st.textContent = '.hm-tabs.lq{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-color:transparent!important}.hm-tabs.lq::before,.hm-tabs.lq::after{display:none!important}.lq-cv{position:absolute;left:-14px;top:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none;z-index:0}.hm-tabs.lq>button{position:relative;z-index:1}.hm-tabs.lq>.hm-ind{z-index:1}'; document.head.append(st); }
@@ -199,7 +222,7 @@ export function setFull(on) {
   if (!on || !supported() || !scr || !bg || !space) { if (full) { cancelAnimationFrame(full.raf); clearInterval(full.iv); full.cv.remove(); full.els.forEach((e) => e.classList.remove('lq-off')); full = null; } return false; }
   if (full) return true;
   if (!document.getElementById('lq-full-css')) { const st = document.createElement('style'); st.id = 'lq-full-css'; st.textContent = FULL_CSS; document.head.append(st); }
-  const cv = document.createElement('canvas'); cv.className = 'lq-full-cv'; const g = glass(cv, { ior: 1.5, bezel: 20, depth: 26, disp: 0.04, blur: 1.2, tint: 0.09, fuse: 1, spec: 1, shadow: 0.22 }, 24);
+  const cv = document.createElement('canvas'); cv.className = 'lq-full-cv'; const g = glass(cv, { ior: 1.5, bezel: 20, depth: 26, disp: 0.04, blur: 1.2, tint: 0.09, fuse: 1, spec: 1, shadow: 0.22, ...(ice ? { ...ICE, bezel: 18, depth: 24, fuse: 1 } : {}) }, 24);
   if (!g) return false;
   space.after(cv);
   const R = new WeakMap(); // rayon d'angle de chaque élément

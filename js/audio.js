@@ -215,3 +215,5 @@ export function packPlace(r) { noise(0.16, 0.12, 5000, 700); tone(mtof(60 + r * 
 export function packSwallow() { noise(1.3, 0.28, 900, 50); tone(220, 'sawtooth', 1.3, 0.14, { to: 28, atk: 0.4 }); }
 export function packBoom(r) { noise(1.1, 0.4, 9000, 90); tone(48, 'sine', 1.2, 0.6, { to: 26 }); if (r >= 4) rare(r); }
 export function packHit(r) { if (r >= 3) rare(r); else if (r >= 1) { tone(mtof(72 + r * 3), 'sine', 0.6, 0.2); tone(mtof(84 + r * 3), 'triangle', 0.35, 0.08); } else tone(mtof(66), 'sine', 0.25, 0.12); }
+// Saison du Givre : tintement de glace à chaque fusion (plus grave pour les gros astres)
+export function chime(tier = 0) { const f = mtof(96 - Math.min(12, tier) * 1.5) * jit(); tone(f, 'sine', 0.35, 0.07); tone(f * 2.76, 'sine', 0.18, 0.035, { at: 0.012 }); tone(f * 5.4, 'triangle', 0.08, 0.02, { at: 0.02 }); }

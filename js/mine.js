@@ -45,7 +45,32 @@ export const THEMES = [
   { id: 'or', n: 'Or noir', cost: 25000, h: [45, 40, 50, 38, 48, 42, 52, 36, 46], s: 75, a: 0.16, sp: 12 },
   { id: 'prisme', n: 'Prisme', cost: 40000, h: [0, 40, 80, 120, 160, 200, 240, 280, 320], s: 90, a: 0.3, sp: 110 },
 ];
-const theme = () => THEMES.find((t) => t.id === sv.theme) || THEMES[0];
+// Saison du Givre (prototype admin) : décor glacé, cuve givrée, astres couverts de givre, éclats de glace, sons cristallins
+let WINTER = false; const WTH = { id: 'givre', n: 'Givre', h: [205, 195, 215, 200, 190, 210, 220, 198, 208], s: 48, a: 0.17, sp: 18 };
+export function setWinter(v) { WINTER = !!v; frostC = null; frostS.clear(); if (G && W) { texB = makeTex(G.depth); texA = null; } }
+let frostC = null; const frostS = new Map();
+function iceFlake(x, px, py, s, rot, a) { x.save(); x.translate(px, py); x.rotate(rot); x.strokeStyle = `rgba(225,242,255,${a})`; x.lineWidth = Math.max(0.6, s * 0.1); x.beginPath(); for (let k = 0; k < 6; k++) { const an = (k / 6) * TAU, c = Math.cos(an), sn = Math.sin(an); x.moveTo(0, 0); x.lineTo(c * s, sn * s); const bx = c * s * 0.55, by = sn * s * 0.55; for (const d of [-0.6, 0.6]) { x.moveTo(bx, by); x.lineTo(bx + Math.cos(an + d) * s * 0.3, by + Math.sin(an + d) * s * 0.3); } } x.stroke(); x.restore(); }
+function frostEdges() { // givre qui gagne les coins et les bords de la cuve (une image préparée par taille de cuve)
+  const w = Math.ceil(B.w), h = Math.ceil(B.h); if (!frostC || frostC.w !== w || frostC.h !== h) {
+    const c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); const x = c.getContext('2d'); x.scale(DPR, DPR);
+    for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h]]) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, w * 0.42); g.addColorStop(0, 'rgba(220,240,255,.28)'); g.addColorStop(1, 'rgba(220,240,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }
+    const fern = (px, py, a, len, d) => { if (d > 3 || len < 2.5) return; const ex = px + Math.cos(a) * len, ey = py + Math.sin(a) * len; x.strokeStyle = `rgba(230,246,255,${0.32 - d * 0.07})`; x.lineWidth = Math.max(0.4, 1.1 - d * 0.25); x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke();
+      for (let k = 1; k <= 3; k++) { const t = k / 4, bx = px + (ex - px) * t, by = py + (ey - py) * t; fern(bx, by, a - 0.9, len * 0.42, d + 1); fern(bx, by, a + 0.9, len * 0.42, d + 1); } fern(ex, ey, a + (rnd(px + py) - 0.5) * 0.5, len * 0.6, d + 1); };
+    for (let i = 0; i < 10; i++) { const side = i % 4, t = rnd(i * 3.7); const [px, py, a] = side === 0 ? [t * w * 0.16, 0, Math.PI * 0.35] : side === 1 ? [w - t * w * 0.16, 0, Math.PI * 0.65] : side === 2 ? [0, h - t * h * 0.14, -0.35] : [w, h - t * h * 0.14, Math.PI + 0.35]; fern(px, py, a + (rnd(i * 1.3) - 0.5) * 0.6, 9 + rnd(i * 5.1) * 13, 0); }
+    c.w = w; c.h = h; frostC = c; }
+  ctx.drawImage(frostC, B.x, B.y, B.w, B.h);
+}
+function frostCap(px, py, r) { // calotte de givre sur un astre (dessus enneigé, liseré glacé, fines fissures)
+  const k = Math.max(4, Math.round(r)); let c = frostS.get(k);
+  if (!c) { const s = k * 2 + 4; c = document.createElement('canvas'); c.width = Math.ceil(s * DPR); c.height = c.width; const x = c.getContext('2d'); x.scale(DPR, DPR); const o = s / 2;
+    x.save(); x.beginPath(); x.arc(o, o, k, 0, TAU); x.clip();
+    const g = x.createLinearGradient(0, o - k, 0, o + k * 0.2); g.addColorStop(0, 'rgba(240,250,255,.85)'); g.addColorStop(0.35, 'rgba(225,242,255,.35)'); g.addColorStop(1, 'rgba(225,242,255,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s);
+    x.strokeStyle = 'rgba(235,248,255,.45)'; x.lineWidth = Math.max(0.6, k * 0.035); for (let i = 0; i < 3; i++) { const a = rnd(k + i * 2.3) * TAU; x.beginPath(); x.moveTo(o + Math.cos(a) * k * 0.2, o + Math.sin(a) * k * 0.2); x.lineTo(o + Math.cos(a + 0.4) * k * 0.6, o + Math.sin(a + 0.4) * k * 0.6); x.lineTo(o + Math.cos(a + 0.1) * k, o + Math.sin(a + 0.1) * k); x.stroke(); }
+    x.restore(); x.strokeStyle = 'rgba(190,230,255,.55)'; x.lineWidth = Math.max(1, k * 0.06); x.beginPath(); x.arc(o, o, k - x.lineWidth / 2, 0, TAU); x.stroke();
+    frostS.set(k, c); }
+  const s = k * 2 + 4; ctx.drawImage(c, px - s / 2, py - s / 2, s, s);
+}
+const theme = () => (WINTER ? WTH : THEMES.find((t) => t.id === sv.theme) || THEMES[0]);
 // Défis du jour : [objectif, valeur, secondes, texte]. Durées réglées sur un joueur simulé rapide (tools/test.mjs ne les couvre pas).
 const CHAL = [['tier', 7, 75, 'Crée un Soleil en moins de 1 min 15'], ['tier', 8, 120, 'Crée une Géante rouge en moins de 2 min'], ['tier', 9, 180, 'Crée une Étoile à neutrons en moins de 3 min'],
   ['chain', 5, 90, 'Déclenche une chaîne ×5 en moins de 1 min 30'], ['depth', 2, 60, 'Atteins le secteur 3 en moins de 1 min'], ['score', 6000, 60, 'Marque 6 000 points en moins de 1 min']];
@@ -84,6 +109,7 @@ function onEvents() {
       pops.set(e.id, T);
       ring(x, y, r * 0.5, r * 2, 0.42, col, 4); ring(x, y, r * 0.3, r * 1.4, 0.3, [255, 255, 255], 2);
       burst(x, y, 8 + e.tier * 3, col, B.u * (5 + e.tier), 0.6, 2 + e.tier * 0.25);
+      if (WINTER) { const n0 = parts.length; burst(x, y, 6 + e.tier * 2, [210, 238, 255], B.u * (7 + e.tier), 0.55, 1.6 + e.tier * 0.2); for (let k = n0; k < parts.length; k++) parts[k].sh = 1; if (A.chime) A.chime(e.tier); } // éclats de glace, tintement
       label(x, y - r, '+' + fmt(e.pts), e.chain > 1 ? AM : [255, 255, 255], 14 + Math.min(10, e.tier * 1.4));
       A.fuse(e.tier <= 3 ? 0 : e.tier <= 5 ? 1 : e.tier <= 8 ? 2 : e.tier <= 10 ? 3 : 4, e.chain); H.vib(8 + e.tier * 3);
       shake = Math.max(shake, 1.5 + e.tier * 0.9); if (e.tier >= 6) { hitstop = 0.05; flash = 0.14; flashC = col; }
@@ -155,6 +181,8 @@ function makeTex(depth, th = theme(), w = Math.max(64, Math.round(W / 2)), h = M
     const n = x.createRadialGradient(px, py, 0, px, py, r); n.addColorStop(0, `hsla(${hue + (i % 3 - 1) * th.sp},90%,58%,${Math.min(0.62, th.a * 2.5).toFixed(2)})`); n.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = n; x.fillRect(px - r, py - r, r * 2, r * 2);
   }
   for (let i = 0; i < 150; i++) { x.fillStyle = `rgba(255,255,255,${0.15 + rnd(s0 + i * 1.7) * 0.6})`; const s = rnd(i * 3.3) > 0.9 ? 1.6 : 0.8; x.fillRect(rnd(s0 + i) * w, rnd(s0 + i * 2.1) * h, s, s); }
+  if (th.id === 'givre') { x.globalCompositeOperation = 'source-over'; for (let i = 0; i < 16; i++) iceFlake(x, rnd(s0 + i * 4.3) * w, rnd(s0 + i * 6.1) * h, 2 + rnd(i * 2.9) * 5, rnd(i) * TAU, 0.18 + rnd(i * 7.7) * 0.25);
+    x.globalCompositeOperation = 'lighter'; const ab = x.createLinearGradient(0, h * 0.05, 0, h * 0.4); ab.addColorStop(0, 'rgba(90,255,200,0)'); ab.addColorStop(0.5, 'rgba(90,240,210,.10)'); ab.addColorStop(1, 'rgba(120,140,255,0)'); x.fillStyle = ab; x.fillRect(0, 0, w, h * 0.45); } // cristaux et voile d'aurore
   return c;
 }
 // Chaque astre est un petit montage de calques pré-rendus, animé à chaque image :
@@ -600,7 +628,7 @@ function draw() {
   // astres
   const orbsDone = lqOrbs(typeof curOrb !== 'undefined' ? curOrb : null); // verre liquide : toute la cuve d'un coup
   for (const b of G.bodies) {
-    if (!orbsDone) drawItem(b, sx(b.x), sy(b.y), popSc(b), b.ang);
+    if (!orbsDone) { drawItem(b, sx(b.x), sy(b.y), popSc(b), b.ang); if (WINTER && b.k === 'c') frostCap(sx(b.x), sy(b.y), b.r * B.u * popSc(b)); }
     if (G.shared && b.o != null) { ctx.strokeStyle = rgba(b.o ? MG : CY, 0.75); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * B.u * 1.04, 0, TAU); ctx.stroke(); } // couleur du joueur : cyan (créateur du salon) ou magenta
   }
   // aura des absorbeurs : jusqu'où ils avalent. Nette = prêt à avaler, discrète = en train de digérer. Les astres qui s'en approchent sont prévenus.
@@ -616,6 +644,7 @@ function draw() {
   const og = gh && !G.nop ? gh.G : G.duel && duel && duel.op ? duel.op.G : null;
   if (og) { ctx.lineWidth = 1.4; ctx.strokeStyle = G.duel ? 'rgba(255,170,90,.42)' : 'rgba(160,190,255,.34)'; ctx.beginPath(); for (const b of og.bodies) { const gx = sx(b.x), gy = sy(b.y), gr = b.r * B.u; ctx.moveTo(gx + gr, gy); ctx.arc(gx, gy, gr, 0, TAU); } ctx.stroke(); } // fantôme : contours des astres du rival
   sectorFront();
+  if (WINTER) frostEdges();
   lqPane(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); // vitre de verre liquide devant les astres (si activée)
   // ligne de défaite, PAR-DESSUS les astres : la pile peut la dépasser (on ne perd que si un astre est entièrement au-dessus), elle doit rester visible
   if (!G.sandbox) {
@@ -631,7 +660,7 @@ function draw() {
   // effets
   ctx.globalCompositeOperation = 'lighter';
   for (const r of rings) { const q = r.l / r.m, k = 1 - (1 - q) ** 3; ctx.strokeStyle = rgba(r.col, (1 - q) * 0.9); ctx.lineWidth = r.w * (1 - q) + 0.5; ctx.beginPath(); ctx.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * k, 0, TAU); ctx.stroke(); }
-  for (const q of parts) { const a = 1 - q.l / q.m; ctx.globalAlpha = a; ctx.fillStyle = q.cs; ctx.beginPath(); ctx.arc(q.x, q.y, q.sz * (0.4 + a * 0.6), 0, TAU); ctx.fill(); }
+  for (const q of parts) { const a = 1 - q.l / q.m; ctx.globalAlpha = a; if (q.sh) { ctx.strokeStyle = 'rgba(225,245,255,.95)'; ctx.lineWidth = q.sz * (0.3 + a * 0.4); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 0.03, q.y - q.vy * 0.03); ctx.stroke(); continue; } ctx.fillStyle = q.cs; ctx.beginPath(); ctx.arc(q.x, q.y, q.sz * (0.4 + a * 0.6), 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   for (const l of labels) { const a = clamp(1.6 - l.l * 1.9, 0, 1), s = l.l < 0.12 ? 0.6 + l.l / 0.12 * 0.4 : 1; ctx.globalAlpha = a; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,20,.55)'; ctx.font = `900 ${l.sz * s}px Orbitron,sans-serif`; ctx.textAlign = 'center'; ctx.strokeText(l.txt, l.x, l.y - l.l * 46); ctx.fillStyle = rgba(l.col, 1); ctx.fillText(l.txt, l.x, l.y - l.l * 46); }
