@@ -2,14 +2,15 @@
 # Une exécution = une itération : 8 machines jouent 25 min avec l'intuition actuelle (dont 1 partie d'examen chacune),
 # une machine rassemble les situations, entraîne le réseau, tient le tournoi et publie lab/ai.json (+ la championne).
 # La mémoire de situations et l'intuition en cours passent d'une itération à l'autre par le cache de GitHub.
-# Sessions : automatiques toutes les 6 h (5 h 50 chacune : presque en continu), ou à la main (Actions › Labo IA v2 › Run workflow).
+# En continu : chaque itération relance la suivante. Pour arrêter : créer le fichier lab/ai/STOP sur main (le supprimer pour reprendre).
+# GitHub ne déclenche pas toujours les lancements à heure fixe : un lancement horaire sert seulement de filet de sécurité.
 name: Labo IA v2
 on:
   workflow_dispatch:
     inputs:
       until: { description: 'Fin de session (horodatage Unix, vide = dans 5 h)', default: '' }
   schedule:
-    - cron: '17 3,9,15,21 * * *'
+    - cron: '41 * * * *'   # filet de sécurité : si la chaîne s'est arrêtée, elle repart (une seule chaîne à la fois grâce au groupe de concurrence)
 concurrency: { group: lab-ai, cancel-in-progress: false }
 permissions: { contents: write, actions: write }
 env: { MINUTES: '25' }
@@ -76,11 +77,11 @@ jobs:
     needs: [plan, learn]
     runs-on: ubuntu-latest
     steps:
-      - name: Relancer l'itération suivante (tant que la session n'est pas finie)
+      - uses: actions/checkout@v4
+      - name: Relancer l'itération suivante (sauf si lab/ai/STOP existe)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          u="${{ needs.plan.outputs.until }}"
-          if [ $(( u - $(date +%s) )) -gt 1800 ]; then
-            gh api -X POST "repos/${{ github.repository }}/actions/workflows/lab-ai.yml/dispatches" -f ref=main -f "inputs[until]=$u"
-            echo "itération suivante lancée"
-          else echo "fin de la session"; fi
+          git fetch -q origin main && git checkout -q origin/main -- lab 2>/dev/null || true
+          if [ -f lab/ai/STOP ]; then echo "arrêt demandé (lab/ai/STOP)"; exit 0; fi
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/lab-ai.yml/dispatches" -f ref=main
+          echo "itération suivante lancée"
