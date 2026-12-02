@@ -388,7 +388,8 @@ export function init(o = {}) {
   deckTexts = texts;
   const select = (i, quiet) => { i = Math.max(0, Math.min(N - 1, i)); target = i; if (i !== sel) { sel = i; texts(); if (!quiet) { if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* sans vibration */ } } } if (!anim) anim = requestAnimationFrame(step); };
   function step(now) { // ressort vers l'astre visé ; l'astre central est repeint en direct (15 images/s)
-    anim = 0; const dts = Math.min(0.05, ((now - (step.t || now)) / 1000) || 0.016); step.t = now; const d = target - pos; if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 1 - Math.pow(0.72, dts * 60)); } else if (!drag) pos = target;
+    anim = 0; const dts = Math.min(0.05, ((now - (step.t || now)) / 1000) || 0.016); step.t = now; const d = target - pos; if (drag && drag.pt != null) { const pred = Math.max(-0.25, Math.min(N - 0.75, drag.pt + (drag.pv || 0) * Math.min(24, now - drag.pe))); pos += (pred - pos) * (reduce ? 1 : 1 - Math.pow(0.35, dts * 60)); } // pendant le glissé : l'astre glisse vers le doigt à chaque image (pas d'à-coups entre deux événements tactiles)
+    else if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 1 - Math.pow(0.72, dts * 60)); } else if (!drag) pos = target;
     layout(); const m = MODES[sel]; if (m.cv && opts.paint && now - paintAt > 66 && !drag && Math.abs(target - pos) < 0.01 && scr.classList.contains('on')) { paintAt = now; opts.paint(m.cv, m.key, 200, true); }
     if (drag || Math.abs(target - pos) > 0.002 || (m.cv && scr.classList.contains('on') && !document.hidden)) anim = requestAnimationFrame(step);
   }
@@ -428,7 +429,8 @@ export function init(o = {}) {
     const now = performance.now(), dt = Math.max(1, now - drag.tm);
     if (drag.axis === 'h') { drag.v = 0.6 * ((e.clientX - drag.x) / dt) + 0.4 * drag.v; drag.x = e.clientX; drag.tm = now; pager.scrollLeft = drag.s0 - dx; return; } // la page suit le doigt, d'où qu'elle parte
     drag.v = 0.6 * ((e.clientY - drag.y) / dt) + 0.4 * drag.v; drag.y = e.clientY; drag.tm = now;
-    pos = Math.max(-0.25, Math.min(N - 0.75, drag.p0 - dy / STEP())); const ns = Math.max(0, Math.min(N - 1, Math.round(pos))); if (ns !== sel) { sel = ns; texts(); if (opts.sfx) opts.sfx(); }
+    const nt = Math.max(-0.25, Math.min(N - 0.75, drag.p0 - dy / STEP())); drag.pv = drag.pt == null ? 0 : 0.5 * ((nt - drag.pt) / dt) + 0.5 * (drag.pv || 0); drag.pt = nt; drag.pe = now; // cible du doigt + sa vitesse (astres / ms)
+    const ns = Math.max(0, Math.min(N - 1, Math.round(nt))); if (ns !== sel) { sel = ns; texts(); if (opts.sfx) opts.sfx(); }
   });
   const end = (e) => {
     if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; const w = pager.clientWidth || 1;
@@ -440,7 +442,7 @@ export function init(o = {}) {
     if (!d.moved) { // simple toucher : l'astre central se lance, un voisin devient l'astre central
       const r = slot.getBoundingClientRect(), y = e.clientY - (r.top + r.height / 2), o = Math.round(y / (r.height * 0.31)), i = Math.max(0, Math.min(N - 1, Math.round(pos) + o)); if (o === 0 || i === Math.round(pos)) launch(); else select(i); return;
     }
-    const fling = Math.max(-3, Math.min(3, (-d.v * 240) / STEP())); select(Math.round(pos + (Math.abs(d.v) > 0.25 ? fling + Math.sign(fling) * 0.35 : 0))); // élan : plus le geste est rapide, plus on va loin (jusqu'à 3 modes)
+    const fling = Math.max(-3, Math.min(3, (-d.v * 240) / STEP())); select(Math.round((d.pt != null ? d.pt : pos) + (Math.abs(d.v) > 0.25 ? fling + Math.sign(fling) * 0.35 : 0))); // élan : plus le geste est rapide, plus on va loin (jusqu'à 3 modes)
   };
   slot.addEventListener('pointerup', end); slot.addEventListener('pointercancel', end);
   slot.addEventListener('pointerdown', () => { const hl = document.querySelector('.hm-hole'); if (hl) hl.classList.add('press'); }); ['pointerup', 'pointercancel'].forEach((ev) => slot.addEventListener(ev, () => { const hl = document.querySelector('.hm-hole'); if (hl) hl.classList.remove('press'); }));
