@@ -6,7 +6,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { cpus } from 'node:os';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 
-export const EXAM = Array.from({ length: 8 }, (_, i) => 950003 + i * 104729); // mêmes graines que le grand examen de l'IA v1 : comparaison directe
+export const EXAM = Array.from({ length: 16 }, (_, i) => 950003 + i * 104729); // 16 parties d'examen (2 par machine) ; les 8 premières = le grand examen de l'IA v1
 export const EXAM_CAP = 1500;
 
 if (!isMainThread) {
@@ -38,17 +38,17 @@ if (!isMainThread) {
   const fits = (txt) => { try { return JSON.parse(txt).sizes[0] === E.NIN ? txt : null; } catch (e) { return null; } }; // une intuition d'une ancienne version des « yeux » est ignorée
   const net = (existsSync(NETP) && fits(readFileSync(NETP, 'utf8'))) || (existsSync('lab/ai/champion.json') && fits(readFileSync('lab/ai/champion.json', 'utf8'))) || null; // sinon la championne publiée, sinon le professeur
   const teacher = net ? null : JSON.parse(readFileSync('lab/state.json', 'utf8')).theta; // pas encore d'intuition : l'IA v1 sert de professeur
-  const ms = MIN * 60000, tasks = [{ mode: 'exam', seed: EXAM[SH % EXAM.length], ms, net, teacher }];
+  const ms = MIN * 60000, tasks = [{ mode: 'exam', seed: EXAM[SH % 8], ms, net, teacher }, { mode: 'exam', seed: EXAM[8 + (SH % 8)], ms, net, teacher }];
   const starts = existsSync('lab/ai/starts.json') ? JSON.parse(readFileSync('lab/ai/starts.json', 'utf8')) : [];
-  for (let c = 1; c < CORES; c++) tasks.push({ mode: 'self', seed: ((IT + 1) * 7919 + SH * 104723 + c * 15485863) >>> 0, ms, net, teacher, starts });
+  for (let c = 2; c < CORES; c++) tasks.push({ mode: 'self', seed: ((IT + 1) * 7919 + SH * 104723 + c * 15485863) >>> 0, ms, net, teacher, starts });
   const res = await Promise.all(tasks.map((task) => new Promise((ok, ko) => { const w = new Worker(new URL(import.meta.url), { workerData: { task } }); w.on('message', ok); w.on('error', ko); })));
-  const self = res.filter((r) => r.mode === 'self'), exam = res.find((r) => r.mode === 'exam');
+  const self = res.filter((r) => r.mode === 'self'), exams = res.filter((r) => r.mode === 'exam'), exam = exams[0];
   const n = self.reduce((a, r) => a + r.Y.length, 0), X = new Uint8Array(n * E.NIN), Y = new Float32Array(n); let o = 0;
   for (const r of self) { X.set(r.X, o * E.NIN); Y.set(r.Y, o); o += r.Y.length; }
   if (!existsSync(OUT)) mkdirSync(OUT, { recursive: true });
   const head = Buffer.alloc(12); head.writeUInt32LE(0x49415243, 0); head.writeUInt32LE(E.NIN, 4); head.writeUInt32LE(n, 8);
   writeFileSync(`${OUT}/shard-${SH}.bin`, Buffer.concat([head, Buffer.from(X.buffer), Buffer.from(Y.buffer)]));
   const games = self.flatMap((r) => r.games);
-  writeFileSync(`${OUT}/shard-${SH}.json`, JSON.stringify({ shard: SH, iter: IT, teacher: !net, samples: n, games, exam }));
+  writeFileSync(`${OUT}/shard-${SH}.json`, JSON.stringify({ shard: SH, iter: IT, teacher: !net, samples: n, games, exam, exams }));
   console.log(`machine ${SH} · itération ${IT} · ${games.length} parties (${n} situations) · examen ${exam.score} pts en ${exam.drops} lâchers${exam.over ? '' : ' (limite)'} · rejeux ${games.filter((g) => g.ok).length + (exam.ok ? 1 : 0)}/${games.filter((g) => g.ok != null).length + 1} · ${games.filter((g) => g.start).length} parties depuis une position de champion`);
 }

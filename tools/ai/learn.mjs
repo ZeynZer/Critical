@@ -41,7 +41,8 @@ const lr = IT < 3 ? 2e-3 : 1e-3, loss = NN.train(net, Xt, Yt, { epochs: EPOCHS, 
 const maeAfter = NN.mae(net, Xv, Yv) * VSCALE;
 // 5) examen de la version qui a joué, tournoi
 const P = existsSync(PROG) ? JSON.parse(readFileSync(PROG, 'utf8')) : { started: new Date().toISOString(), iters: [], totals: { games: 0, samples: 0, verified: 0, cpuSec: 0 }, champion: null };
-const exams = shards.map((s) => s.exam).filter(Boolean), games = shards.flatMap((s) => s.games), teacher = shards.some((s) => s.teacher);
+if (P.strategy !== 1) { P.strategy = 1; P.strategyFrom = IT; if (P.champion) P.oldChampion = { iter: P.champion.iter, exam: P.champion.exam }; P.champion = null; } // stratégie des pros + examen sur 16 parties : nouveau tournoi
+const exams = shards.flatMap((s) => s.exams || [s.exam]).filter(Boolean), games = shards.flatMap((s) => s.games), teacher = shards.some((s) => s.teacher);
 const ex = { mean: Math.round(mean(exams.map((e) => e.score))), best: Math.max(0, ...exams.map((e) => e.score)), drops: Math.round(mean(exams.map((e) => e.drops))), sector: +mean(exams.map((e) => e.sector)).toFixed(1), lost: exams.filter((e) => e.over).length, n: exams.length };
 const fromStart = games.filter((g) => g.start);
 const row = { iter: IT, starts: fromStart.length, startGain: fromStart.length ? Math.round(mean(fromStart.map((g) => g.score))) : null, at: new Date().toISOString(), teacher, samples: nNew, memory: N, games: games.length, selfMean: Math.round(mean(games.map((g) => g.score))), selfDrops: Math.round(mean(games.map((g) => g.drops))), maeBefore: maeBefore == null ? null : +maeBefore.toFixed(2), maeAfter: +maeAfter.toFixed(2), baseMae: +baseMae.toFixed(2), loss: +loss.toFixed(3), exam: ex, sec: Math.round((Date.now() - t0) / 1000) };
