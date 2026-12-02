@@ -42,14 +42,15 @@ const tap = (id, f) => $(id).addEventListener('click', () => { A.ui(); vib(9); f
 tap('#o-prof', () => { $('#m-settings').classList.remove('on'); RANK.openMyProfile(); });
 tap('#o-save', () => { $('#m-settings').classList.remove('on'); CLOUD.open(toast); });
 tap('#o-install', () => { $('#m-settings').classList.remove('on'); INSTALL.show(); });
-tap('#b-set2', () => { $('#o-admin').hidden = !RANK.isAdmin(); $('#o-install').hidden = !INSTALL.canInstall(); $('#o-name').textContent = RANK.name() || 'Choisir un pseudo'; $('#o-tele').checked = TELE.enabled(); $('#o-sfx').checked = S.sfx; $('#o-mus').checked = S.mus; $('#o-vib').checked = S.vib; $('#o-gh').checked = MINE.ghostOn(); $('#o-quick').checked = S.quick; $('#o-lqw').hidden = false; $('#o-lq').checked = S.lq2 !== false; $('#o-lqaw').hidden = !RANK.isAdmin(); $('#o-lqpw').hidden = !RANK.isAdmin(); $('#o-lqp').checked = !!S.lqp; $('#o-lqp').disabled = !LQ.supported(); $('#o-lqa').checked = !!S.lqa; $('#o-lqa').disabled = !LQ.supported(); $('#o-lq').disabled = !LQ.supported(); $('#o-duel').checked = !RANK.noDuel(); $('#m-settings').classList.add('on'); });
+tap('#b-set2', () => { $('#o-wiw').hidden = !WINTER_ON(); $('#o-wi').checked = S.winter !== false; $('#o-admin').hidden = !RANK.isAdmin(); $('#o-install').hidden = !INSTALL.canInstall(); $('#o-name').textContent = RANK.name() || 'Choisir un pseudo'; $('#o-tele').checked = TELE.enabled(); $('#o-sfx').checked = S.sfx; $('#o-mus').checked = S.mus; $('#o-vib').checked = S.vib; $('#o-gh').checked = MINE.ghostOn(); $('#o-quick').checked = S.quick; $('#o-lqw').hidden = false; $('#o-lq').checked = S.lq2 !== false; $('#o-lqaw').hidden = !RANK.isAdmin(); $('#o-lqpw').hidden = !RANK.isAdmin(); $('#o-lqp').checked = !!S.lqp; $('#o-lqp').disabled = !LQ.supported(); $('#o-lqa').checked = !!S.lqa; $('#o-lqa').disabled = !LQ.supported(); $('#o-lq').disabled = !LQ.supported(); $('#o-duel').checked = !RANK.noDuel(); $('#m-settings').classList.add('on'); });
 tap('#o-close', () => $('#m-settings').classList.remove('on'));
 $('#o-sfx').onchange = (e) => { S.sfx = e.target.checked; A.setSfx(S.sfx); save(); };
 $('#o-mus').onchange = (e) => { S.mus = e.target.checked; A.setMusic(S.mus); save(); };
 $('#o-duel').onchange = (e) => RANK.setNoDuel(!e.target.checked);
 $('#o-quick').onchange = (e) => { S.quick = e.target.checked; save(); };
+const WINTER_END = Date.UTC(2027, 1, 1), WINTER_ON = () => Date.now() < WINTER_END; // Saison du Givre : du lancement au 31 janvier 2027
 const lqApply = () => { // verre liquide : réservé à l'administrateur ; Full Glass (console admin) active tout d'un coup
-  const wi = RANK.isAdmin() && !!S.winter; // saison du Givre : prototype réservé à l'administrateur (boutons en glace = Full Glass glacé)
+  const wi = WINTER_ON() && S.winter !== false; // saison du Givre : pour tous jusqu'à fin janvier, désactivable dans les réglages
   HOME.setWinter(wi); MINE.setWinter(wi); LQ.setIce(wi); LQ.setIceSkin(wi); // boutons en glace : habillage CSS sans calcul (le verre glacé WebGL ne sert qu'avec Full Glass)
   const ad = RANK.isAdmin() && LQ.supported(), fu = ad && !!S.lqf, v = LQ.supported() && (S.lq2 !== false || fu); // verre liquide (barre d'onglets, cases) : pour tous, activé par défaut
   MINE.setTestFx(S.fx, RANK.isAdmin()); // banc d'effets (console admin › Shaders) : jamais chez les joueurs
@@ -57,6 +58,7 @@ const lqApply = () => { // verre liquide : réservé à l'administrateur ; Full 
 }; // verre liquide : réservé à l'administrateur pour l'instant
 $('#o-lqp').onchange = (e) => { S.lqp = e.target.checked; save(); lqApply(); toast(S.lqp ? 'Cuve en verre liquide activée' : 'Cuve en verre liquide désactivée'); };
 $('#o-lqa').onchange = (e) => { S.lqa = e.target.checked; save(); lqApply(); toast(S.lqa ? 'Astres en verre liquide activés' : 'Astres en verre liquide désactivés'); };
+$('#o-wi').onchange = (e) => { S.winter = e.target.checked; save(); lqApply(); toast(S.winter ? 'Saison du Givre activée ❄' : 'Thème habituel'); };
 $('#o-lq').onchange = (e) => { S.lq2 = e.target.checked; save(); lqApply(); toast(S.lq2 ? 'Verre liquide activé' : 'Verre liquide désactivé'); };
 $('#o-tele').onchange = (e) => TELE.setEnabled(e.target.checked);
 $('#o-gh').onchange = (e) => MINE.setGhost(e.target.checked);
@@ -84,6 +86,7 @@ const packMount = (box) => (packs = PACKUI.mount(box, { info: MINE.packInfo, ope
 const vdIcon = VOID.icon('vd-ic');
 const goColl = (t) => { const tb = document.querySelectorAll('.hm-tab')[2]; if (tb) tb.click(); setTimeout(() => COLL.openTab(t), 50); };
 HOME.init({ pet: { key: PET.key, badge: PET.badge, open: PET.open }, news: () => [
+    ...(WINTER_ON() ? [{ t: 'La Saison du Givre est là ❄', s: 'L\'hiver cosmique gagne Critical : cuve givrée, boutons en glace', go: () => toast('Joue une partie : la glace gagne la cuve ❄') }] : []),
     { t: 'Nouveau : élève ton astre !', s: 'Fais grandir une poussière d\'étoile jusqu\'à la galaxie', go: PET.open },
     { t: 'Nouveau : effets de secteur', s: 'Découvre-les en jouant, équipe-les dans Effets', go: () => goColl('effets') },
     { t: 'Tes cartes et ton deck', s: 'Des capacités à équiper, améliorables jusqu\'à 3★', go: () => goColl('cards') }],
