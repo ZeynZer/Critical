@@ -31,7 +31,7 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .hm-pet{position:absolute!important;left:10px;right:auto!important;top:31%;z-index:5;display:flex!important;flex-direction:column;align-items:center;gap:1px;width:60px!important;max-width:60px!important;height:auto!important;margin:0!important;padding:6px 3px 5px;border-radius:18px;color:#fff;font:800 8px var(--disp);letter-spacing:.05em;border:1.5px solid rgba(199,155,255,.6);background:radial-gradient(100% 80% at 50% 20%,rgba(160,120,255,.35),rgba(14,16,46,.6));box-shadow:0 0 22px rgba(150,100,255,.35)}.hm-pet canvas{width:36px;height:36px}.hm-pet i{position:absolute;top:4px;right:6px;width:10px;height:10px;border-radius:5px;background:#5dffc0;box-shadow:0 0 8px #5dffc0;display:none}.hm-pet.has i{display:block}
 .hm-newb{display:flex;align-items:center;gap:10px;margin:10px auto 0;max-width:330px;width:calc(100% - 32px);padding:9px 14px 9px 10px;border-radius:20px;border:1.5px solid rgba(93,255,192,.75);background:linear-gradient(120deg,rgba(93,255,192,.24),rgba(77,243,255,.14) 50%,rgba(255,79,216,.2));color:#fff;text-align:left;box-shadow:0 0 22px rgba(93,255,192,.35),inset 0 1px 0 rgba(255,255,255,.35);animation:hm-nbp 2.4s ease-in-out infinite;position:relative;z-index:7}
 .hm-newb i{flex:none;font:900 11px var(--disp);letter-spacing:.08em;color:#04121a;background:#5dffc0;border-radius:9px;padding:5px 7px;box-shadow:0 0 12px #5dffc0;font-style:normal}.hm-newb span{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}.hm-newb b{font:800 13px var(--disp);letter-spacing:.02em}.hm-newb small{font-size:11px;color:rgba(255,255,255,.75)}.hm-newb em{font-style:normal;font-size:22px;color:#5dffc0}
-@keyframes hm-nbp{50%{box-shadow:0 0 30px rgba(93,255,192,.6),inset 0 1px 0 rgba(255,255,255,.35);transform:scale(1.02)}}
+@keyframes hm-nbp{50%{transform:scale(1.02)}}
 .hm-newt{position:absolute;top:8%;right:6%;z-index:3;font:900 10px var(--disp);letter-spacing:.08em;color:#04121a;background:#5dffc0;border-radius:8px;padding:4px 6px;box-shadow:0 0 12px #5dffc0}
 @media (prefers-reduced-motion:reduce){.hm-newb{animation:none}}
 .hm-pg.hm-off *,.hm-pg.hm-off *::before,.hm-pg.hm-off *::after,.hm-hole.hm-off,.hm-hole.hm-off *{animation-play-state:paused!important}
@@ -60,8 +60,8 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 #s-title.hm .hm-pill b{color:#ffc247;text-shadow:0 0 12px rgba(255,194,71,.7)}
 #s-title.hm .ch-adm{left:50%;transform:translateX(-50%);z-index:2}
 #s-title.hm .title-wrap{position:relative;gap:0}
-#s-title.hm .logo{display:block;margin:0;text-align:center;font:900 min(13vw,52px)/1 var(--disp);letter-spacing:.03em;background:linear-gradient(100deg,#fff 0%,#7ff6ff 28%,#ff7be5 52%,#fff 76%,#7ff6ff 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hm-lg 7s linear infinite;filter:drop-shadow(0 0 14px rgba(77,243,255,.6)) drop-shadow(0 0 34px rgba(255,79,216,.4))}
-@keyframes hm-lg{to{background-position:-250% 0}}
+#s-title.hm .logo{display:block;margin:0;text-align:center;font:900 min(13vw,52px)/1 var(--disp);letter-spacing:.03em;background:linear-gradient(100deg,#fff 0%,#7ff6ff 28%,#ff7be5 52%,#fff 76%,#7ff6ff 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hm-lg 9s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(77,243,255,.6)) drop-shadow(0 0 34px rgba(255,79,216,.4))}
+@keyframes hm-lg{0%{background-position:0 0}15%,100%{background-position:-250% 0}}
 #s-title.hm .tag{margin:6px 0 14px}
 #s-title.hm .menu{gap:14px}
 
@@ -103,7 +103,7 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .hm-pg:nth-child(3){overflow-y:auto;scrollbar-width:none;justify-content:flex-start}.hm-pg:nth-child(3)::-webkit-scrollbar{display:none}
 .hm-pg:nth-child(2) .logo{margin:calc(clamp(0px,100vh - 700px,40px)) 0 0;text-align:center;font:900 min(13vw,50px)/1 var(--disp);letter-spacing:.03em;background:linear-gradient(100deg,#fff 0%,#7ff6ff 28%,#ff7be5 52%,#fff 76%,#7ff6ff 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 .hm-pg:nth-child(2) .tag{margin:6px 0 0;text-align:center;color:rgba(238,244,255,.7);font-size:14px}
-@keyframes hm-lg{to{background-position:-250% 0}}
+@keyframes hm-lg{0%{background-position:0 0}15%,100%{background-position:-250% 0}}
 .hm-hole{position:absolute;inset:0;pointer-events:none;will-change:transform,opacity}
 .hm-slot{position:relative;flex:none;width:min(80vw,340px,40vh);height:min(80vw,340px,40vh);margin:2px 0 0}
 .hm-core-btn{position:absolute;inset:27%;border-radius:50%;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .5s cubic-bezier(.2,1.6,.4,1);-webkit-tap-highlight-color:transparent}
@@ -206,6 +206,7 @@ html.winter .hm-cta{background:linear-gradient(135deg,#bfe9ff,#6fb8ef 55%,#9a8cf
 html.winter .glass,html.winter .gl,html.winter .modal .card,html.winter .modal>div>.box{background:linear-gradient(160deg,rgba(225,242,255,.17),rgba(140,190,235,.07) 60%,rgba(200,230,255,.12))!important;border-color:rgba(205,236,255,.38)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -8px 18px rgba(170,220,255,.08),0 6px 22px rgba(0,10,30,.35)!important}
 html.winter h1,html.winter h2,html.winter .hm-t{text-shadow:0 0 14px rgba(170,225,255,.45)}
 html.winter #mn{--acc:#9fdcff}`;
+let deckBusy = false; // la roue des modes bouge : le fond attend (il bouge lentement, la roue doit rester fluide)
 let WINTER = false; export const setWinter = (v) => { WINTER = !!v; document.documentElement.classList.toggle('winter', WINTER); if (WINTER && !document.getElementById('w-css')) { const st = document.createElement('style'); st.id = 'w-css'; st.textContent = WCSS; document.head.append(st); } };
 const FLAKES = Array.from({ length: 34 }, (_, i) => ({ x: rnd(i * 5.1), y: rnd(i * 9.3), s: 3 + rnd(i * 2.7) * 9, v: 0.012 + rnd(i * 4.4) * 0.03, w: rnd(i * 1.9) * 6.28, r: rnd(i * 7.7) * 6.28 }));
 let FLK = null; // cristal pré-dessiné une fois (drawImage tourné : bien moins cher que tracer six branches à chaque image)
@@ -244,16 +245,17 @@ function winterAurora(c, W, H, T) {
   x.globalCompositeOperation = 'source-over';
 }
 function winterSky(x, W, H, T, cx, cy, SZ, dt) {
-  if (WC.w !== W || WC.h !== H) { WC.w = W; WC.h = H; WC.base = winterBase(W, H); WC.aur = document.createElement('canvas'); WC.aur.width = Math.ceil(W / 4); WC.aur.height = Math.ceil(H / 4); WC.n = 0; }
+  if (WC.w !== W || WC.h !== H) { WC.w = W; WC.h = H; WC.aur = document.createElement('canvas'); WC.aur.width = Math.ceil(W / 4); WC.aur.height = Math.ceil(H / 4); WC.n = 0; }
   if (WC.n++ % 4 === 0) winterAurora(WC.aur, W, H, T);
-  x.drawImage(WC.base, 0, 0, W, H);
-  x.globalCompositeOperation = 'lighter'; x.drawImage(WC.aur, 0, 0, W, H);
+  x.globalCompositeOperation = 'lighter'; x.drawImage(WC.aur, 0, 0, W, H); // (le ciel et la planète sont sur la toile du décor fixe)
   const g = x.createRadialGradient(cx, cy, 0, cx, cy, SZ * 0.45); g.addColorStop(0, 'rgba(140,200,255,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(cx - SZ * 0.45, cy - SZ * 0.45, SZ * 0.9, SZ * 0.9);
   x.globalCompositeOperation = 'source-over';
   for (const f of FLAKES) { f.y += f.v * dt; f.w += dt * 0.6; f.r += dt * 0.15; if (f.y > 1.05) { f.y = -0.05; f.x = Math.random(); } flake(x, (f.x + Math.sin(f.w) * 0.02) * W, f.y * H, f.s, f.r, 0.35 + 0.25 * Math.sin(f.w * 1.7)); }
 }
 function space(cv, scr) {
-  const x = cv.getContext('2d', { alpha: false }), TAU = Math.PI * 2; let W = 0, H = 0, last = 0;
+  // deux toiles : le décor fixe (dégradé, nébuleuses, planète…) dessiné une seule fois par taille d'écran, et par-dessus, transparente, seulement ce qui bouge
+  const x = cv.getContext('2d'), TAU = Math.PI * 2; let W = 0, H = 0, last = 0, baseKey = '';
+  const base = document.createElement('canvas'); base.className = 'hm-space hm-sbase'; cv.before(base); const bx = base.getContext('2d', { alpha: false });
   // Trou noir : l'image du logo (assets/hole.webp), posée sur le bouton Jouer ; elle respire doucement et glisse avec les pages.
   const still = document.createElement('img'); still.className = 'hm-bh'; still.alt = ''; still.src = 'assets/hole.webp'; still.decoding = 'async'; const hole = make('div', 'hm-hole'), hw = make('div', 'hm-hw'); cv.after(hole); hole.append(hw); hw.append(still);
   let cx = 0, cy = 0, tcy = 0, SZ = 340, since = 99;
@@ -263,22 +265,27 @@ function space(cv, scr) {
     cx = W / 2; tcy = r && r.height ? r.top + r.height / 2 : H * 0.3; if (!cy) cy = tcy;
     hw.style.width = hw.style.height = SZ + 'px'; hw.style.left = cx - SZ / 2 + 'px';
   };
-  const fit = () => { const k = 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k); x.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); }; // l'échelle suit la taille réelle en pixels : la dernière rangée est couverte en entier même avec un ratio fractionnaire (2,625…)
+  const fit = () => { const k = 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k); x.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); base.width = cv.width; base.height = cv.height; bx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); baseKey = ''; };
+  const drawBase = () => { // décor fixe
+    if (WINTER) { bx.drawImage(winterBase(W, H), 0, 0, W, H); return; }
+    const bg = bx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a0b22'); bg.addColorStop(0.55, '#070818'); bg.addColorStop(1, '#03030c'); bx.fillStyle = bg; bx.fillRect(0, 0, W, H);
+    bx.globalCompositeOperation = 'lighter'; const gl = (px, py, r, col) => { const g = bx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = g; bx.fillRect(px - r, py - r, r * 2, r * 2); };
+    gl(W * 0.12, H * 0.42, W * 0.75, 'rgba(40,120,255,.2)'); gl(W * 0.95, H * 0.62, W * 0.7, 'rgba(255,60,200,.16)'); gl(W * 0.3, H * 0.98, W * 0.6, 'rgba(255,170,50,.1)'); bx.globalCompositeOperation = 'source-over';
+  }; // l'échelle suit la taille réelle en pixels : la dernière rangée est couverte en entier même avec un ratio fractionnaire (2,625…)
   window.addEventListener('resize', () => { W = 0; since = 99; });
   const glow = (px, py, r, col) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
   const frame = (t) => {
     requestAnimationFrame(frame);
-    if (t - last < (Math.abs(pagePos - 1) > 0.5 ? 62 : 28) || !scr.classList.contains('on') || document.hidden || document.documentElement.classList.contains('mn-open')) return; // ~30 images/s, à l'arrêt hors de l'accueil
+    if (t - last < (deckBusy ? 250 : Math.abs(pagePos - 1) > 0.5 ? 62 : 28) || !scr.classList.contains('on') || document.hidden || document.documentElement.classList.contains('mn-open')) return; // ~30 images/s, à l'arrêt hors de l'accueil
     if (!W) fit(); if (!W) return;
     const gap = t - last, dt = Math.min(0.1, gap / 1000) || 0.033; last = t;
     if (++since > 20) { since = 0; place(); } // se recale sur le titre (qui bouge à l'ouverture et selon la taille de l'écran)
     if (Math.abs(tcy - cy) > 0.3) cy += (tcy - cy) * 0.2; // glisse vers sa place au lieu de sauter quand le titre finit son animation
     hw.style.top = cy - SZ / 2 + 'px';
     const U = H * 0.8, T = t / 1000;
-    if (WINTER) { winterSky(x, W, H, T, cx, cy, SZ, dt); x.globalCompositeOperation = 'lighter'; } else {
-    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a0b22'); bg.addColorStop(0.55, '#070818'); bg.addColorStop(1, '#03030c'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
-    x.globalCompositeOperation = 'lighter';
-    glow(W * 0.12, H * 0.42, W * 0.75, 'rgba(40,120,255,.2)'); glow(W * 0.95, H * 0.62, W * 0.7, 'rgba(255,60,200,.16)'); glow(W * 0.3, H * 0.98, W * 0.6, 'rgba(255,170,50,.1)'); glow(cx, cy, SZ * 0.4, 'rgba(150,80,255,.26)'); }
+    const key = W + 'x' + H + (WINTER ? 'w' : ''); if (key !== baseKey) { baseKey = key; drawBase(); }
+    x.clearRect(0, 0, W, H);
+    if (WINTER) { winterSky(x, W, H, T, cx, cy, SZ, dt); x.globalCompositeOperation = 'lighter'; } else { x.globalCompositeOperation = 'lighter'; glow(cx, cy, SZ * 0.4, 'rgba(150,80,255,.26)'); }
     x.lineCap = 'round';
     for (const s of S) { // plus une étoile est près, plus elle tourne vite et plus son image s'étire
       s.a += dt * 0.05 / (s.r * s.r + 0.03); s.r -= dt * 0.012 * (0.4 + 0.6 / (s.r + 0.2)); if (s.r < 0.11) { s.r = 1.45; s.a = rnd(s.a) * TAU; }
@@ -351,7 +358,8 @@ export function init(o = {}) {
   });
   const info = make('div', 'hm-di'), nm = make('p', 'hm-dn'), ds = make('p', 'hm-ds'), cta = make('button', 'hm-cta'), dots = make('div', 'hm-dots'); dots.append(...MODES.map(() => make('i')));
   info.append(nm, ds, cta); slot.append(dots);
-  const layout = () => { // pile verticale en profondeur : o = écart à l'astre central (fractionnaire pendant le glissé) ; les voisins dépassent au-dessus et en dessous
+  let laid = null; window.addEventListener('resize', () => { laid = null; });
+  const layout = () => { if (laid === pos) return; laid = pos; // (immobile : rien à recalculer) pile verticale en profondeur : o = écart à l'astre central (fractionnaire pendant le glissé) ; les voisins dépassent au-dessus et en dessous
     const S = slot.clientHeight || 300;
     items.forEach((it, i) => {
       const o = i - pos, a = Math.min(Math.abs(o), 2.2), s = 1 - 0.4 * Math.min(a, 1.4), oc = Math.max(-1.3, Math.min(1.3, o));
@@ -364,7 +372,7 @@ export function init(o = {}) {
   deckTexts = texts;
   const select = (i, quiet) => { i = Math.max(0, Math.min(N - 1, i)); target = i; if (i !== sel) { sel = i; texts(); if (!quiet) { if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* sans vibration */ } } } if (!anim) anim = requestAnimationFrame(step); };
   function step(now) { // ressort vers l'astre visé ; l'astre central est repeint en direct (15 images/s)
-    anim = 0; const d = target - pos; if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 0.2); } else if (!drag) pos = target;
+    anim = 0; const d = target - pos; deckBusy = !!drag || Math.abs(d) > 0.002; if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 0.2); } else if (!drag) pos = target;
     layout(); const m = MODES[sel]; if (m.cv && opts.paint && now - paintAt > 66 && Math.abs(pos - sel) < 0.3 && scr.classList.contains('on')) { paintAt = now; opts.paint(m.cv, m.key, 200, true); }
     if (drag || Math.abs(target - pos) > 0.002 || (m.cv && scr.classList.contains('on') && !document.hidden)) anim = requestAnimationFrame(step);
   }
