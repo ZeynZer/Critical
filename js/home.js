@@ -208,25 +208,23 @@ html.winter h1,html.winter h2,html.winter .hm-t{text-shadow:0 0 14px rgba(170,22
 html.winter #mn{--acc:#9fdcff}`;
 let WINTER = false; export const setWinter = (v) => { WINTER = !!v; document.documentElement.classList.toggle('winter', WINTER); if (WINTER && !document.getElementById('w-css')) { const st = document.createElement('style'); st.id = 'w-css'; st.textContent = WCSS; document.head.append(st); } };
 const FLAKES = Array.from({ length: 34 }, (_, i) => ({ x: rnd(i * 5.1), y: rnd(i * 9.3), s: 3 + rnd(i * 2.7) * 9, v: 0.012 + rnd(i * 4.4) * 0.03, w: rnd(i * 1.9) * 6.28, r: rnd(i * 7.7) * 6.28 }));
-function flake(x, px, py, s, rot, a) { // cristal de neige à six branches
+let FLK = null; // cristal pré-dessiné une fois (drawImage tourné : bien moins cher que tracer six branches à chaque image)
+function flakeSprite() { if (FLK) return FLK; const S = 48, c = document.createElement('canvas'); c.width = c.height = S; flakeDraw(c.getContext('2d'), S / 2, S / 2, S * 0.44, 0, 1); return (FLK = c); }
+function flake(x, px, py, s, rot, a) { const c = flakeSprite(), d = (s / (48 * 0.44)) * 48; x.save(); x.globalAlpha = a; x.translate(px, py); x.rotate(rot); x.drawImage(c, -d / 2, -d / 2, d, d); x.restore(); }
+function flakeDraw(x, px, py, s, rot, a) { // cristal de neige à six branches
   x.save(); x.translate(px, py); x.rotate(rot); x.strokeStyle = `rgba(220,238,255,${a})`; x.lineWidth = Math.max(0.8, s * 0.09); x.beginPath();
   for (let k = 0; k < 6; k++) { const an = (k / 6) * Math.PI * 2, c = Math.cos(an), sn = Math.sin(an); x.moveTo(0, 0); x.lineTo(c * s, sn * s);
     for (const f of [0.45, 0.7]) { const bx = c * s * f, by = sn * s * f, l = s * (0.9 - f) * 0.7; for (const d of [-0.6, 0.6]) { x.moveTo(bx, by); x.lineTo(bx + Math.cos(an + d) * l, by + Math.sin(an + d) * l); } } }
   x.stroke(); x.restore();
 }
-function winterSky(x, W, H, T, cx, cy, SZ, dt) {
+// Décor d'hiver économe : le ciel et la planète sont dessinés une fois par taille d'écran ; l'aurore est calculée en petit (¼)
+// et seulement toutes les 4 images, puis agrandie (elle est floue de toute façon) ; seuls les cristaux bougent à chaque image.
+const WC = { w: 0, h: 0, base: null, aur: null, n: 0 };
+function winterBase(W, H) {
+  const c = document.createElement('canvas'); c.width = Math.ceil(W); c.height = Math.ceil(H); const x = c.getContext('2d');
   const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#07122a'); bg.addColorStop(0.5, '#0a1834'); bg.addColorStop(1, '#0c1d3a'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  x.globalCompositeOperation = 'lighter';
-  // aurore : rideaux qui ondulent dans le haut du ciel
-  for (let k = 0; k < 3; k++) {
-    const base = H * (0.12 + k * 0.07), hue = [160, 185, 280][k], amp = H * 0.035;
-    for (let i = 0; i <= 48; i++) { const u = i / 48, px = u * W, py = base + Math.sin(u * 7 + T * (0.35 + k * 0.12) + k * 2) * amp + Math.sin(u * 17 - T * 0.5) * amp * 0.3, h = H * (0.16 + 0.06 * Math.sin(u * 5 + T * 0.4 + k));
-      const g = x.createLinearGradient(px, py, px, py + h); g.addColorStop(0, `hsla(${hue},90%,65%,0)`); g.addColorStop(0.25, `hsla(${hue},90%,62%,${0.075 - k * 0.015})`); g.addColorStop(1, `hsla(${hue},90%,55%,0)`); x.fillStyle = g; x.fillRect(px - W / 48, py, W / 24 + 1, h); }
-  }
   const glow = (px, py, r, col) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
-  glow(cx, cy, SZ * 0.45, 'rgba(140,200,255,.22)'); glow(W * 0.15, H * 0.5, W * 0.7, 'rgba(60,140,255,.12)');
-  x.globalCompositeOperation = 'source-over';
-  // planète de glace à l'horizon (grand arc), éclairée par le haut, givre et crevasses
+  x.globalCompositeOperation = 'lighter'; glow(W * 0.15, H * 0.5, W * 0.7, 'rgba(60,140,255,.12)'); x.globalCompositeOperation = 'source-over';
   const R0 = W * 1.6, pcx = W * 0.5, pcy = H + R0 - H * 0.14;
   const pg = x.createRadialGradient(pcx - R0 * 0.1, pcy - R0, R0 * 0.2, pcx, pcy, R0); pg.addColorStop(0, '#dff3ff'); pg.addColorStop(0.08, '#9fcbea'); pg.addColorStop(0.3, '#3d6f9c'); pg.addColorStop(1, '#0b1f38');
   x.fillStyle = pg; x.beginPath(); x.arc(pcx, pcy, R0, 0, Math.PI * 2); x.fill();
@@ -234,7 +232,24 @@ function winterSky(x, W, H, T, cx, cy, SZ, dt) {
   for (let i = 0; i < 9; i++) { const a0 = -Math.PI / 2 + (rnd(i * 3.3) - 0.5) * 0.5, l = 0.05 + rnd(i * 1.1) * 0.08; x.beginPath(); x.arc(pcx, pcy, R0 * (0.985 - rnd(i * 5.7) * 0.03), a0 - l, a0 + l); x.stroke(); }
   x.restore();
   const rim = x.createRadialGradient(pcx, pcy, R0 * 0.985, pcx, pcy, R0 * 1.03); rim.addColorStop(0, 'rgba(170,225,255,0)'); rim.addColorStop(0.45, 'rgba(170,225,255,.45)'); rim.addColorStop(1, 'rgba(170,225,255,0)'); x.fillStyle = rim; x.fillRect(0, H * 0.7, W, H * 0.3);
-  // cristaux qui dérivent
+  return c;
+}
+function winterAurora(c, W, H, T) {
+  const x = c.getContext('2d'), w = c.width, h = c.height; x.clearRect(0, 0, w, h); x.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 3; k++) {
+    const base = h * (0.12 + k * 0.07), hue = [160, 185, 280][k], amp = h * 0.035;
+    for (let i = 0; i <= 24; i++) { const u = i / 24, px = u * w, py = base + Math.sin(u * 7 + T * (0.35 + k * 0.12) + k * 2) * amp + Math.sin(u * 17 - T * 0.5) * amp * 0.3, hh = h * (0.16 + 0.06 * Math.sin(u * 5 + T * 0.4 + k));
+      const g = x.createLinearGradient(px, py, px, py + hh); g.addColorStop(0, `hsla(${hue},90%,65%,0)`); g.addColorStop(0.25, `hsla(${hue},90%,62%,${0.075 - k * 0.015})`); g.addColorStop(1, `hsla(${hue},90%,55%,0)`); x.fillStyle = g; x.fillRect(px - w / 24, py, w / 12 + 1, hh); }
+  }
+  x.globalCompositeOperation = 'source-over';
+}
+function winterSky(x, W, H, T, cx, cy, SZ, dt) {
+  if (WC.w !== W || WC.h !== H) { WC.w = W; WC.h = H; WC.base = winterBase(W, H); WC.aur = document.createElement('canvas'); WC.aur.width = Math.ceil(W / 4); WC.aur.height = Math.ceil(H / 4); WC.n = 0; }
+  if (WC.n++ % 4 === 0) winterAurora(WC.aur, W, H, T);
+  x.drawImage(WC.base, 0, 0, W, H);
+  x.globalCompositeOperation = 'lighter'; x.drawImage(WC.aur, 0, 0, W, H);
+  const g = x.createRadialGradient(cx, cy, 0, cx, cy, SZ * 0.45); g.addColorStop(0, 'rgba(140,200,255,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(cx - SZ * 0.45, cy - SZ * 0.45, SZ * 0.9, SZ * 0.9);
+  x.globalCompositeOperation = 'source-over';
   for (const f of FLAKES) { f.y += f.v * dt; f.w += dt * 0.6; f.r += dt * 0.15; if (f.y > 1.05) { f.y = -0.05; f.x = Math.random(); } flake(x, (f.x + Math.sin(f.w) * 0.02) * W, f.y * H, f.s, f.r, 0.35 + 0.25 * Math.sin(f.w * 1.7)); }
 }
 function space(cv, scr) {

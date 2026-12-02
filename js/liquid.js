@@ -110,6 +110,21 @@ export const ICE = { ior: 1.31, bezel: 22, depth: 28, disp: 0.02, blur: 2.4, tin
 let ice = false;
 export const iceOn = () => ice;
 export function setIce(v) { v = !!v; if (v === ice) return; ice = v; if (tab) { tab.cv.remove(); tab.g.destroy(); tab = null; } if (full) { setFull(false); setFull(true); } }
+// Habillage « glace » SANS calcul (saison du Givre) : les mêmes éléments que le Full Glass reçoivent un style CSS de glace
+// (dégradés, liseré givré, motif de fissures en image fixe) : aucun rendu WebGL, aucun coût par image.
+const CRACK = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='90'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.42' stroke-width='1'%3E%3Cpath d='M0 30 L22 26 L38 34 L61 22 L80 29'/%3E%3Cpath d='M38 34 L44 55 L35 78'/%3E%3Cpath d='M95 0 L101 18 L124 27 L140 22'/%3E%3Cpath d='M101 18 L92 44 L110 63 L104 90'/%3E%3Cpath d='M61 22 L66 6'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='70' cy='60' r='.9' fill-opacity='.7'/%3E%3Ccircle cx='18' cy='70' r='.6' fill-opacity='.5'/%3E%3Ccircle cx='120' cy='48' r='.7' fill-opacity='.6'/%3E%3C/g%3E%3C/svg%3E\")";
+const ICE_CSS = `html .ice-skin.ice-skin{background:${CRACK},radial-gradient(120% 80% at 18% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 55%),radial-gradient(90% 60% at 85% 110%,rgba(200,235,255,.32),rgba(200,235,255,0) 70%),linear-gradient(160deg,rgba(215,240,255,.34),rgba(120,185,240,.17) 55%,rgba(200,235,255,.26))!important;border-color:rgba(220,244,255,.62)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 0 0 1.5px rgba(225,246,255,.18),inset 0 -10px 16px rgba(190,230,255,.3),0 0 14px rgba(150,215,255,.18),0 6px 18px rgba(0,15,40,.35)!important}`;
+let iceSkin = null;
+export function setIceSkin(on) {
+  const scr = document.getElementById('s-title');
+  if (!on || !scr) { if (iceSkin) { clearInterval(iceSkin.iv); iceSkin.els.forEach((e) => e.classList.remove('ice-skin')); iceSkin = null; } return; }
+  if (iceSkin) return;
+  if (!document.getElementById('ice-css')) { const st = document.createElement('style'); st.id = 'ice-css'; st.textContent = ICE_CSS; document.head.append(st); }
+  iceSkin = { els: [], iv: 0 };
+  const collect = () => { const all = [...scr.querySelectorAll('*')].filter((e) => !e.closest('.modal,#toast') && glassy(e)); const outer = all.filter((e) => !all.some((o) => o !== e && o.contains(e)));
+    for (const e of iceSkin.els) if (!outer.includes(e)) e.classList.remove('ice-skin'); for (const e of outer) e.classList.add('ice-skin'); iceSkin.els = outer; };
+  collect(); iceSkin.iv = setInterval(collect, 2000);
+}
 export function tabBar(on) {
   const nav = document.querySelector('.hm-tabs'), space = document.querySelector('.hm-space');
   if (!on || !supported() || !nav || !space) { if (tab) { tab.cv.remove(); tab.g.destroy(); tab = null; } if (nav) nav.classList.remove('lq'); return null; }

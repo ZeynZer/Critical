@@ -50,10 +50,10 @@ $('#o-duel').onchange = (e) => RANK.setNoDuel(!e.target.checked);
 $('#o-quick').onchange = (e) => { S.quick = e.target.checked; save(); };
 const lqApply = () => { // verre liquide : réservé à l'administrateur ; Full Glass (console admin) active tout d'un coup
   const wi = RANK.isAdmin() && !!S.winter; // saison du Givre : prototype réservé à l'administrateur (boutons en glace = Full Glass glacé)
-  HOME.setWinter(wi); MINE.setWinter(wi); LQ.setIce(wi);
-  const ad = RANK.isAdmin() && LQ.supported(), fu = ad && (!!S.lqf || wi), v = LQ.supported() && (S.lq2 !== false || fu); // verre liquide (barre d'onglets, cases) : pour tous, activé par défaut
+  HOME.setWinter(wi); MINE.setWinter(wi); LQ.setIce(wi); LQ.setIceSkin(wi); // boutons en glace : habillage CSS sans calcul (le verre glacé WebGL ne sert qu'avec Full Glass)
+  const ad = RANK.isAdmin() && LQ.supported(), fu = ad && !!S.lqf, v = LQ.supported() && (S.lq2 !== false || fu); // verre liquide (barre d'onglets, cases) : pour tous, activé par défaut
   MINE.setTestFx(S.fx, RANK.isAdmin()); // banc d'effets (console admin › Shaders) : jamais chez les joueurs
-  LQ.setOn(v); LQ.tabBar(v && !fu); LQ.setFull(fu); LQ.setOrbs(ad && !!S.lqa); LQ.setPane(ad && (!!S.lqp || !!S.lqf)); // (la saison du Givre ne pose pas la vitre déformante sur la cuve)
+  LQ.setOn(v); LQ.tabBar(v && !fu && !wi); LQ.setFull(fu); LQ.setOrbs(ad && !!S.lqa); LQ.setPane(ad && (!!S.lqp || !!S.lqf)); // (la saison du Givre ne pose pas la vitre déformante sur la cuve)
 }; // verre liquide : réservé à l'administrateur pour l'instant
 $('#o-lqp').onchange = (e) => { S.lqp = e.target.checked; save(); lqApply(); toast(S.lqp ? 'Cuve en verre liquide activée' : 'Cuve en verre liquide désactivée'); };
 $('#o-lqa').onchange = (e) => { S.lqa = e.target.checked; save(); lqApply(); toast(S.lqa ? 'Astres en verre liquide activés' : 'Astres en verre liquide désactivés'); };
