@@ -378,7 +378,8 @@ export function init(o = {}) {
     const S = slot.clientHeight || 300;
     items.forEach((it, i) => {
       const o = i - pos, a = Math.min(Math.abs(o), 2.2), s = 1 - 0.4 * Math.min(a, 1.4), oc = Math.max(-1.3, Math.min(1.3, o));
-      it.style.transform = reduce ? `translate3d(0,${(o * S * 0.42).toFixed(1)}px,0) scale(${s.toFixed(3)})` : `translate3d(0,${(o * S * 0.31).toFixed(1)}px,${(-a * 150).toFixed(1)}px) rotateX(${(oc * 22).toFixed(1)}deg) scale(${s.toFixed(3)})`; it.style.opacity = (1 - 0.62 * Math.min(a, 1.4)).toFixed(2); it.style.zIndex = 20 - Math.round(a * 4); it.classList.toggle('on', Math.abs(o) < 0.5);
+      const far = Math.abs(o) > 2.4; if (it.hidden !== far) it.hidden = far; if (far) { glows[i].style.opacity = '0'; return; }
+      it.style.transform = reduce ? `translate3d(0,${(o * S * 0.42).toFixed(1)}px,0) scale(${s.toFixed(3)})` : `translate3d(0,${(o * S * 0.31).toFixed(1)}px,${(-a * 150).toFixed(1)}px) rotateX(${(oc * 22).toFixed(1)}deg) scale(${s.toFixed(3)})`; it.style.opacity = (1 - 0.62 * Math.min(a, 1.4)).toFixed(2); const zi = String(20 - Math.round(a * 4)); if (it.style.zIndex !== zi) it.style.zIndex = zi; it.classList.toggle('on', Math.abs(o) < 0.5);
       glows[i].style.opacity = Math.max(0, 1 - a * 1.3).toFixed(2);
     });
     const hl = document.querySelector('.hm-hole'); if (hl) hl.style.display = 'none'; // le trou noir est maintenant l'astre du mode Univers
@@ -387,8 +388,8 @@ export function init(o = {}) {
   deckTexts = texts;
   const select = (i, quiet) => { i = Math.max(0, Math.min(N - 1, i)); target = i; if (i !== sel) { sel = i; texts(); if (!quiet) { if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* sans vibration */ } } } if (!anim) anim = requestAnimationFrame(step); };
   function step(now) { // ressort vers l'astre visé ; l'astre central est repeint en direct (15 images/s)
-    anim = 0; const d = target - pos; if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 0.2); } else if (!drag) pos = target;
-    layout(); const m = MODES[sel]; if (m.cv && opts.paint && now - paintAt > 66 && Math.abs(pos - sel) < 0.3 && scr.classList.contains('on')) { paintAt = now; opts.paint(m.cv, m.key, 200, true); }
+    anim = 0; const dts = Math.min(0.05, ((now - (step.t || now)) / 1000) || 0.016); step.t = now; const d = target - pos; if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 1 - Math.pow(0.72, dts * 60)); } else if (!drag) pos = target;
+    layout(); const m = MODES[sel]; if (m.cv && opts.paint && now - paintAt > 66 && !drag && Math.abs(target - pos) < 0.01 && scr.classList.contains('on')) { paintAt = now; opts.paint(m.cv, m.key, 200, true); }
     if (drag || Math.abs(target - pos) > 0.002 || (m.cv && scr.classList.contains('on') && !document.hidden)) anim = requestAnimationFrame(step);
   }
   // annonce des nouveautés : plusieurs messages qui défilent (élevage, effets, cartes…) ; un toucher mène à la bonne page
@@ -412,7 +413,7 @@ export function init(o = {}) {
   // — geste : l'axe est décidé dès les premiers pixels (vertical favorisé) et verrouillé jusqu'à la fin du geste.
   // Vertical = astres ; horizontal = pages, pilotées ici par un ressort interrompable : on peut commencer un geste vertical pendant qu'une page finit de se poser,
   // ou reprendre la page en plein mouvement. Le défilement natif (doigt hors de l'astre) reprend la main sans à-coup.
-  let drag = null, pgRaf = 0; const STEP = () => (slot.clientHeight || 300) * 0.42;
+  let drag = null, pgRaf = 0; const STEP = () => (slot.clientHeight || 300) * (reduce ? 0.42 : 0.31); // le doigt et les astres avancent ensemble
   const pgStop = () => { if (pgRaf) { cancelAnimationFrame(pgRaf); pgRaf = 0; } };
   const pgGo = (to) => { // ressort vers la page `to` (sans défilement fluide natif ni aimantation CSS, qui se battaient avec le doigt)
     pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; const w = pager.clientWidth || 1, tx = to * w; let last = performance.now();
@@ -439,7 +440,7 @@ export function init(o = {}) {
     if (!d.moved) { // simple toucher : l'astre central se lance, un voisin devient l'astre central
       const r = slot.getBoundingClientRect(), y = e.clientY - (r.top + r.height / 2), o = Math.round(y / (r.height * 0.31)), i = Math.max(0, Math.min(N - 1, Math.round(pos) + o)); if (o === 0 || i === Math.round(pos)) launch(); else select(i); return;
     }
-    select(Math.round(pos - (Math.abs(d.v) > 0.3 ? Math.sign(d.v) * 0.6 : 0))); // un coup de pouce rapide saute à l'astre voisin
+    const fling = Math.max(-3, Math.min(3, (-d.v * 240) / STEP())); select(Math.round(pos + (Math.abs(d.v) > 0.25 ? fling + Math.sign(fling) * 0.35 : 0))); // élan : plus le geste est rapide, plus on va loin (jusqu'à 3 modes)
   };
   slot.addEventListener('pointerup', end); slot.addEventListener('pointercancel', end);
   slot.addEventListener('pointerdown', () => { const hl = document.querySelector('.hm-hole'); if (hl) hl.classList.add('press'); }); ['pointerup', 'pointercancel'].forEach((ev) => slot.addEventListener(ev, () => { const hl = document.querySelector('.hm-hole'); if (hl) hl.classList.remove('press'); }));
