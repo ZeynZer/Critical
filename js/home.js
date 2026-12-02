@@ -206,7 +206,6 @@ html.winter .hm-cta{background:linear-gradient(135deg,#bfe9ff,#6fb8ef 55%,#9a8cf
 html.winter .glass,html.winter .gl,html.winter .modal .card,html.winter .modal>div>.box{background:linear-gradient(160deg,rgba(225,242,255,.17),rgba(140,190,235,.07) 60%,rgba(200,230,255,.12))!important;border-color:rgba(205,236,255,.38)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -8px 18px rgba(170,220,255,.08),0 6px 22px rgba(0,10,30,.35)!important}
 html.winter h1,html.winter h2,html.winter .hm-t{text-shadow:0 0 14px rgba(170,225,255,.45)}
 html.winter #mn{--acc:#9fdcff}`;
-let deckBusy = false; // la roue des modes bouge : le fond attend (il bouge lentement, la roue doit rester fluide)
 let WINTER = false; export const setWinter = (v) => { WINTER = !!v; document.documentElement.classList.toggle('winter', WINTER); if (WINTER && !document.getElementById('w-css')) { const st = document.createElement('style'); st.id = 'w-css'; st.textContent = WCSS; document.head.append(st); } };
 const FLAKES = Array.from({ length: 34 }, (_, i) => ({ x: rnd(i * 5.1), y: rnd(i * 9.3), s: 3 + rnd(i * 2.7) * 9, v: 0.012 + rnd(i * 4.4) * 0.03, w: rnd(i * 1.9) * 6.28, r: rnd(i * 7.7) * 6.28 }));
 let FLK = null; // cristal pré-dessiné une fois (drawImage tourné : bien moins cher que tracer six branches à chaque image)
@@ -238,64 +237,80 @@ function winterBase(W, H) {
 function winterAurora(c, W, H, T) {
   const x = c.getContext('2d'), w = c.width, h = c.height; x.clearRect(0, 0, w, h); x.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 3; k++) {
-    const base = h * (0.12 + k * 0.07), hue = [160, 185, 280][k], amp = h * 0.035;
-    for (let i = 0; i <= 24; i++) { const u = i / 24, px = u * w, py = base + Math.sin(u * 7 + T * (0.35 + k * 0.12) + k * 2) * amp + Math.sin(u * 17 - T * 0.5) * amp * 0.3, hh = h * (0.16 + 0.06 * Math.sin(u * 5 + T * 0.4 + k));
+    const base = h * (0.2 + k * 0.11), hue = [160, 185, 280][k], amp = h * 0.06;
+    for (let i = 0; i <= 24; i++) { const u = i / 24, px = u * w, py = base + Math.sin(u * 7 + T * (0.35 + k * 0.12) + k * 2) * amp + Math.sin(u * 17 - T * 0.5) * amp * 0.3, hh = h * (0.32 + 0.1 * Math.sin(u * 5 + T * 0.4 + k));
       const g = x.createLinearGradient(px, py, px, py + hh); g.addColorStop(0, `hsla(${hue},90%,65%,0)`); g.addColorStop(0.25, `hsla(${hue},90%,62%,${0.075 - k * 0.015})`); g.addColorStop(1, `hsla(${hue},90%,55%,0)`); x.fillStyle = g; x.fillRect(px - w / 24, py, w / 12 + 1, hh); }
   }
   x.globalCompositeOperation = 'source-over';
 }
-function winterSky(x, W, H, T, cx, cy, SZ, dt) {
-  if (WC.w !== W || WC.h !== H) { WC.w = W; WC.h = H; WC.aur = document.createElement('canvas'); WC.aur.width = Math.ceil(W / 4); WC.aur.height = Math.ceil(H / 4); WC.n = 0; }
-  if (WC.n++ % 4 === 0) winterAurora(WC.aur, W, H, T);
-  x.globalCompositeOperation = 'lighter'; x.drawImage(WC.aur, 0, 0, W, H); // (le ciel et la planète sont sur la toile du décor fixe)
-  const g = x.createRadialGradient(cx, cy, 0, cx, cy, SZ * 0.45); g.addColorStop(0, 'rgba(140,200,255,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(cx - SZ * 0.45, cy - SZ * 0.45, SZ * 0.9, SZ * 0.9);
-  x.globalCompositeOperation = 'source-over';
-  for (const f of FLAKES) { f.y += f.v * dt; f.w += dt * 0.6; f.r += dt * 0.15; if (f.y > 1.05) { f.y = -0.05; f.x = Math.random(); } flake(x, (f.x + Math.sin(f.w) * 0.02) * W, f.y * H, f.s, f.r, 0.35 + 0.25 * Math.sin(f.w * 1.7)); }
-}
+// Fond de l'accueil, animé par la CARTE GRAPHIQUE (aucun dessin par image) : tout est dessiné une seule fois, puis bougé en CSS
+// (transform / opacity, que le téléphone anime à 60 images/s sans le processeur).
+//  • décor fixe (.hm-sbase) : dégradé, nébuleuses, halo du trou noir ; en hiver, ciel glacé et planète de glace ;
+//  • étoiles qui tournent autour du trou noir : 4 anneaux pré-dessinés qui tournent chacun à sa vitesse (les plus proches plus vite) ;
+//  • hiver : aurore pré-dessinée qui ondule, cristaux qui tombent en se balançant.
+const ORB_CSS = `.hm-orb{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform .35s cubic-bezier(.2,.9,.2,1)}
+.hm-orb canvas{position:absolute;will-change:transform;animation:hm-rot linear infinite}.hm-orb canvas:nth-child(2n){animation-name:hm-rot,hm-tw;animation-timing-function:linear,ease-in-out;animation-direction:normal,alternate}
+@keyframes hm-rot{to{transform:rotate(360deg)}}@keyframes hm-tw{0%{opacity:.75}100%{opacity:1}}
+.hm-aur{position:absolute;left:-8%;top:0;width:116%;height:62%;pointer-events:none;will-change:transform,opacity;transform-origin:50% 0;animation:hm-aur 13s ease-in-out infinite alternate}
+@keyframes hm-aur{0%{transform:translateX(-4%) scaleY(.9);opacity:.75}50%{opacity:1}100%{transform:translateX(4%) scaleY(1.1);opacity:.85}}
+.hm-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}.hm-snow b{position:absolute;top:0;will-change:transform;animation:hm-fall linear infinite}.hm-snow i{display:block;background-size:100% 100%;will-change:transform;animation:hm-sway ease-in-out infinite alternate}
+@keyframes hm-fall{from{transform:translate3d(0,-8vh,0)}to{transform:translate3d(0,108vh,0)}}@keyframes hm-sway{from{transform:translateX(-14px) rotate(-40deg)}to{transform:translateX(14px) rotate(40deg)}}
+.hm-bg.hm-paused *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.hm-orb canvas,.hm-aur,.hm-snow b,.hm-snow i{animation:none!important}}`;
 function space(cv, scr) {
-  // deux toiles : le décor fixe (dégradé, nébuleuses, planète…) dessiné une seule fois par taille d'écran, et par-dessus, transparente, seulement ce qui bouge
-  const x = cv.getContext('2d'), TAU = Math.PI * 2; let W = 0, H = 0, last = 0, baseKey = '';
-  const base = document.createElement('canvas'); base.className = 'hm-space hm-sbase'; cv.before(base); const bx = base.getContext('2d', { alpha: false });
+  const TAU = Math.PI * 2, bg = cv.parentNode; let W = 0, H = 0, baseKey = '', snowOn = null;
+  if (!document.getElementById('orb-css')) { const st = document.createElement('style'); st.id = 'orb-css'; st.textContent = ORB_CSS; document.head.append(st); }
+  cv.classList.add('hm-sbase'); const bx = cv.getContext('2d', { alpha: false }); // la toile du fond = le décor fixe (garde la classe hm-space : le verre liquide la réfracte)
+  const aur = document.createElement('canvas'); aur.className = 'hm-aur'; aur.hidden = true; cv.after(aur);
+  const orb = make('div', 'hm-orb'); aur.after(orb); const snow = make('div', 'hm-snow'); orb.after(snow);
   // Trou noir : l'image du logo (assets/hole.webp), posée sur le bouton Jouer ; elle respire doucement et glisse avec les pages.
-  const still = document.createElement('img'); still.className = 'hm-bh'; still.alt = ''; still.src = 'assets/hole.webp'; still.decoding = 'async'; const hole = make('div', 'hm-hole'), hw = make('div', 'hm-hw'); cv.after(hole); hole.append(hw); hw.append(still);
-  let cx = 0, cy = 0, tcy = 0, SZ = 340, since = 99;
-  const S = Array.from({ length: 140 }, (_, i) => ({ a: rnd(i) * TAU, r: 0.1 + rnd(i * 3) ** 0.7 * 1.35, z: 0.3 + rnd(i * 7) * 0.7 }));
+  const still = document.createElement('img'); still.className = 'hm-bh'; still.alt = ''; still.src = 'assets/hole.webp'; still.decoding = 'async'; const hole = make('div', 'hm-hole'), hw = make('div', 'hm-hw'); snow.after(hole); hole.append(hw); hw.append(still);
+  let cx = 0, cy = 0, SZ = 340;
   const place = () => { // le trou noir se pose sur l'emplacement du bouton Jouer
     const sl = document.querySelector('.hm-deck'), r = sl && sl.getBoundingClientRect(); SZ = Math.min(W * 0.98, 440, sl && sl.clientWidth ? sl.clientWidth * 1.04 : 340);
-    cx = W / 2; tcy = r && r.height ? r.top + r.height / 2 : H * 0.3; if (!cy) cy = tcy;
-    hw.style.width = hw.style.height = SZ + 'px'; hw.style.left = cx - SZ / 2 + 'px';
+    cx = W / 2; cy = r && r.height ? r.top + r.height / 2 : H * 0.3;
+    hw.style.width = hw.style.height = SZ + 'px'; hw.style.left = cx - SZ / 2 + 'px'; hw.style.top = cy - SZ / 2 + 'px';
+    orb.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0) scaleY(.92)`;
   };
-  const fit = () => { const k = 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k); x.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); base.width = cv.width; base.height = cv.height; bx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); baseKey = ''; };
-  const drawBase = () => { // décor fixe
-    if (WINTER) { bx.drawImage(winterBase(W, H), 0, 0, W, H); return; }
-    const bg = bx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a0b22'); bg.addColorStop(0.55, '#070818'); bg.addColorStop(1, '#03030c'); bx.fillStyle = bg; bx.fillRect(0, 0, W, H);
+  const rings = () => { // 4 anneaux d'étoiles (arcs étirés près du centre : la lumière est courbée), chacun tourne à sa vitesse
+    orb.textContent = ''; const U = H * 0.8, reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / 0.92 + 20;
+    const bands = [[0.1, 0.3, 11], [0.3, 0.55, 28], [0.55, 0.85, 64], [0.85, 1.45, 130]], col = WINTER ? '225,242,255' : '215,232,255', dpr = 1; // (résolution d'écran CSS, comme l'ancien fond : textures légères pour la carte graphique)
+    bands.forEach(([r0, r1, sec], k) => {
+      const R = Math.min(r1 * U, reach); if (r0 * U > R) return; const c = document.createElement('canvas'), sz = Math.ceil(R * 2 + 8); c.width = Math.ceil(sz * dpr); c.height = c.width; c.style.width = c.style.height = sz + 'px'; c.style.left = c.style.top = -sz / 2 + 'px';
+      c.style.animationDuration = k % 2 ? `${sec}s,${2.4 + k}s` : `${sec}s`; c.style.animationDelay = `-${(rnd(k * 9.1) * sec).toFixed(1)}s`;
+      const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(sz / 2, sz / 2); x.lineCap = 'round';
+      const n = Math.round(140 * ((r1 ** 1.4 - r0 ** 1.4) / (1.45 ** 1.4 - 0.1 ** 1.4)) + 6);
+      for (let i = 0; i < n; i++) { const r = r0 + rnd(k * 100 + i * 3.3) * (r1 - r0), rad = r * U; if (rad > R - 4) continue; const a = rnd(k * 77 + i) * TAU, z = 0.3 + rnd(k * 31 + i * 7) * 0.7, len = Math.min(0.5, 0.012 / (r * r)), al = (0.55 + 0.45 * rnd(i * 1.9)) * z * Math.min(1, (r - 0.1) * 12);
+        x.strokeStyle = `rgba(${col},${al.toFixed(2)})`; x.lineWidth = 1 + z; x.beginPath(); x.arc(0, 0, rad, a - len, a + 0.002); x.stroke(); }
+      orb.append(c);
+    });
+  };
+  const flakes = () => { // cristaux qui tombent (hiver)
+    snow.textContent = ''; if (!WINTER) return; const url = flakeSprite().toDataURL();
+    for (let i = 0; i < 26; i++) { const b = document.createElement('b'), it = document.createElement('i'), s = 8 + rnd(i * 2.7) * 18, fall = 22 + rnd(i * 4.4) * 26;
+      b.style.left = (rnd(i * 5.1) * 100).toFixed(1) + '%'; b.style.animationDuration = fall.toFixed(1) + 's'; b.style.animationDelay = '-' + (rnd(i * 9.3) * fall).toFixed(1) + 's'; b.style.opacity = (0.35 + rnd(i * 3.1) * 0.4).toFixed(2);
+      it.style.width = it.style.height = s.toFixed(1) + 'px'; it.style.backgroundImage = `url(${url})`; it.style.animationDuration = (3 + rnd(i * 6.6) * 4).toFixed(1) + 's'; b.append(it); snow.append(b); }
+  };
+  const drawBase = () => { // décor fixe (et l'aurore pré-dessinée en hiver)
+    cv.width = Math.ceil(W); cv.height = Math.ceil(H);
+    if (WINTER) bx.drawImage(winterBase(W, H), 0, 0, W, H);
+    else { const g0 = bx.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, '#0a0b22'); g0.addColorStop(0.55, '#070818'); g0.addColorStop(1, '#03030c'); bx.fillStyle = g0; bx.fillRect(0, 0, W, H); }
     bx.globalCompositeOperation = 'lighter'; const gl = (px, py, r, col) => { const g = bx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = g; bx.fillRect(px - r, py - r, r * 2, r * 2); };
-    gl(W * 0.12, H * 0.42, W * 0.75, 'rgba(40,120,255,.2)'); gl(W * 0.95, H * 0.62, W * 0.7, 'rgba(255,60,200,.16)'); gl(W * 0.3, H * 0.98, W * 0.6, 'rgba(255,170,50,.1)'); bx.globalCompositeOperation = 'source-over';
-  }; // l'échelle suit la taille réelle en pixels : la dernière rangée est couverte en entier même avec un ratio fractionnaire (2,625…)
-  window.addEventListener('resize', () => { W = 0; since = 99; });
-  const glow = (px, py, r, col) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
-  const frame = (t) => {
-    requestAnimationFrame(frame);
-    if (t - last < (deckBusy ? 250 : Math.abs(pagePos - 1) > 0.5 ? 62 : 28) || !scr.classList.contains('on') || document.hidden || document.documentElement.classList.contains('mn-open')) return; // ~30 images/s, à l'arrêt hors de l'accueil
-    if (!W) fit(); if (!W) return;
-    const gap = t - last, dt = Math.min(0.1, gap / 1000) || 0.033; last = t;
-    if (++since > 20) { since = 0; place(); } // se recale sur le titre (qui bouge à l'ouverture et selon la taille de l'écran)
-    if (Math.abs(tcy - cy) > 0.3) cy += (tcy - cy) * 0.2; // glisse vers sa place au lieu de sauter quand le titre finit son animation
-    hw.style.top = cy - SZ / 2 + 'px';
-    const U = H * 0.8, T = t / 1000;
-    const key = W + 'x' + H + (WINTER ? 'w' : ''); if (key !== baseKey) { baseKey = key; drawBase(); }
-    x.clearRect(0, 0, W, H);
-    if (WINTER) { winterSky(x, W, H, T, cx, cy, SZ, dt); x.globalCompositeOperation = 'lighter'; } else { x.globalCompositeOperation = 'lighter'; glow(cx, cy, SZ * 0.4, 'rgba(150,80,255,.26)'); }
-    x.lineCap = 'round';
-    for (const s of S) { // plus une étoile est près, plus elle tourne vite et plus son image s'étire
-      s.a += dt * 0.05 / (s.r * s.r + 0.03); s.r -= dt * 0.012 * (0.4 + 0.6 / (s.r + 0.2)); if (s.r < 0.11) { s.r = 1.45; s.a = rnd(s.a) * TAU; }
-      const rad = s.r * U, al = (0.4 + 0.6 * Math.abs(Math.sin(T * s.z * 1.7 + s.a))) * s.z * Math.min(1, (s.r - 0.1) * 12), len = 0.012 / (s.r * s.r);
-      x.strokeStyle = WINTER ? `rgba(225,242,255,${al})` : `rgba(215,232,255,${al})`; x.lineWidth = 1 + s.z; x.beginPath(); x.ellipse(cx, cy, rad, rad * 0.92, 0, s.a - len, s.a + 0.002); x.stroke();
-    }
-    x.globalCompositeOperation = 'source-over';
-    tabUpdate(); // barre d'onglets en verre liquide (si activé) : réfracte cette image du fond
+    if (WINTER) gl(cx, cy, SZ * 0.45, 'rgba(140,200,255,.22)');
+    else { gl(W * 0.12, H * 0.42, W * 0.75, 'rgba(40,120,255,.2)'); gl(W * 0.95, H * 0.62, W * 0.7, 'rgba(255,60,200,.16)'); gl(W * 0.3, H * 0.98, W * 0.6, 'rgba(255,170,50,.1)'); gl(cx, cy, SZ * 0.4, 'rgba(150,80,255,.26)'); }
+    bx.globalCompositeOperation = 'source-over';
+    aur.hidden = !WINTER; if (WINTER) { aur.width = Math.ceil(W / 3); aur.height = Math.ceil(H * 0.62 / 3); winterAurora(aur, W, H, 7); }
+    rings(); if (snowOn !== WINTER) { snowOn = WINTER; flakes(); }
+    tabUpdate(); // le verre liquide de la barre d'onglets réfracte ce décor
   };
-  requestAnimationFrame(frame);
+  // pas de boucle de dessin : on vérifie juste, de temps en temps, la taille de l'écran, la place du trou noir et le thème
+  const check = () => {
+    const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; W = w; H = h; place();
+    const key = W + 'x' + H + (WINTER ? 'w' : '') + Math.round(cy / 4); if (key !== baseKey) { baseKey = key; drawBase(); }
+    bg.classList.toggle('hm-paused', !scr.classList.contains('on') || document.hidden || document.documentElement.classList.contains('mn-open'));
+  };
+  let n = 0; const boot = () => { check(); if (++n < 40) requestAnimationFrame(boot); }; requestAnimationFrame(boot); // les premières images : le titre finit de se placer
+  setInterval(check, 700); window.addEventListener('resize', check); document.addEventListener('visibilitychange', check);
 }
 const bgLayer = (scr) => { const d = make('div', 'hm-bg', '<canvas class="hm-space"></canvas>'); space(d.firstChild, scr); return d; };
 
@@ -372,7 +387,7 @@ export function init(o = {}) {
   deckTexts = texts;
   const select = (i, quiet) => { i = Math.max(0, Math.min(N - 1, i)); target = i; if (i !== sel) { sel = i; texts(); if (!quiet) { if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* sans vibration */ } } } if (!anim) anim = requestAnimationFrame(step); };
   function step(now) { // ressort vers l'astre visé ; l'astre central est repeint en direct (15 images/s)
-    anim = 0; const d = target - pos; deckBusy = !!drag || Math.abs(d) > 0.002; if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 0.2); } else if (!drag) pos = target;
+    anim = 0; const d = target - pos; if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 0.2); } else if (!drag) pos = target;
     layout(); const m = MODES[sel]; if (m.cv && opts.paint && now - paintAt > 66 && Math.abs(pos - sel) < 0.3 && scr.classList.contains('on')) { paintAt = now; opts.paint(m.cv, m.key, 200, true); }
     if (drag || Math.abs(target - pos) > 0.002 || (m.cv && scr.classList.contains('on') && !document.hidden)) anim = requestAnimationFrame(step);
   }
