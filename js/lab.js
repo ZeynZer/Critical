@@ -2,11 +2,11 @@
 // Chargé SEULEMENT quand l'administrateur ouvre l'onglet (import dynamique) : aucun poids pour les autres joueurs.
 // Données : lab/progress.json (entraînement), lab/baseline.json (robots à règles), lab/players.json (parties des joueurs, agrégées et anonymes).
 // Graphiques en SVG, sans bibliothèque : une seule échelle par graphique, légende + étiquettes directes, survol/toucher = repère + valeurs.
-const C = { ia: '#338ced', jo: '#e24d8b', rb: '#d28e05' }; // palette validée (fond sombre, daltonisme) : IA · Joueurs · Robot Expert
-const fmt = (n) => (n == null ? '–' : Math.round(n).toLocaleString('fr-FR'));
-const kfmt = (n) => (n == null ? '–' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : Math.abs(n) >= 1e4 ? Math.round(n / 1000) + ' k' : fmt(n));
-const make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-const ago = (iso) => { if (!iso) return 'jamais'; const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 1 ? 'à l\'instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+export const C = { ia: '#338ced', jo: '#e24d8b', rb: '#d28e05' }; // palette validée (fond sombre, daltonisme) : IA · Joueurs · Robot Expert
+export const fmt = (n) => (n == null ? '–' : Math.round(n).toLocaleString('fr-FR'));
+export const kfmt = (n) => (n == null ? '–' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : Math.abs(n) >= 1e4 ? Math.round(n / 1000) + ' k' : fmt(n));
+export const make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+export const ago = (iso) => { if (!iso) return 'jamais'; const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 1 ? 'à l\'instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 const NS = 'http://www.w3.org/2000/svg', sv = (tag, at = {}) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
 const CSS = `
 .lb{display:flex;flex-direction:column;gap:10px;color:#fff}
@@ -37,7 +37,7 @@ const CSS = `
 `;
 // ---------- graphique en lignes ----------
 // series : [{ name, color, vals:[…], dash, band:[[lo,hi]…], label }] · refs : [{ name, color, y }] — une seule échelle (y), x = index
-function lineChart(box, { xs, series, refs = [], xName, yFmt = kfmt, h = 210 }) {
+export function lineChart(box, { xs, series, refs = [], marks = [], pts = [], xName, yFmt = kfmt, h = 210 }) {
   const W = Math.max(280, box.clientWidth || 320), H = h, L = 40, R = 12, T = 12, B = 24, svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'lb-svg', role: 'img' });
   const all = [...series.flatMap((s) => [...s.vals, ...(s.band || []).flat()]), ...refs.map((r) => r.y)].filter((v) => v != null && isFinite(v));
   const ymax = niceMax(Math.max(1, ...all)), n = xs.length, X = (i) => L + (n <= 1 ? (W - L - R) / 2 : (i / (n - 1)) * (W - L - R)), Y = (v) => T + (1 - v / ymax) * (H - T - B);
@@ -47,6 +47,7 @@ function lineChart(box, { xs, series, refs = [], xName, yFmt = kfmt, h = 210 }) 
   for (const s of series) if (s.band) { const id = 'g' + Math.random().toString(36).slice(2), gr = sv('linearGradient', { id, x1: 0, x2: 0, y1: 0, y2: 1 }); gr.append(sv('stop', { offset: 0, 'stop-color': s.color, 'stop-opacity': 0.32 }), sv('stop', { offset: 1, 'stop-color': s.color, 'stop-opacity': 0.08 })); defs.append(gr);
     const pts = s.band.map((b, i) => [X(i), Y(b[1])]).concat(s.band.map((b, i) => [X(i), Y(b[0])]).reverse()); svg.append(sv('path', { d: 'M' + pts.map((p) => p.join(',')).join('L') + 'Z', fill: `url(#${id})` })); }
   for (const r of refs) { const y = Y(r.y); svg.append(sv('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: r.color, 'stroke-width': 2, 'stroke-dasharray': '5 4' })); const t = sv('text', { x: L + 6, y: y - 5, 'text-anchor': 'start', class: 'lbl' }); t.textContent = r.name + ' · ' + yFmt(r.y); svg.append(t); }
+  for (const mk of marks) { const x = X(mk.i); svg.append(sv('line', { x1: x, x2: x, y1: T, y2: H - B, stroke: mk.color || 'rgba(255,255,255,.4)', 'stroke-width': 1.2, 'stroke-dasharray': '3 3' })); const t = sv('text', { x: x + 4, y: T + 10 + (mk.row || 0) * 12, 'text-anchor': x > W * 0.7 ? 'end' : 'start', class: 'lbl', style: `fill:${mk.color || '#fff'}` }); if (x > W * 0.7) t.setAttribute('x', x - 4); t.textContent = mk.label; svg.append(t); }
   const labels = [];
   for (const s of series) { if (!s.vals.some((v) => v != null)) continue; const pts = s.vals.map((v, i) => (v == null ? null : [X(i), Y(v)])).filter(Boolean);
     if (s.glow) { const id = 'f' + Math.random().toString(36).slice(2), f = sv('filter', { id, x: '-20%', y: '-20%', width: '140%', height: '140%' }); f.append(sv('feGaussianBlur', { stdDeviation: 3.5 })); defs.append(f); svg.append(sv('polyline', { points: pts.map((p) => p.join(',')).join(' '), fill: 'none', stroke: s.color, 'stroke-width': 4, opacity: 0.55, filter: `url(#${id})` })); }
@@ -54,6 +55,7 @@ function lineChart(box, { xs, series, refs = [], xName, yFmt = kfmt, h = 210 }) 
     if (!s.dash) { let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); pl.style.setProperty('--len', Math.ceil(len) + 1); pl.classList.add('lb-draw'); }
     const lp = pts[pts.length - 1]; if (s.dot !== false) svg.append(sv('circle', { cx: lp[0], cy: lp[1], r: 4.5, fill: s.color, stroke: '#0b0d1e', 'stroke-width': 2 }));
     if (s.label) labels.push({ x: Math.min(W - R - 2, lp[0] - 8), y: lp[1] - 8, t: s.label }); }
+  for (const p of pts) if (p.v != null) { const c = sv('circle', { cx: X(p.i), cy: Y(p.v), r: p.r || 4, fill: p.color, stroke: '#0b0d1e', 'stroke-width': 1.5 }); if (p.title) { const tt = sv('title'); tt.textContent = p.title; c.append(tt); } svg.append(c); }
   labels.sort((a, b) => a.y - b.y); for (let k = 1; k < labels.length; k++) if (labels[k].y - labels[k - 1].y < 13) labels[k].y = labels[k - 1].y + 13;
   for (const lb of labels) { const t = sv('text', { x: lb.x, y: lb.y, 'text-anchor': 'end', class: 'lbl' }); t.textContent = lb.t; svg.append(t); }
   // repère au survol / au toucher
@@ -68,8 +70,8 @@ function lineChart(box, { xs, series, refs = [], xName, yFmt = kfmt, h = 210 }) 
   hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); }); document.addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) hide(); });
 }
 function niceMax(v) { const p = 10 ** Math.floor(Math.log10(v)), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
-const legend = (items) => make('div', 'lb-lg', items.map(([n, c, k]) => `<span><i class="${k || ''}" style="background:${c};border-color:${c}"></i>${n}</span>`).join(''));
-const card = (title, sub, ...kids) => { const c = make('div', 'lb-c'); c.append(make('h3', '', title)); if (sub) c.append(make('p', '', sub)); c.append(...kids); return c; };
+export const legend = (items) => make('div', 'lb-lg', items.map(([n, c, k]) => `<span><i class="${k || ''}" style="background:${c};border-color:${c}"></i>${n}</span>`).join(''));
+export const card = (title, sub, ...kids) => { const c = make('div', 'lb-c'); c.append(make('h3', '', title)); if (sub) c.append(make('p', '', sub)); c.append(...kids); return c; };
 async function load(name) { try { const r = await fetch(`lab/${name}.json?t=${Date.now()}`, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
 
 export async function mount(el, api) {
@@ -84,7 +86,8 @@ export async function mount(el, api) {
     const G0 = V2 ? AI.iters.map((r) => ({ gen: r.iter, at: r.at, sec: 2100 })) : P.gens, lg = G0[G0.length - 1], pg = G0[G0.length - 2], at = new Date(lg.at).getTime(), word = V2 ? 'Itération' : 'Génération';
     const step = pg && at - new Date(pg.at).getTime() < 5400e3 ? at - new Date(pg.at).getTime() : (lg.sec || 600) * 1000;
     const bar = make('div', 'lb-bar'), txt = make('span'), ref = make('button', 'lb-ref', '↻ Actualiser');
-    const paint = () => { const now = Date.now(), m = Math.round((now - at) / 60000), due = at + step, late = now > due + 20 * 60000, hh = new Date(due).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    let paused = false; import('./labx.js').then((X) => X.getCtrl()).then((c) => { if (c && c.value && c.value.pause) { paused = true; paint(); } }).catch(() => {});
+    const paint = () => { if (paused) { txt.innerHTML = `<i class="off"></i>${word} ${lg.gen} publiée ${ago(lg.at)}. <b>Entraînement en pause</b> (onglet Contrôle pour le relancer).`; return; } const now = Date.now(), m = Math.round((now - at) / 60000), due = at + step, late = now > due + 20 * 60000, hh = new Date(due).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       txt.innerHTML = `<i class="${late ? 'off' : ''}"></i>${word} ${lg.gen}${V2 ? ' (IA v2)' : ''} publiée ${m < 1 ? 'à l\'instant' : m < 90 ? `il y a ${m} min` : `il y a ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`}. ${late ? `Entraînement à l'arrêt. Relance automatique vers <b>${nextSession()}</b>.` : now < due ? `La suivante est attendue vers ${hh} (≈ ${Math.max(1, Math.round(step / 60000))} min par ${word.toLowerCase()}).` : 'La suivante arrive d\'une minute à l\'autre.'}`; };
     paint(); const tick = setInterval(() => (bar.isConnected ? paint() : clearInterval(tick)), 30000);
     ref.addEventListener('click', async () => { ref.classList.add('spin'); ref.textContent = 'Actualisation'; el.dataset.gen = lg.gen; await mount(el, api); });
@@ -93,8 +96,20 @@ export async function mount(el, api) {
     delete el.dataset.gen;
   }
   // --- IA v2 (réseau de neurones) : en tête ; l'IA v1 passe dans les archives ---
-  renderV2(root, AI, { PL, BL, GR, api, REC });
-  const v1Start = root.children.length;
+  const X = await import('./labx.js'); X.css();
+  root.classList.add('lx', 'lx-wrap'); root.dataset.th = X.theme(); root.prepend(X.head(root));
+  X.tabs(root, [
+    ['vue', 'Vue d\'ensemble', (p) => renderV2(p, AI, { PL, BL, GR, api, REC })],
+    ['evo', 'Évolution', (p) => X.evolution(p, AI, { PL, REC, GR })],
+    ['tete', '🧠 Cerveau', (p) => X.brainView(p, api, { REC, AI })],
+    ['live', '▶ En direct', (p) => X.liveView(p, api)],
+    ['ctrl', '⚙ Contrôle', (p) => X.control(p, AI, api)],
+    ['arch', 'Archives v1', (p) => renderV1(p, { P, BL, PL, GR, api })],
+  ], 'vue');
+}
+
+// ---------- IA v1 (évolution) : archives ----------
+function renderV1(root, { P, BL, PL, GR, api }) {
   if (!P || !P.gens || !P.gens.length) { root.append(card('Labo IA', 'Aucun entraînement publié pour l\'instant.', make('p', 'lb-note', 'Lance <code>node tools/lab/train.mjs</code> puis publie <code>lab/progress.json</code>.'))); return; }
   const G = P.gens, last = G[G.length - 1], prev = G[G.length - 2], first = G[0], A = P.analysis || {}, ex = BL && BL.bots.expert, cap = (P.config || {}).testcap || 500;
   const plAt = PL && PL.scoreAt ? PL.scoreAt[Math.round(cap / 25) - 1] : null; // joueurs (moyenne) au même nombre de lâchers que l'examen
@@ -164,7 +179,6 @@ export async function mount(el, api) {
     root.append(card('Détail par génération', '', tg, wrap)); }
   // --- fiabilité & méthode ---
   root.append(card('Fiabilité', '', make('p', 'lb-note', `Chaque partie de l'IA est rejouée avec le moteur du jeu : <b>${fmt(P.verified)}</b> sur ${fmt(P.games)} identiques${P.mismatches ? ` — <b style="color:#ff8aa0">${P.mismatches} écart(s) !</b>` : ''}. Population : ${(P.config || {}).pop} mutants × ${(P.config || {}).seeds} parties par génération, ${(P.config || {}).params} réglages dans le cerveau.${PL ? ` Parties des joueurs analysées : ${PL.n} (meilleure partie de chaque joueur) ; ${PL.verified} se rejouent encore à l'identique avec le moteur actuel.` : ''} Mise à jour ${ago(P.updated)}.`)));
-  { const kids = [...root.children].slice(v1Start); if (kids.length) { const det = make('details', 'lb-arch'); det.append(make('summary', '', `Archives · IA v1 (évolution, ${P.gens.length} générations)`)); const box = make('div', 'lb'); box.append(...kids); det.append(box); root.append(det); det.addEventListener('toggle', () => { if (det.open) window.dispatchEvent(new Event('resize')); }); } }
 }
 
 // ---------- IA v2 : réseau de neurones + réflexion, auto-apprentissage ----------
@@ -184,14 +198,6 @@ function renderV2(root, AI, { PL, BL, GR, api, REC }) {
       if (rec.log && api.replay) { const b = make('button', 'lb-go', `▶ Revoir la partie record · ${fmt(rec.score)} pts`); b.addEventListener('click', () => api.replay({ name: 'IA · record', seed: rec.seed, log: rec.log, steps: rec.steps, score: rec.score, sector: rec.sector, thoughts: rec.thoughts || null })); c.append(b); }
       root.append(c); }
     if (lim) root.append(make('p', 'lb-note', `⏳ La meilleure partie de la championne (itération ${ch2.iter}, ${fmt(ch2.replay.score)} pts) s'est arrêtée à la limite de temps sans perdre : une machine la reprend pour la jouer jusqu'au bout (vérification toutes les heures).`)); }
-  // examen à chaque itération
-  { const box = make('div'), refs = [...(gl ? [{ name: 'IA v1', color: C.rb, y: gl.mean }] : []), ...(PL ? [{ name: 'Meilleur joueur', color: C.jo, y: PL.best }] : [])];
-    root.append(card('Examen à chaque itération', 'Score moyen sur les parties d\'examen (16 depuis la stratégie des pros), joué par la version de chaque itération (l\'itération 0 est le professeur : l\'IA v1). Les versions moins bonnes ne deviennent jamais championnes.', legend([['IA v2', C.ia], ...(gl ? [['IA v1 (grand examen)', C.rb, 'd']] : []), ...(PL ? [['Meilleur joueur', C.jo, 'd']] : [])]), box));
-    requestAnimationFrame(() => lineChart(box, { xs: its.map((r) => r.iter), xName: 'Itération', series: [{ name: 'IA v2', color: C.ia, vals: its.map((r) => r.exam.mean), glow: true, label: kfmt(last.exam.mean) }], refs })); }
-  // intuition : erreur de prévision
-  if (own.some((r) => r.maeBefore != null)) { const box = make('div');
-    root.append(card('Intuition', 'Erreur moyenne quand elle prévoit les points des 100 prochains lâchers, sur des parties qu\'elle n\'a jamais vues (plus c\'est bas, mieux elle « comprend » la cuve). Comparée à une prévision naïve (toujours la moyenne).', legend([['IA v2', C.ia], ['Prévision naïve', C.rb]]), box));
-    requestAnimationFrame(() => lineChart(box, { xs: own.map((r) => r.iter), xName: 'Itération', h: 170, yFmt: (v) => kfmt(v * 1000), series: [{ name: 'IA v2', color: C.ia, vals: own.map((r) => r.maeBefore), glow: true, label: 'IA' }, { name: 'Prévision naïve', color: C.rb, vals: own.map((r) => r.baseMae), label: 'naïve' }] })); }
   // dernière série d'examen
   if (AI.lastExam && AI.lastExam.games.length) { const g = AI.lastExam.games, mx = Math.max(...g.map((x) => x.score)) || 1;
     root.append(card(`Dernier examen · itération ${AI.lastExam.iter}`, 'Chaque partie d\'examen (graine réservée). « limite » : la partie était encore en cours à la fin du temps imparti.', make('div', 'lb-bars', g.slice().sort((a, b) => b.score - a.score).map((x, i) => `<div class="bar"><span>Partie ${i + 1} · ${x.drops} lâchers${x.over ? '' : ' · limite'}${x.bigbangs ? ' · 💥×' + x.bigbangs : ''}</span><u style="width:${Math.max(1.5, (x.score / mx) * 100)}%;background:${C.ia};animation-delay:${i * 0.06}s"></u><b>${kfmt(x.score)}</b></div>`).join('')))); }

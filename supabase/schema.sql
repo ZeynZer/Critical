@@ -903,3 +903,45 @@ end $$;
 
 revoke all on function public.save_push(text, jsonb, bigint, integer), public.save_pull(text) from public, anon, authenticated;
 grant execute on function public.save_push(text, jsonb, bigint, integer), public.save_pull(text) to anon, authenticated;
+
+-- ============================== Labo IA : poste de contrôle de l'entraînement ==============================
+-- Une seule ligne de réglages, lue par l'entraînement sur GitHub (lecture publique : rien de secret) et modifiée par l'admin seulement.
+create table if not exists public.ai_control (id integer primary key default 1 check (id = 1), value jsonb not null default '{}'::jsonb, updated_at timestamptz not null default now());
+alter table public.ai_control enable row level security;
+insert into public.ai_control (id) values (1) on conflict (id) do nothing;
+
+create or replace function public.ai_control_get() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('value', c.value, 'at', c.updated_at) from ai_control c where c.id = 1;
+$$;
+
+create or replace function public.admin_ai_set(p_secret text, p_value jsonb) returns json
+language plpgsql security definer set search_path = public as $$
+declare v jsonb := '{}'::jsonb; k text; pro jsonb := '{}'::jsonb; n numeric;
+begin
+  perform admin_id(p_secret);
+  if p_value is null or jsonb_typeof(p_value) <> 'object' then raise exception 'invalid_value'; end if;
+  for k in select jsonb_object_keys(p_value) loop
+    if k not in ('pause', 'eps', 'minutes', 'depth', 'pro', 'note') then raise exception 'invalid_key'; end if;
+  end loop;
+  if p_value ? 'pause' then if jsonb_typeof(p_value->'pause') <> 'boolean' then raise exception 'invalid_value'; end if; v := v || jsonb_build_object('pause', p_value->'pause'); end if;
+  if p_value ? 'eps' then n := (p_value->>'eps')::numeric; if n is null or n < 0 or n > 0.5 then raise exception 'invalid_value'; end if; v := v || jsonb_build_object('eps', n); end if;
+  if p_value ? 'minutes' then n := (p_value->>'minutes')::numeric; if n is null or n <> trunc(n) or n < 5 or n > 30 then raise exception 'invalid_value'; end if; v := v || jsonb_build_object('minutes', n); end if;
+  if p_value ? 'depth' then n := (p_value->>'depth')::numeric; if n is null or n not in (1, 2) then raise exception 'invalid_value'; end if; v := v || jsonb_build_object('depth', n); end if;
+  if p_value ? 'pro' then
+    if jsonb_typeof(p_value->'pro') <> 'object' then raise exception 'invalid_value'; end if;
+    for k in select jsonb_object_keys(p_value->'pro') loop
+      if k not in ('side', 'grow', 'cover', 'bury', 'hold', 'feed', 'swap') then raise exception 'invalid_key'; end if;
+      n := (p_value->'pro'->>k)::numeric; if n is null or n < 0 or n > 20 then raise exception 'invalid_value'; end if;
+      pro := pro || jsonb_build_object(k, n);
+    end loop;
+    v := v || jsonb_build_object('pro', pro);
+  end if;
+  if p_value ? 'note' then v := v || jsonb_build_object('note', left(regexp_replace(coalesce(p_value->>'note', ''), '[[:cntrl:]<>]', '', 'g'), 120)); end if;
+  update ai_control set value = v, updated_at = now() where id = 1;
+  return json_build_object('value', v);
+exception when invalid_text_representation then raise exception 'invalid_value';
+end $$;
+
+revoke all on function public.ai_control_get(), public.admin_ai_set(text, jsonb) from public, anon, authenticated;
+grant execute on function public.ai_control_get(), public.admin_ai_set(text, jsonb) to anon, authenticated;
