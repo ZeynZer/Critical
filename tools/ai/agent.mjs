@@ -48,8 +48,26 @@ export function tryMove(G, x, hold, steps = 70) {
 }
 // Décision. opt : { pos, pos2, top (coups approfondis), depth (1 ou 2), eps (exploration), rnd }
 // Renvoie { x, hold, q, after (situation obtenue), cands: [{ x, hold, q }] } (cands : pour les « pensées » affichées dans le Labo)
+// RÈGLE ABSOLUE (créateur du jeu) : une galaxie est là et on a une matière exotique (en main, ou en réserve si l'échange est permis)
+// → on la lance sur la galaxie : Big Bang garanti (+100 000 points au moins). On essaie plusieurs points d'impact sur une copie de la
+// partie et on garde celui qui fait vraiment disparaître la galaxie dans le Big Bang, avec le plus de points.
+export function bigBang(G) {
+  const gal = G.bodies.filter((b) => b.k === 'c' && b.tier === F.MAX_TIER); if (!gal.length || G.shared) return null;
+  let best = null;
+  for (const hold of [false, true]) {
+    if (!hold && (!G.cur || G.cur.k !== 'j')) continue;
+    if (hold && (G.swapped || !G.hold || G.hold.k !== 'j' || (G.cur && G.cur.k === 'j'))) continue;
+    for (const g of gal) for (const f of [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75]) {
+      const m = tryMove(G, g.x + f * g.r, hold, 240); if (!m || m.dead) continue;
+      if (gal.some((q) => !m.c.bodies.some((b) => b.id === q.id)) && m.c.bodies.length < G.bodies.length && (!best || m.r > best.r)) best = m;
+    }
+    if (best) break; // en main d'abord ; sinon depuis la réserve
+  }
+  return best;
+}
 export function decide(G, net, opt = {}) {
   const pos = opt.pos || 13, pos2 = opt.pos2 || 9, top = opt.top || 4, depth = opt.depth || 2;
+  if (opt.bigbang !== false) { const bb = bigBang(G); if (bb) return { x: bb.x, hold: bb.hold, q: bb.r, v: 0, after: bb.c, bigbang: true, cands: [{ x: bb.x, hold: bb.hold, q: bb.r }] }; }
   const canHold = !G.swapped && !G.shared && !(G.hold && G.hold.k === G.cur.k && G.hold.tier === G.cur.tier);
   const cands = [];
   for (const hold of canHold ? [false, true] : [false]) {
@@ -80,6 +98,7 @@ export function play({ seed, start, net, policy, maxDrops = 6000, opt = {}, reco
       const d = policy ? policy(G) : decide(G, net, opt);
       if (record) { const after = d.after || (tryMove(G, d.x, d.hold) || {}).c; if (after && !after.over) { E.encode(after, xf, false); const q = new Uint8Array(E.NIN); for (let i = 0; i < E.NIN; i++) q[i] = Math.round(xf[i] * 255); let qh = null; if (traj.length % 3 === 0) { E.encode(after, xf, true); qh = new Uint8Array(E.NIN); for (let i = 0; i < E.NIN; i++) qh[i] = Math.round(xf[i] * 255); } traj.push({ x: q, xh: qh, s: after.score, v: d.v }); } }
       if (st.th && d.cands) st.th.push(thought(d)); // « pensées » : valeur prévue de chaque colonne de la cuve (rediffusion du Labo)
+      if (d.bigbang) st.bigbangs = (st.bigbangs || 0) + 1;
       if (d.hold) { F.swapHold(G); st.holds++; }
       if (F.drop(G, d.x)) { last = G.t; st.xs[Math.max(0, Math.min(9, Math.floor(d.x)))]++; if ((G.drops - d0) % 25 === 0) st.scoreAt.push(G.score); if (d.q != null && (G.drops - d0) % 25 === 0) st.qs.push(+d.q.toFixed(2)); }
     }

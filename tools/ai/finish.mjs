@@ -23,7 +23,7 @@ console.log(`reprise au lâcher ${start.drops} (${start.score} pts), jusqu'à la
 const r = A.play({ start, net, maxDrops: 100000, opt: { depth: 2, think: true }, record: false, timeLimit: HOURS * 3600e3 });
 const G = r.G, ok = F.replay(G.seed, G.log, G.n).score === G.score;
 const thoughts = (rp.thoughts || []).slice(0, start.drops).concat(r.st.th || []);
-const rec = { iter: ch.iter, at: new Date().toISOString(), score: G.score, drops: G.drops, sector: G.depth + 1, over: G.over, ok, from: start.drops, min: Math.round((Date.now() - t0) / 60000), seed: G.seed, steps: G.n, log: G.log, thoughts };
+const rec = { iter: ch.iter, at: new Date().toISOString(), score: G.score, drops: G.drops, sector: G.depth + 1, over: G.over, ok, from: start.drops, bigbangs: r.st.bigbangs || 0, min: Math.round((Date.now() - t0) / 60000), seed: G.seed, steps: G.n, log: G.log, thoughts };
 const prevBest = old && (old.best || old); if (prevBest && prevBest.score > rec.score) rec.best = { iter: prevBest.iter, score: prevBest.score, drops: prevBest.drops, sector: prevBest.sector, over: prevBest.over, seed: prevBest.seed, steps: prevBest.steps, log: prevBest.log, thoughts: prevBest.thoughts }; // on garde le record absolu
 writeFileSync(REC, JSON.stringify(rec));
 console.log(`partie finie : ${G.score} pts, ${G.drops} lâchers, secteur ${G.depth + 1}, ${G.over ? 'perdue' : 'encore en vie (limite de temps)'} · rejeu ${ok ? 'identique' : 'ÉCART'} · ${rec.min} min`);

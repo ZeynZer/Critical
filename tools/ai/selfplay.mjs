@@ -16,7 +16,7 @@ if (!isMainThread) {
   if (task.mode === 'exam') {
     const r = A.play({ seed: task.seed, net, policy, maxDrops: EXAM_CAP, opt: { depth: 2, think: !!net }, record: false, timeLimit: task.ms });
     const G = r.G, ok = F.replay(G.seed, G.log, G.n).score === G.score;
-    parentPort.postMessage({ mode: 'exam', seed: task.seed, score: G.score, sector: G.depth + 1, drops: G.drops, over: G.over, ok, scoreAt: r.st.scoreAt, holds: r.st.holds, qs: r.st.qs, th: r.st.th, log: G.log, steps: G.n, sec: r.sec });
+    parentPort.postMessage({ mode: 'exam', seed: task.seed, score: G.score, sector: G.depth + 1, drops: G.drops, over: G.over, ok, scoreAt: r.st.scoreAt, holds: r.st.holds, bigbangs: r.st.bigbangs || 0, qs: r.st.qs, th: r.st.th, log: G.log, steps: G.n, sec: r.sec });
   } else {
     const end = Date.now() + task.ms; let k = 0; const xs = [], ys = [], games = [], starts = task.starts || [];
     let s = task.seed >>> 0; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;

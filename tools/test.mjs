@@ -255,3 +255,14 @@ const playF = (seed, drops) => { const g = F.newGame(seed), r = mulberry32(seed 
   const back = NN.load(NN.save(net)); assert.equal(NN.forward(back, x), NN.forward(net, x), 'réseau sauvegardé à l\'identique');
   console.log('IA v2 OK (' + E.NIN + ' entrées, ' + d.cands.length + ' coups envisagés, ' + r.ex.length + ' exemples en 25 lâchers)');
 }
+// ---- IA v2 : règle absolue du Big Bang (galaxie + matière exotique en main ou en réserve) ----
+{
+  const AG = await import('./ai/agent.mjs');
+  for (const inHold of [false, true]) {
+    const G = F.newGame(4242); for (let i = 0; i < 12; i++) { F.drop(G, 4 + (i % 4)); for (let k = 0; k < 90; k++) F.step(G); }
+    const R = F.TIERS[12].r; G.bodies.push({ id: G.nid++, k: 'c', tier: 12, v: 0, x: G.inset + R + 0.05, y: (G.ht || F.HT) - R - 0.02, vx: 0, vy: 0, r: R, ang: 0, av: 0, age: 2, hit: true, dead: false }); for (let k = 0; k < 60; k++) F.step(G);
+    if (inHold) { G.hold = { k: 'j', tier: -1 }; G.cur = { k: 'c', tier: 1 }; } else G.cur = { k: 'j', tier: -1 };
+    const b = AG.bigBang(G); assert.ok(b && b.hold === inHold, 'Big Bang trouvé (' + (inHold ? 'réserve' : 'en main') + ')'); assert.ok(!b.c.bodies.some((o) => o.tier === 12), 'la galaxie disparaît dans le Big Bang');
+  }
+  console.log('IA v2 : Big Bang OK (matière exotique en main et en réserve)');
+}
