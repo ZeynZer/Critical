@@ -68,7 +68,10 @@ export function train(net, X, Y, { epochs = 2, batch = 256, lr = 1e-3, huber = 5
 }
 // Erreur moyenne absolue sur un jeu de validation
 export function mae(net, X, Y) { const nin = net.sizes[0]; let s = 0; for (let r = 0; r < Y.length; r++) s += Math.abs(forward(net, X.subarray(r * nin, r * nin + nin)) - Y[r]); return s / Math.max(1, Y.length); }
-const b64 = (f) => Buffer.from(f.buffer, f.byteOffset, f.byteLength).toString('base64');
-const unb64 = (s) => { const u = Buffer.from(s, 'base64'); return new Float32Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)); };
+const NODE = typeof Buffer !== 'undefined'; // dans le navigateur (Labo : « Dans la tête de l'IA », IA en direct) : atob/btoa
+const b64 = (f) => { if (NODE) return Buffer.from(f.buffer, f.byteOffset, f.byteLength).toString('base64'); const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = (s) => { if (NODE) { const u = Buffer.from(s, 'base64'); return new Float32Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)); } const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new Float32Array(u.buffer); };
+// Activations de chaque couche (pour dessiner le réseau) : [entrées, couche 1, couche 2, sortie]
+export function trace(net, x) { const out = [x]; let a = x; for (let li = 0; li < net.L.length; li++) { const { nin, nout, W, b } = net.L[li], last = li === net.L.length - 1, o2 = new Float32Array(nout); for (let o = 0; o < nout; o++) { let z = b[o]; const off = o * nin; for (let i = 0; i < nin; i++) z += W[off + i] * a[i]; o2[o] = last || z > 0 ? z : 0; } out.push(o2); a = o2; } return out; }
 export const save = (net, extra = {}) => JSON.stringify({ ...extra, sizes: net.sizes, steps: net.steps, L: net.L.map((l) => ({ W: b64(l.W), b: b64(l.b) })) });
 export function load(json) { const o = typeof json === 'string' ? JSON.parse(json) : json; const net = create(o.sizes); net.steps = o.steps || 0; o.L.forEach((l, i) => { net.L[i].W = unb64(l.W); net.L[i].b = unb64(l.b); }); net.meta = o; return net; }
