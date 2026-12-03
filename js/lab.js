@@ -76,7 +76,7 @@ export async function mount(el, api) {
   if (!document.getElementById('lb-css')) { const st = make('style'); st.id = 'lb-css'; st.textContent = CSS; document.head.append(st); }
   const before = el.dataset.gen ? +el.dataset.gen : null;
   if (!el.firstChild) el.append(make('p', 'lb-note', 'Chargement du labo…'));
-  const [P, BL, PL, GR, AI] = await Promise.all([load('progress'), load('baseline'), load('players'), load('grand'), load('ai')]);
+  const [P, BL, PL, GR, AI, REC] = await Promise.all([load('progress'), load('baseline'), load('players'), load('grand'), load('ai'), load('ai-record')]);
   const V2 = !!(AI && AI.iters && AI.iters.length);
   el.textContent = ''; const root = make('div', 'lb'); el.append(root);
   // barre d'état : quand la dernière génération a été publiée, quand arrive la suivante, bouton Actualiser
@@ -93,7 +93,7 @@ export async function mount(el, api) {
     delete el.dataset.gen;
   }
   // --- IA v2 (réseau de neurones) : en tête ; l'IA v1 passe dans les archives ---
-  renderV2(root, AI, { PL, BL, GR, api });
+  renderV2(root, AI, { PL, BL, GR, api, REC });
   const v1Start = root.children.length;
   if (!P || !P.gens || !P.gens.length) { root.append(card('Labo IA', 'Aucun entraînement publié pour l\'instant.', make('p', 'lb-note', 'Lance <code>node tools/lab/train.mjs</code> puis publie <code>lab/progress.json</code>.'))); return; }
   const G = P.gens, last = G[G.length - 1], prev = G[G.length - 2], first = G[0], A = P.analysis || {}, ex = BL && BL.bots.expert, cap = (P.config || {}).testcap || 500;
@@ -168,7 +168,7 @@ export async function mount(el, api) {
 }
 
 // ---------- IA v2 : réseau de neurones + réflexion, auto-apprentissage ----------
-function renderV2(root, AI, { PL, BL, GR, api }) {
+function renderV2(root, AI, { PL, BL, GR, api, REC }) {
   if (!AI || !AI.iters || !AI.iters.length) { root.append(make('div', 'lb-v2', '<small>IA v2 · réseau de neurones</small><b>Nouvel essai…</b><p>L\'IA v2 repart de zéro avec des yeux améliorés (l\'image de la cuve <strong>plus</strong> des repères : marge, paires, astres enterrés), un apprentissage moins bruité et une défaite qui coûte plus cher. La première itération (≈ 30 min sur 8 machines) fait jouer l\'IA v1 en <strong>professeur</strong>, puis le réseau apprend et joue lui-même. Le premier essai (12 itérations, sans progrès) est gardé dans <code>lab/ai-essai1.json</code>.</p>')); return; }
   const its = AI.iters, last = its[its.length - 1], own = its.filter((r) => !r.teacher), ch = AI.champion, gl = GR && GR.length ? GR[GR.length - 1] : null, tch = AI.teacherExam;
   const headN = ch ? ch.exam.mean : last.exam.mean, rk = ch && PL && PL.scores ? PL.scores.filter((x) => x > ch.exam.best).length + 1 : null;
@@ -177,6 +177,13 @@ function renderV2(root, AI, { PL, BL, GR, api }) {
   root.append(hero); { const b = hero.querySelector('b'), t0 = performance.now(); const f = (t) => { const k = Math.min(1, (t - t0) / 1100); b.textContent = fmt(headN * (1 - (1 - k) ** 3)); if (k < 1 && b.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }
   const T = AI.totals || {}, ok = T.verified != null && (T.checked || T.games) ? Math.round((T.verified / (T.checked || T.games)) * 1000) / 10 : 100;
   root.append(make('div', 'lb-tiles', [[fmt(own.length), 'itérations'], [kfmt(T.samples), 'situations apprises'], [kfmt(T.games), 'parties jouées'], [last.maeBefore != null ? kfmt(last.maeBefore * 1000) : '–', 'erreur de prévision (pts)'], [kfmt(last.memory), 'en mémoire'], [(T.mismatches ? '⚠ ' : '') + String(ok).replace('.', ',') + ' %', 'rejouées à l\'identique']].map(([v, l]) => `<div class="lb-t"><b>${v}</b><span>${l}</span></div>`).join('')));
+  // partie record jouée jusqu'au bout (tools/ai/finish.mjs)
+  { const ch2 = AI.champion, rec = REC && (REC.best && REC.best.score > REC.score ? { ...REC.best, iter: REC.best.iter } : REC), lim = ch2 && ch2.replay && (!rec || rec.iter !== ch2.iter) && ch2.replay.drops >= 1400;
+    if (rec && rec.score) { const rk = PL && PL.scores ? PL.scores.filter((x) => x > rec.score).length + 1 : null;
+      const c = card('Partie record de l\'IA', `Jouée jusqu'au bout par la championne de l'itération ${rec.iter} (reprise là où l'examen s'était arrêté).`, make('div', 'lb-tiles', [[kfmt(rec.score), 'points'], [fmt(rec.drops), 'lâchers'], [String(rec.sector), 'secteur'], [rec.over ? 'perdue' : 'en vie', rec.over ? 'fin de partie' : 'limite de temps'], [rk ? rk + 'ᵉ' : '–', 'au classement'], [rec.ok ? '✓' : '⚠', 'rejeu identique']].map(([v, l]) => `<div class="lb-t"><b>${v}</b><span>${l}</span></div>`).join('')));
+      if (rec.log && api.replay) { const b = make('button', 'lb-go', `▶ Revoir la partie record · ${fmt(rec.score)} pts`); b.addEventListener('click', () => api.replay({ name: 'IA · record', seed: rec.seed, log: rec.log, steps: rec.steps, score: rec.score, sector: rec.sector, thoughts: rec.thoughts || null })); c.append(b); }
+      root.append(c); }
+    if (lim) root.append(make('p', 'lb-note', `⏳ La meilleure partie de la championne (itération ${ch2.iter}, ${fmt(ch2.replay.score)} pts) s'est arrêtée à la limite de temps sans perdre : une machine la reprend pour la jouer jusqu'au bout (vérification toutes les heures).`)); }
   // examen à chaque itération
   { const box = make('div'), refs = [...(gl ? [{ name: 'IA v1', color: C.rb, y: gl.mean }] : []), ...(PL ? [{ name: 'Meilleur joueur', color: C.jo, y: PL.best }] : [])];
     root.append(card('Examen à chaque itération', 'Score moyen sur les parties d\'examen (16 depuis la stratégie des pros), joué par la version de chaque itération (l\'itération 0 est le professeur : l\'IA v1). Les versions moins bonnes ne deviennent jamais championnes.', legend([['IA v2', C.ia], ...(gl ? [['IA v1 (grand examen)', C.rb, 'd']] : []), ...(PL ? [['Meilleur joueur', C.jo, 'd']] : [])]), box));
