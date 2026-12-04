@@ -5,7 +5,7 @@
 // Jamais synchronisés : la télémétrie (anonyme, ne doit pas être reliée au joueur), le guide d'installation, la partie en cours.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
-const SYNC = ['critical.forage.v2', 'critical.goals.v1', 'critical.quests.v1', 'critical.chp.v1', 'critical.col.v1', 'critical.v1', 'critical.intro.v1', 'critical.hint.v1', 'critical.ev.v1', 'critical.rank.v1', 'critical.pet.v1', 'critical.obs.v1'];
+const SYNC = ['critical.forage.v2', 'critical.goals.v1', 'critical.quests.v1', 'critical.chp.v1', 'critical.col.v1', 'critical.v1', 'critical.intro.v1', 'critical.hint.v1', 'critical.ev.v1', 'critical.rank.v1', 'critical.pet.v1', 'critical.obs.v1', 'critical.atelier.v1'];
 const ST = 'critical.cloud.v1', APPLY = 'critical.cloud.apply', EVERY = 60000;
 const H = { secret: () => '', busy: () => false };
 let st = { rev: 0, sig: '', at: 0 };
