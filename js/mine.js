@@ -395,7 +395,19 @@ function compose(s, tier, body) { // body : seulement la surface (le halo et la 
   if (s.prism && x.createConicGradient) { x.save(); x.beginPath(); x.arc(0, 0, h / 1.3, 0, TAU); x.clip(); const g = x.createConicGradient(T * 0.9, 0, 0); for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${(i * 60) % 360},100%,62%)`); x.globalCompositeOperation = 'color'; x.globalAlpha = 0.72; x.fillStyle = g; x.fillRect(-h, -h, h * 2, h * 2); x.restore(); }
   if (s.over && !body) img(s.over);
 }
+// Apparences découvertes à l'Observatoire (js/obsart.js) : rang → { id, rar, paint(ctx, cx, cy, r) } ; prioritaires sur les skins de collection
+let OBSK = {}; const obsSpr = new Map();
+export function setObsSkins(m) { OBSK = m || {}; obsSpr.clear(); }
+function obsSprite(tier, ob) {
+  const key = tier + ':' + ob.id + ':' + B.u.toFixed(2) + ':' + DPR; let s = obsSpr.get(key);
+  if (!s) { const r = F.TIERS[tier].r * B.u, h = r * 1.3, [c, x] = mk(h * 2, h * 2); try { ob.paint(x, h, h, r); } catch (e) { /* ignore */ } s = { spr: c, h }; obsSpr.set(key, s); }
+  return s;
+}
 function drawItem(it, x, y, sc = 1, ang = 0, u = B.u) {
+  const ob = it.k === 'c' && !it.v && !it.ns && OBSK[it.tier];
+  if (ob) { const s = obsSprite(it.tier, ob), k = sc * (u / B.u) * (it.r ? it.r / F.TIERS[it.tier].r : 1), h = s.h * k; ctx.drawImage(s.spr, x - h, y - h, h * 2, h * 2);
+    if (ob.rar >= 2) { ctx.fillStyle = '#fff'; const R = (h / 1.3) * 1.1; for (let i = 0; i < 4; i++) { const a = T * 1.5 + i * 1.57, tw = 2 + 1.5 * Math.sin(T * 6 + i), px = x + Math.cos(a) * R, py = y + Math.sin(a) * R * 0.85; ctx.fillRect(px - tw, py - 0.6, tw * 2, 1.2); ctx.fillRect(px - 0.6, py - tw, 1.2, tw * 2); } }
+    return; }
   if (it.k === 'c') {
     const v = !it.v && !it.ns && sv.skin[it.tier] ? sv.skin[it.tier] : it.v | 0, s = sprite(it.tier, v), k = sc * (u / B.u) * (it.r ? it.r / F.TIERS[it.tier].r : 1), h = s.h * k; // it.r : la géante rouge enfle
     if (s.spr) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang + T * s.spin); ctx.drawImage(s.spr, -h, -h, h * 2, h * 2); ctx.restore(); }
@@ -965,7 +977,7 @@ export function forge(t) { // consomme d'abord les variantes les plus courantes,
   let need = i.need; for (const v of Object.keys(VAR[t]).map(Number).filter((v) => v < 9).sort((a, b) => b - a)) { const k = t + ':' + v, n = Math.min(need, sv.inv[k] | 0); if (n) { sv.inv[k] -= n; need -= n; } }
   sv.inv[t + ':9'] = 1; sv.cx[t + ':9'] = 1; sv.skin[t] = 9; sprites.clear(); addXp(60, true); save(); H.refresh(); H.goal('forge'); return t + ':9';
 }
-export function equip(t, v) { if (v && sv.cx[t + ':' + v]) sv.skin[t] = v; else delete sv.skin[t]; sprites.clear(); save(); H.refresh(); } // v : 0 = apparence d'origine
+export function equip(t, v) { if (v && sv.cx[t + ':' + v]) sv.skin[t] = v; else delete sv.skin[t]; sprites.clear(); save(); H.refresh(); if (OBSK[t]) window.dispatchEvent(new CustomEvent('critical:skin', { detail: { tier: t } })); } // v : 0 = apparence d'origine
 export const dust = () => sv.dust;
 export const themeStat = () => [Object.keys(sv.themes).length, THEMES.length];
 // Récompense de mission : un thème offert ; si on le possède déjà, la moitié de son prix en poussière d'étoile
