@@ -2,6 +2,7 @@
 // équipement d'un toucher (le deck de capacités a été retiré en déc. 2026), les effets. Packs et décors sont dans la Boutique (shop.js).
 // api : { entries(), paint(canvas, clé, px, live), view(clé, actions), skin: { equipable(tier, v), equip(tier, v), of(tier) },
 //         shop(rang) → astres ZN, shopThumb(canvas, def, px), openShop(id), tierName(t), toast, vib, sfx }
+import { draw as craftDraw, norm as craftNorm, extent as craftExt } from './craft.js';
 const KEY = 'critical.col.v1', make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
@@ -61,6 +62,24 @@ const CSS = `
 .co-empty{padding:30px 10px;text-align:center;color:rgba(255,255,255,.55);font-size:13px}
 .co-h{margin:6px 0 0;font:800 11px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)}.co-p{margin:0;font-size:12px;line-height:1.45;color:rgba(255,255,255,.6)}
 .th-g{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.th-c{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:18px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12);text-align:left}.th-c.on{border-color:#5dffc0}.th-c canvas{width:100%;height:auto;border-radius:12px;display:block;aspect-ratio:160/84;object-fit:cover}.th-c b{font-size:13px}.th-c button{height:34px;border-radius:17px;border:0;font:800 11px var(--disp);color:#fff;background:linear-gradient(135deg,#5b8cff,#b46bff);display:flex;align-items:center;justify-content:center;gap:6px}.th-c.on button{background:rgba(93,255,192,.22);color:#5dffc0}
+.c3{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px 12px 10px;border-radius:26px;overflow:hidden;isolation:isolate;color:#fff;background:radial-gradient(90% 120% at 0 50%,color-mix(in srgb,var(--c) 26%,transparent),rgba(255,255,255,.025) 70%);border:1px solid color-mix(in srgb,var(--c) 45%,rgba(255,255,255,.08));contain:layout style}
+.c3::before{content:'';position:absolute;left:-30px;top:50%;width:190px;height:190px;margin-top:-95px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 30%,transparent),transparent);z-index:-1}
+.c3.lock{opacity:.55;filter:saturate(.3)}
+.c3-v{position:relative;flex:none;width:124px;height:124px;perspective:500px}
+.c3-v canvas{position:absolute;inset:0;width:124px!important;height:124px!important;display:block;will-change:transform}
+.c3-v::after{content:'';position:absolute;left:18%;right:18%;bottom:2px;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);z-index:-1}
+.c3-o{position:absolute;inset:6px;border-radius:50%;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);transform:rotateX(72deg);pointer-events:none}
+.c3-o i{position:absolute;left:50%;top:-3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.c3.on .c3-o{animation:c3-o 9s linear infinite}@keyframes c3-o{to{transform:rotateX(72deg) rotateZ(360deg)}}
+.c3-q{position:absolute;inset:0;display:grid;place-items:center;font:900 38px var(--disp);color:rgba(255,255,255,.3)}
+.c3-i{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.c3-i small{font:800 9.5px var(--disp);letter-spacing:.16em;color:var(--c)}.c3-i>b{font:900 18px/1.1 var(--disp)}.c3-i p{margin:0;font-size:11.5px;line-height:1.35;color:rgba(255,255,255,.65)}
+.c3-sk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y;margin-top:4px;padding:2px}.c3-sk::-webkit-scrollbar{display:none}
+.c3-sk button{position:relative;flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14)}
+.c3-sk button canvas{width:34px!important;height:34px!important}.c3-sk button.on{border-color:var(--c);box-shadow:0 0 10px -2px var(--c)}.c3-sk button.zn{border-color:rgba(140,255,90,.45)}.c3-sk button.lockzn canvas{opacity:.45}
+.c3-sk button em{position:absolute;bottom:-1px;right:-1px;font:900 7.5px var(--disp);padding:1px 3px;border-radius:5px;background:#7dff3a;color:#062006}
+.c3-sec{display:flex;flex-wrap:wrap;gap:6px}.c3-sec span{padding:6px 10px;border-radius:12px;font-size:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}.c3-sec span.ok{border-color:#ffd75a;color:#ffd75a}
+@media (prefers-reduced-motion:reduce){.c3.on .c3-o{animation:none}}
 `;
 let goTab = null;
 export const openTab = (t) => { if (goTab) goTab(t); };
@@ -69,7 +88,7 @@ export function mount(page, api) {
   let S = { tab: 'familles', rar: -1, kind: 'all', sort: 'rar-desc', q: '' }; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); if (S.v !== 2) { S.v = 2; S.tab = 'familles'; } } catch (e) { /* ignore */ } const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, q: '' })); } catch (e) { /* ignore */ } };
   const root = make('div', 'co'), tabs = make('div', 'co-tabs'), body = make('div', 'co-body'); root.append(tabs, body); page.append(root);
   goTab = (t) => { S.tab = t; save(); render(); };
-  const TABS = [['familles', 'Familles'], ['cards', 'Toutes'], ['effets', 'Effets']]; if (!TABS.some((x) => x[0] === S.tab)) S.tab = 'familles';
+  const TABS = [['familles', 'Astres'], ['effets', 'Effets']]; if (!TABS.some((x) => x[0] === S.tab)) S.tab = 'familles';
   const paintTabs = () => { tabs.textContent = ''; for (const [k, n] of TABS) { const b = make('button', S.tab === k ? 'on' : '', n); b.addEventListener('click', () => { S.tab = k; save(); api.sfx && api.sfx(); render(); }); tabs.append(b); } };
   const thumbs = new Map(); // vignettes déjà dessinées : un filtre ou un tri ne redessine plus aucun astre, il recopie l'image
   const jobs = []; let jobRaf = 0; // dessins d'astres pas encore en cache : par petits paquets (6 ms par image au plus), dans l'ordre de la grille
@@ -141,42 +160,61 @@ export function mount(page, api) {
     for (const f of L) { const c = make('button', 'fx-c' + (f.on ? ' on' : '') + (f.own ? '' : ' lock'), `<b>${esc(f.n)}</b><small>${esc(f.d)}</small><em>${f.own ? (f.on ? 'Équipé' : f.ok ? 'Équiper' : 'Indisponible sur cet appareil') : '🔒 Atteins le secteur ' + f.sector}</em>`);
       c.addEventListener('click', () => { if (!f.own) return api.toast(`Atteins le secteur ${f.sector} pour découvrir cet effet`); if (!f.ok) return api.toast('Cet effet demande un appareil plus récent'); api.fx.equip(f.on ? '' : f.k); api.vib && api.vib(10); render(); }); box.append(c); }
   }
-  /* ---------- familles : chaque astre et toutes ses versions, de la plus commune à la plus rare ---------- */
+  /* ---------- astres : une grande carte par rang, l'astre vivant en 3D (déc. 2026 : variantes retirées) ---------- */
+  const DESC = ['Des grains de matière nés d\'étoiles disparues : tout commence ici.', 'Des éclats de roche arrachés par les collisions.', 'Un bloc de roche errant, criblé de cratères.', 'Une compagne rocheuse, sans air ni eau.', 'Un monde d\'océans et de continents.', 'Une immense boule de gaz aux bandes tourbillonnantes.', 'Une petite étoile paisible, qui brûle des milliards d\'années.', 'Une étoile jaune : la lumière de tout un système.', 'Une étoile en fin de vie, gonflée à l\'extrême.', 'Le cœur effondré d\'une étoile : une cuillère pèse des milliards de tonnes.', 'Même la lumière ne s\'en échappe pas.', 'Un trou noir si vorace que son disque éclipse des galaxies entières.', 'Des centaines de milliards d\'étoiles : le sommet de l\'univers.'];
+  const TCOL = ['#ffecbe', '#ffaa6e', '#c4ac92', '#ced6e6', '#5096ff', '#f4b060', '#ff963c', '#ffe26e', '#ff5442', '#aad4ff', '#be6eff', '#ffd682', '#c8d7ff'];
+  let live = [], raf = 0, lastF = 0;
+  const vis = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const x of es) { x.target.classList.toggle('on', x.isIntersecting); x.target._vis = x.isIntersecting; } loop(); }) : null;
+  function loop() { if (!raf) raf = requestAnimationFrame(tick); }
+  function tick(now) { // les cartes visibles seulement, 30 images/s au plus ; arrêt dès que la page n'est plus affichée
+    raf = 0; const shown = page.isConnected && !page.closest('.hm-off') && !document.hidden && S.tab === 'familles'; if (!shown) return;
+    const L = live.filter((c) => c.el._vis !== false && c.el.isConnected); if (!L.length) return;
+    if (now - lastF >= 32) { lastF = now; const t = now / 1000; for (const c of L) c.draw(t); }
+    raf = requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange', () => loop()); new MutationObserver(() => loop()).observe(page, { attributes: true, attributeFilter: ['class'] });
+  function astreCard(e, t) {
+    const zn = api.shop ? api.shop(t) : [], eq = zn.find((z) => z.eq), col = TCOL[t] || '#fff', el = make('section', 'c3' + (e.ok ? '' : ' lock')); el.style.setProperty('--c', col);
+    const v = make('div', 'c3-v'), o = make('div', 'c3-o', '<i></i>'), cv = document.createElement('canvas'); v.append(o, cv);
+    const inf = make('div', 'c3-i', `<small>RANG ${t + 1}${eq ? ' · ' + esc(eq.def.name) : ''}</small><b>${e.ok ? esc(api.tierName ? api.tierName(t) : e.name) : '???'}</b><p>${e.ok ? esc((DESC[t] || '') + (e.info ? ' ' + e.info : '')) : 'Pas encore découvert : fusionne pour l\'atteindre.'}</p>`);
+    if (e.ok || eq) {
+      const D = Math.min(2, window.devicePixelRatio || 1), px = 124;
+      const x = cv.getContext('2d'); cv.width = cv.height = px * D; let surf = 0, vel = 0, dragX = null; // glisser le doigt fait tourner l'astre sur lui-même
+      const d = eq && craftNorm(eq.def), ext = d && craftExt(d), la = !eq && api.live && api.live(e.key, px), spin = d ? (d.anim.spin || 12) : 0;
+      live.push({ el, draw: (tm) => { if (dragX === null && Math.abs(vel) > 0.001) { surf += vel; vel *= 0.92; } x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, px, px);
+        if (d) craftDraw(x, d, px / 2, px / 2, px / 2 / Math.max(1.25, ext) * 0.98, tm + surf * 60 / Math.max(4, Math.abs(spin)), { max: 260 }); else if (la) la.draw(x, tm, px / 2, px / 2, surf); } });
+      v.style.touchAction = 'pan-y';
+      v.addEventListener('pointerdown', (ev) => { dragX = ev.clientX; vel = 0; v._mv = 0; });
+      v.addEventListener('pointermove', (ev) => { if (dragX === null) return; const dx = ev.clientX - dragX; dragX = ev.clientX; v._mv += Math.abs(dx); surf += dx * 0.02; vel = dx * 0.02; loop(); });
+      const up = () => { dragX = null; }; v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up); v.addEventListener('pointerleave', up);
+      v.addEventListener('click', () => { if (v._mv > 8) return; api.sfx && api.sfx(); if (eq) return api.openShop && api.openShop(eq.id); if (e.ok) open(e); });
+    } else v.append(make('div', 'c3-q', '?'));
+    const sk = make('div', 'c3-sk');
+    if (e.ok && zn.length) { const b = make('button', eq ? '' : 'on'), c = document.createElement('canvas'); c.style.width = c.style.height = '34px'; b.append(c); thumbInto(c, e.key); b.title = 'Apparence d\'origine';
+      b.addEventListener('click', () => { if (eq) { api.skin.znEquip(eq.id, false); api.toast('Apparence d\'origine rétablie'); api.vib && api.vib(10); render(); } }); sk.append(b); }
+    for (const z of zn) { const b = make('button', 'zn' + (z.own ? '' : ' lockzn') + (z.eq ? ' on' : '')), c = document.createElement('canvas'); c.style.width = c.style.height = '34px'; if (api.shopThumb) api.shopThumb(c, z.def, 34); b.append(c); if (!z.own) b.append(make('em', '', 'ZN')); b.title = z.def.name;
+      press(b, () => { if (!z.own) return api.openShop && api.openShop(z.id); api.skin.znEquip(z.id, !z.eq); api.toast(z.eq ? 'Apparence d\'origine rétablie' : `${z.def.name} équipé`); api.vib && api.vib(10); render(); }, () => api.openShop && api.openShop(z.id)); sk.append(b); }
+    if (sk.children.length) inf.append(sk);
+    el.append(v, inf); if (vis) vis.observe(el); return el;
+  }
+  function thumbInto(cv, key) { // petite image fixe de l'astre d'origine (ou dès qu'il est prêt)
+    let src = thumbs.get(key); if (src) { cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); return; }
+    src = document.createElement('canvas'); if (api.paint(src, key, 34, false) === false) { setTimeout(() => thumbInto(cv, key), 500); return; } thumbs.set(key, src); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
+  }
   function families() {
-    const all = api.entries(), found = all.filter((e) => e.ok).length, pc = Math.round(found / Math.max(1, all.length) * 100);
-    const sum = make('div', 'cx-sum'), ring = make('div', 'cx-ring', `<b>${pc}<small>%</small></b>`); ring.style.setProperty('--p', pc); const chips = make('div', 'cx-rc');
-    RN.forEach((n, i) => { const L = all.filter((e) => e.rar === i); if (!L.length) return; chips.append(make('span', '', `<i style="background:${RC[i]}"></i>${n}<b>${L.filter((e) => e.ok).length}/${L.length}</b>`)); });
-    const tx = make('div', 'cx-st', `<b>${found} / ${all.length}</b><small>versions découvertes</small>`); tx.append(chips); sum.append(ring, tx); body.append(sum);
-    body.append(make('p', 'co-p co-fr', `<b>Touche</b> une version pour l'équiper · <b>appui long</b> pour la voir en grand${api.frag ? ` · <b>✦ ${fmt(api.frag.have())}</b> fragments pour fabriquer les versions verrouillées` : ''}.`));
-    const tile = (e) => {
-      const c = RC[e.rar], b = make('button', 'cx-t' + (e.ok ? ' ok r' + e.rar : '')); b.style.setProperty('--c', c);
-      if (e.ok && e.rar === 5) b.append(make('i', 'rb'));
-      if (e.ok && e.tier >= 0) b.append(thumb(e.key, e.tier)); else b.append(make('div', 'q', e.ok ? '★' : '?'));
-      b.append(make('b', '', e.ok ? esc(e.name) : '???'), make('small', '', RN[e.rar]));
-      if (e.ok && e.tier >= 0 && active(e.tier) === e.v) { b.classList.add('on'); b.append(make('span', 'bd', '✓')); }
-      if (e.ok && e.tier >= 0) press(b, () => (canEquip(e) ? quickEquip(e) : open(e)), () => open(e));
-      else if (api.frag && api.frag.info(e.key)) { const ci = api.frag.info(e.key); b.querySelector('small').textContent = '✦ ' + fmt(ci.cost); b.classList.add('craft'); b.addEventListener('click', () => craftDlg(e.key)); }
-      return b;
-    };
-    const tiers = [...new Set(all.filter((e) => e.tier >= 0).map((e) => e.tier))].sort((a, b) => a - b);
-    for (const t of tiers) {
-      const L = all.filter((e) => e.tier === t).sort((a, b) => a.rar - b.rar || a.v - b.v), base = L.find((e) => e.v === 0) || L[0], got = L.filter((e) => e.ok).length, top = Math.max(-1, ...L.filter((e) => e.ok).map((e) => e.rar));
-      const f = make('section', 'cx-f'); f.style.setProperty('--c', top >= 0 ? RC[top] : 'rgba(255,255,255,.3)');
-      const hd = make('div', 'cx-fh'); hd.append(base && base.ok ? thumb(base.key, t) : make('div', 'q', '?'));
-      const nm = make('div', 'cx-fn', `<b>${esc(api.tierName ? api.tierName(t) : (base ? base.name : 'Rang ' + (t + 1)))}</b><small>Rang ${t + 1} · ${got}/${L.length} version${L.length > 1 ? 's' : ''}</small><i><u style="width:${Math.round(got / L.length * 100)}%"></u></i>`); hd.append(nm);
-      if (got === L.length) hd.append(make('span', 'cx-done', 'COMPLET'));
-      const row = make('div', 'cx-row'); for (const e of L) row.append(tile(e));
-      const zn = api.shop ? api.shop(t) : [];
-      for (const z of zn) { const b = make('button', 'cx-t ok zn' + (z.own ? '' : ' lockzn')), cv = document.createElement('canvas'); cv.style.width = cv.style.height = '46px'; if (api.shopThumb) api.shopThumb(cv, z.def, 46); b.append(cv, make('b', '', esc(z.def.name)), make('small', '', z.own ? (z.eq ? '✓ ÉQUIPÉ' : 'ZN · à toi') : fmt(z.price) + ' ZN')); if (z.eq) { b.classList.add('on'); b.append(make('span', 'bd', '✓')); }
-        press(b, () => { if (!z.own) return api.openShop && api.openShop(z.id); api.skin.znEquip(z.id, !z.eq); api.toast(z.eq ? 'Apparence d\'origine rétablie' : `${z.def.name} équipé`); api.vib && api.vib(10); render(); }, () => api.openShop && api.openShop(z.id)); row.append(b); }
-      f.append(hd, row); body.append(f);
-    }
+    if (vis) vis.disconnect(); live = [];
+    const all = api.entries().filter((e) => e.v === 0 || e.tier < 0), base = all.filter((e) => e.tier >= 0).sort((a, b) => a.tier - b.tier), found = base.filter((e) => e.ok).length, pc = Math.round(found / Math.max(1, base.length) * 100);
+    const sum = make('div', 'cx-sum'), ring = make('div', 'cx-ring', `<b>${pc}<small>%</small></b>`); ring.style.setProperty('--p', pc);
+    sum.append(ring, make('div', 'cx-st', `<b>${found} / ${base.length}</b><small>astres découverts</small>`)); body.append(sum);
+    body.append(make('p', 'co-p', '<b>Touche</b> un astre pour le voir en grand · ses apparences de la Boutique s\'équipent d\'un toucher.'));
+    for (const e of base) body.append(astreCard(e, e.tier));
     const sec = all.filter((e) => e.tier < 0);
-    if (sec.length) { const f = make('section', 'cx-f'); f.style.setProperty('--c', RC[5]); f.append(make('div', 'cx-fh', `<div class="q">✦</div><div class="cx-fn"><b>Secrets</b><small>${sec.filter((e) => e.ok).length}/${sec.length} découverts</small></div>`)); const row = make('div', 'cx-row'); for (const e of sec) row.append(tile(e)); f.append(row); body.append(f); }
+    if (sec.length) { body.append(make('p', 'co-h', `Secrets · ${sec.filter((e) => e.ok).length}/${sec.length}`)); const bx = make('div', 'c3-sec'); for (const e of sec) bx.append(make('span', e.ok ? 'ok' : '', e.ok ? esc(e.name) : '???')); body.append(bx); }
+    loop();
   }
   function render() {
     paintTabs(); const sc = body.scrollTop; body.textContent = '';
-    if (S.tab === 'familles') families(); else if (S.tab === 'cards') cards(); else if (S.tab === 'effets') effets();
+    if (S.tab === 'effets') effets(); else families();
     body.scrollTop = sc;
   }
   render(); return { refresh() { if (S.tab !== 'cards' || !page.contains(document.activeElement)) render(); } };
