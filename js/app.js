@@ -18,6 +18,8 @@ import * as PET from './pet.js';
 import * as VOY from './voyage.js';
 import * as OBSA from './obsart.js';
 import * as CRAFT from './craft.js';
+import * as ZN from './zn.js';
+import * as SHOP from './shop.js';
 import { ACCENTS } from './style.js';
 import * as PACKUI from './packui.js';
 import * as CLOUD from './cloud.js';
@@ -81,13 +83,18 @@ QS.init({ today, grant: MINE.grant, toast, vib, playtime: MINE.playtime, giveThe
 GOALS.init({ pack: MINE.packAdd, grant: MINE.grant, xp: MINE.giveXp, level: () => MINE.levelInfo().level, toast, vib, sfx: A.ui, changed: refresh });
 let packs = null;
 // Observatoire : apparences découvertes au télescope, utilisées dans la partie (un skin de collection équipé sur le même rang les remplace)
-// Apparences hors collection : Observatoire (obsart.js) et Atelier d'astres (craft.js) ; sur un même rang, la dernière équipée gagne
+// Apparences hors collection : Observatoire (obsart.js), Atelier d'astres (craft.js), astres ZN de la Boutique (zn.js) ; un seul par rang : le dernier équipé gagne
 let obsKeys = Object.keys(OBSA.skinMap());
-const applySkins = () => MINE.setObsSkins({ ...OBSA.skinMap(), ...CRAFT.skinMap() });
+const applySkins = () => MINE.setObsSkins({ ...OBSA.skinMap(), ...CRAFT.skinMap(), ...ZN.skinMap() });
 applySkins();
-window.addEventListener('critical:skin', (e) => { const t = e.detail && e.detail.tier; if (t == null) return; const S = OBSA.state(), K = CRAFT.state(); if (S.eq[t]) { delete S.eq[t]; OBSA.save(); } if (K.eq[t]) { delete K.eq[t]; CRAFT.save(K); } obsKeys = Object.keys(OBSA.skinMap()); applySkins(); });
-const obsSet = (m) => { const now = Object.keys(m || {}), K = CRAFT.state(); let ch = false; for (const t of now) if (!obsKeys.includes(t) && K.eq[t]) { delete K.eq[t]; ch = true; } if (ch) CRAFT.save(K); obsKeys = now; applySkins(); };
-const openAtelier = () => import('./atelier.js').then((W) => W.open({ toast, vib, tierName: MINE.tierName, sandbox: MINE.openSandbox, applied: applySkins, equipped: (t) => { const S = OBSA.state(); if (S.eq[t]) { delete S.eq[t]; OBSA.save(); obsKeys = Object.keys(OBSA.skinMap()); } applySkins(); } })).catch(() => toast('Atelier indisponible'));
+const clearTier = (t, keep) => { // retire les autres apparences hors collection de ce rang
+  if (keep !== 'obs') { const S = OBSA.state(); if (S.eq[t]) { delete S.eq[t]; OBSA.save(); obsKeys = Object.keys(OBSA.skinMap()); } }
+  if (keep !== 'craft') { const K = CRAFT.state(); if (K.eq[t]) { delete K.eq[t]; CRAFT.save(K); } }
+  if (keep !== 'zn') ZN.unequipTier(t);
+};
+window.addEventListener('critical:skin', (e) => { const t = e.detail && e.detail.tier; if (t == null) return; clearTier(t, ''); applySkins(); });
+const obsSet = (m) => { const now = Object.keys(m || {}); for (const t of now) if (!obsKeys.includes(t)) clearTier(t, 'obs'); obsKeys = now; applySkins(); };
+const openAtelier = () => import('./atelier.js').then((W) => W.open({ toast, vib, tierName: MINE.tierName, sandbox: MINE.openSandbox, applied: applySkins, equipped: (t) => { clearTier(t, 'craft'); applySkins(); } })).catch(() => toast('Atelier indisponible'));
 const openObs = () => import('./obs.js').then((O) => O.open({ toast, vib, today, sfx: { select: A.select, fuse: () => A.fuse(2, 3), boom: () => A.boom(3), chime: () => A.chime(6), rare: A.rare }, dust: () => MINE.packInfo().dust, spend: MINE.spend, grant: MINE.grant, xp: MINE.giveXp, pack: MINE.packAdd, setSkins: obsSet })).catch(() => toast('Observatoire indisponible'));
 const adm = ADMIN.mount({ obs: openObs, atelier: openAtelier, replay: MINE.openReplay, voyage: () => VOY.open({ toast, vib, snd: { boom: A.boom, fuse: A.fuse, select: A.select } }), pet: { food: () => { PET.admin.food(100); toast('+100 poussière stellaire'); }, xp: () => { PET.admin.xp(500); toast('+500 XP d\'élevage'); }, reset: () => { PET.admin.reset(); toast('Élevage remis à zéro'); }, open: PET.open }, fx: { list: () => [...MINE.FX_LIST, ...Object.entries(LQ.POST).map(([k, v]) => [k, v[0], v[1], 'shader'])], get: () => S.fx || '', set: (n) => { S.fx = n; save(); lqApply(); }, sandbox: () => { MINE.openSandbox(); } }, winter: { get: () => !!S.winter, set: (v) => { S.winter = !!v; save(); lqApply(); } }, glass: { supported: LQ.supported, full: () => !!S.lqf, setFull: (v) => { S.lqf = !!v; save(); lqApply(); } }, bot: { watch: MINE.botWatch }, call: RANK.admin, toast, vib, tierName: MINE.tierName, paint: MINE.paintAstre, local: { p: () => MINE.adminLocal.packs(3), test: (r) => packs && packs.preview(r), e: () => MINE.adminLocal.eclats(10000), x: () => MINE.adminLocal.xp(1000), u: () => MINE.adminLocal.unlock() } });
 tap('#o-admin', () => { $('#m-settings').classList.remove('on'); adm.open(); });
@@ -95,14 +102,17 @@ const evColors = Array.from({ length: 13 }, (_, i) => (MINE.BODIES[i] || [0, [20
 const ev = EVENT.mount({ call: RANK.call, name: RANK.name, askName: RANK.askName, claim: RANK.eventClaim, colors: evColors, sprite: (t) => { const c = document.createElement('canvas'); MINE.paintAstre(c, t >= 12 ? '12:2' : String(t), 96, false, true); return c; }, accent: (i) => ACCENTS[Math.max(0, Math.min(11, i | 0))].c.join(','), toast, vib, sfx: A.ui });
 const packMount = (box) => (packs = PACKUI.mount(box, { info: MINE.packInfo, open: (id) => MINE.packOpen(id), preview: (r, id) => MINE.packOpen(id, true, r), free: MINE.packFree, paintCard: MINE.paintCard, view: MINE.viewCard, buildCard: MINE.buildCard, sfx: { charge: A.packCharge, place: A.packPlace, rise: A.packRise, link: A.packLink, swallow: A.packSwallow, boom: A.packBoom, hit: A.packHit }, vib, toast, quick: () => S.quick, refresh }));
 const vdIcon = VOID.icon('vd-ic');
-const goColl = (t) => { const tb = document.querySelectorAll('.hm-tab')[2]; if (tb) tb.click(); setTimeout(() => COLL.openTab(t), 50); };
+let shopUi = null;
+const goShop = (id) => { const tb = document.querySelectorAll('.hm-tab')[2]; if (tb) tb.click(); if (id && shopUi) setTimeout(() => shopUi.open(id), 80); };
+const goColl = (t) => { const tb = document.querySelectorAll('.hm-tab')[3]; if (tb) tb.click(); setTimeout(() => COLL.openTab(t), 50); };
 HOME.init({ pet: { key: PET.key, badge: PET.badge, open: PET.open }, news: () => [
     ...(WINTER_ON() ? [{ t: 'La Saison du Givre est là ❄', s: 'L\'hiver cosmique gagne Critical : cuve givrée, boutons en glace', go: () => toast('Joue une partie : la glace gagne la cuve ❄') }] : []),
     { t: 'Nouveau : élève ton astre !', s: 'Fais grandir une poussière d\'étoile jusqu\'à la galaxie', go: PET.open },
     { t: 'Nouveau : effets de secteur', s: 'Découvre-les en jouant, équipe-les dans Effets', go: () => goColl('effets') },
     { t: 'Tes cartes et ton deck', s: 'Des capacités à équiper, améliorables jusqu\'à 3★', go: () => goColl('cards') }],
   shaker: MINE.shakerInfo, paint: MINE.paintAstre, sfx: A.ui, levelInfo: MINE.levelInfo, openProfile: RANK.openEditorNow, event: ev, economy: () => VOID.modal(MINE.dust(), MINE.ledger()),
-  collection: (el) => COLL.mount(el, { fx: { info: MINE.fxInfo, equip: MINE.fxEquip }, frag: { have: MINE.fragments, info: MINE.craftInfo, craft: MINE.craft }, entries: MINE.collectionEntries, paint: MINE.paintAstre, view: MINE.viewCard, deck: { info: MINE.deckInfo, add: MINE.deckAdd, remove: MINE.deckRemove, preset: MINE.deckPreset, buySlot: MINE.buySlot, upgrade: MINE.upgradeCard, card: MINE.cardInfo }, skin: { equipable, equip: MINE.equip, of: MINE.skinOf }, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, mountPacks: packMount, toast, vib, sfx: A.ui, icon: vdIcon }),
+  shop: (el) => (shopUi = SHOP.mount(el, { zn: ZN, isAdmin: RANK.isAdmin, call: RANK.admin, toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), tierName: MINE.tierName, dust: () => MINE.packInfo().dust, mountPacks: packMount, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, atelier: () => CRAFT.state().items, skins: applySkins, equipped: (t) => { clearTier(t, 'zn'); applySkins(); }, sandbox: MINE.openSandbox })),
+  collection: (el) => COLL.mount(el, { tierName: MINE.tierName, shop: (t) => ZN.cached().filter((z) => (z.def.tier | 0) === t).map((z) => ({ ...z, own: ZN.owns(z.id), eq: ZN.equippedOn(t) === z.id })), shopThumb: SHOP.thumb, openShop: goShop, fx: { info: MINE.fxInfo, equip: MINE.fxEquip }, frag: { have: MINE.fragments, info: MINE.craftInfo, craft: MINE.craft }, entries: MINE.collectionEntries, paint: MINE.paintAstre, view: MINE.viewCard, deck: { info: MINE.deckInfo, add: MINE.deckAdd, remove: MINE.deckRemove, preset: MINE.deckPreset, buySlot: MINE.buySlot, upgrade: MINE.upgradeCard, card: MINE.cardInfo }, skin: { equipable, equip: MINE.equip, of: MINE.skinOf }, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, mountPacks: packMount, toast, vib, sfx: A.ui, icon: vdIcon }),
   challenges: (el) => CHP.mount(el, { goals: { list: GOALS.list, claimGoal: GOALS.claimGoal, claimAll: GOALS.claimAll }, quests: { data: QS.data, claimReward: QS.claimReward, claimAll: QS.claimAll }, daily: { info: MINE.daily, play: MINE.openDaily }, toast, vib, sfx: A.ui, icon: vdIcon }) });
 // l'icône du bouton Profil devient l'astre de profil choisi
 const avatar = () => { const d = $('#b-profile'), k = RANK.avatarKey(); if (!d) return; const box = d.querySelector('.hm-sbi') || d; let c = d.querySelector('canvas.hm-av'); if (!MINE.astreInfo(k)) { if (c) c.remove(); const ic = d.querySelector('.hm-ic'); if (ic) ic.style.display = ''; return; } if (!c) { c = document.createElement('canvas'); c.className = 'hm-av'; box.prepend(c); } d.querySelector('.hm-ic').style.display = 'none'; MINE.paintAstre(c, k, 44); };
