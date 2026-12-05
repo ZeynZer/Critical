@@ -90,6 +90,12 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .hm-it>*{pointer-events:none}.hm-it canvas{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 22px rgba(var(--c),.6))}.hm-it img{width:132%;height:132%;object-fit:contain;max-width:none}
 .hm-it.on .hm-ib{animation:hm-fl 5s ease-in-out infinite}.hm-ib{display:grid;place-items:center;width:100%;height:100%}@keyframes hm-fl{50%{transform:translateY(-3%) scale(1.02)}}
 .hm-it .hm-live{right:18%;top:18%}
+.bh{position:relative;width:132%;height:132%;flex:none}.bh>*{position:absolute;inset:0;width:100%!important;height:100%!important;filter:none!important}.hm-it .bh img{object-fit:contain}
+.bh canvas,.bh-o{animation:bh-sp 70s linear infinite paused;will-change:transform}.bh .bh-r{animation-duration:5.5s;inset:-1% 0 1%}.bh .bh-s{animation-duration:9s;animation-direction:reverse}
+.bh-o{animation:none;transform:rotate(-19.5deg) scaleY(.21)}.bh-m{-webkit-mask:radial-gradient(circle at 50% 49%,transparent 26%,#000 29%);mask:radial-gradient(circle at 50% 49%,transparent 26%,#000 29%)}
+.bh-g{background:radial-gradient(circle at 50% 49%,transparent 27%,rgba(255,190,120,.32) 31%,rgba(210,100,255,.14) 40%,transparent 55%);animation:bh-pu 3.2s ease-in-out infinite paused;will-change:opacity}
+.hm-it.on .bh canvas,.hm-it.on .bh-g{animation-play-state:running}@keyframes bh-sp{to{transform:rotate(360deg)}}@keyframes bh-pu{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.bh canvas,.bh-g{animation:none!important}}
 .hm-di{position:relative;z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin-top:2px}.hm-dn{margin:0;font:900 clamp(20px,6.4vw,26px)/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 22px rgba(var(--c,190,110,255),.7);transition:opacity .2s}
 .hm-ds{margin:0;font:600 13px/1.3 var(--font);color:rgba(238,244,255,.72);min-height:17px;transition:opacity .2s}
 .hm-cta{height:54px;min-width:min(72vw,260px);padding:0 26px;border-radius:27px;border:0;color:#fff;font:900 14px var(--disp);letter-spacing:.12em;text-transform:uppercase;background:linear-gradient(135deg,rgba(var(--c,190,110,255),.95),rgba(255,79,216,.85));box-shadow:0 8px 30px rgba(var(--c,190,110,255),.4);transition:transform .15s}.hm-cta:active{transform:scale(.95)}
@@ -345,6 +351,21 @@ function space(cv, scr) {
 const bgLayer = (scr) => { const d = make('div', 'hm-bg', '<canvas class="hm-space"></canvas>'); space(d.firstChild, scr); return d; };
 
 let pagePos = 1, live = null, pager = null, shownDust = null, dustRaf = 0;
+// Trou noir du mode Univers : l'image du logo (identité gardée) + 4 calques pré-dessinés UNE fois qui tournent en CSS (carte graphique seule) :
+// traînées du disque d'accrétion, éclat qui file sur l'anneau de photons, comètes sur l'anneau incliné, halo qui respire.
+function holeArt() {
+  const N = 512, h = N / 2, cv = (draw, cls) => { const c = document.createElement('canvas'); c.width = c.height = N; c.className = cls; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter'; x.lineCap = 'butt'; draw(x); return c; };
+  let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const arc = (x, r, a0, len, w, col, al, steps = 14) => { for (let k = 0; k < steps; k++) { x.strokeStyle = `rgba(${col},${(al * (k + 1) / steps).toFixed(3)})`; x.lineWidth = w * (0.4 + 0.6 * (k + 1) / steps); x.beginPath(); x.arc(h, h, r, a0 + len * k / steps, a0 + len * (k + 1) / steps); x.stroke(); } };
+  const COL = ['255,190,120', '230,130,255', '160,130,255', '255,120,200'];
+  const disk = cv((x) => { for (let i = 0; i < 34; i++) arc(x, N * (0.27 + 0.15 * rnd()), rnd() * 6.283, 0.25 + 0.9 * rnd(), 1 + 2.4 * rnd(), COL[i % 4], 0.16 + 0.3 * rnd()); }, 'bh-d');
+  const ring = cv((x) => { x.translate(h, h * 0.98); x.translate(-h, -h); arc(x, N * 0.243, 0, 2.6, 5, '255,214,160', 0.95, 40); arc(x, N * 0.243, 2.25, 0.35, 6, '255,250,235', 0.9, 24); }, 'bh-r');
+  const sp = cv((x) => { [0, 2.1, 3.3, 4.6].forEach((a, i) => { arc(x, N * 0.47, a, 0.55 + 0.25 * i % 0.5, 4.5, i % 2 ? '255,170,230' : '255,225,170', 0.95, 18); }); }, 'bh-s');
+  const im = new Image(); im.src = 'assets/hole.webp'; im.alt = ''; im.decoding = 'async';
+  const b = make('div', 'bh'), g = make('div', 'bh-g'), m = make('div', 'bh-m'), o = make('div', 'bh-o'), mr = make('div', 'bh-m'); o.append(sp); m.append(o); mr.append(disk);
+  b.append(im, g, mr, ring, m); return b;
+}
+
 const PAGES = [['Social', ICONS.rank], ['Jouer', ICONS.hole], ['Boutique', ICONS.shop], ['Codex', ICONS.book], ['Défis', ICONS.goal]];
 let col = null, chp = null, shop = null, opts = {};
 // Une ligne de verre : icône ronde, titre, sous-titre, valeur à droite
@@ -397,7 +418,7 @@ export function init(o = {}) {
   MODES.forEach((m, i) => {
     const g = make('div', 'hm-dg'); g.style.background = `radial-gradient(circle,rgba(${m.col.join(',')},.34),transparent 66%)`; glows.push(g); slot.append(g);
     const it = make('div', 'hm-it'); it.style.setProperty('--c', m.col.join(',')); const ib = make('div', 'hm-ib');
-    if (m.art === 'hole') { const im = new Image(); im.src = 'assets/hole.webp'; im.alt = ''; im.decoding = 'async'; ib.append(im); }
+    if (m.art === 'hole') ib.append(holeArt());
     else { const c = document.createElement('canvas'); c.dataset.key = m.key; m.cv = c; if (opts.paint) opts.paint(c, m.key, 200, false); ib.append(c); }
     it.append(ib); if (m.live) it.append(live); it.setAttribute('role', 'button'); it.setAttribute('aria-label', m.n); items.push(it); slot.append(it);
   });
