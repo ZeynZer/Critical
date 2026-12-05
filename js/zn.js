@@ -1,0 +1,105 @@
+// ZN — la monnaie rare de Critical : matière toxique cristallisée. Sert à acheter les astres de la Boutique (créés à l'Atelier).
+// État : critical.zn.v1 = { zn, own: { id: { def, at, price } }, eq: { rang: id }, hist: [[date, ±n, motif]] } (sauvegarde cloud).
+// Catalogue public : RPC shop_list (supabase/schema.sql), gardé en cache local (critical.shop.cache) pour le hors-ligne.
+import * as C from './craft.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+
+const KEY = 'critical.zn.v1', CACHE = 'critical.shop.cache';
+let S = load();
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return { zn: Math.max(0, s.zn | 0), own: s.own && typeof s.own === 'object' ? s.own : {}, eq: s.eq && typeof s.eq === 'object' ? s.eq : {}, hist: Array.isArray(s.hist) ? s.hist.slice(-40) : [] }; } catch (e) { /* ignore */ } return { zn: 0, own: {}, eq: {}, hist: [] }; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } fire(); }
+const subs = new Set();
+function fire() { for (const f of subs) { try { f(); } catch (e) { /* ignore */ } } }
+export const onChange = (f) => { subs.add(f); return () => subs.delete(f); };
+export const reload = () => { S = load(); fire(); };
+
+export const balance = () => S.zn;
+export function add(n, why = '') { n = Math.floor(n); if (!(n > 0)) return; S.zn += n; S.hist.push([Date.now(), n, String(why).slice(0, 40)]); S.hist = S.hist.slice(-40); save(); }
+export function spend(n, why = '') { n = Math.floor(n); if (!(n > 0) || S.zn < n) return false; S.zn -= n; S.hist.push([Date.now(), -n, String(why).slice(0, 40)]); S.hist = S.hist.slice(-40); save(); return true; }
+export const history = () => S.hist.slice().reverse();
+export const owns = (id) => !!S.own[id];
+export const owned = () => Object.entries(S.own).map(([id, o]) => ({ id, ...o }));
+export function buy(item) {
+  if (!item || !item.id) return 'none'; if (S.own[item.id]) return 'owned';
+  if (!spend(item.price, 'Achat ' + ((item.def && item.def.name) || ''))) return 'poor';
+  S.own[item.id] = { def: item.def, at: Date.now(), price: item.price }; save(); return 'ok';
+}
+export const equippedOn = (tier) => S.eq[tier] || null;
+export const tierOf = (id) => { const o = S.own[id]; return o ? Math.max(0, Math.min(12, (o.def && o.def.tier) | 0)) : -1; };
+export function equip(id, on = true) { const t = tierOf(id); if (t < 0) return false; if (on) S.eq[t] = id; else if (S.eq[t] === id) delete S.eq[t]; save(); return true; }
+export function unequipTier(t) { if (S.eq[t]) { delete S.eq[t]; save(); return true; } return false; }
+function strHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+export function skinMap() { // rang → apparence pour mine.js (même forme que craft.skinMap)
+  const out = {};
+  for (const [t, id] of Object.entries(S.eq)) {
+    const o = S.own[id]; if (!o || !o.def) continue; const d = C.norm(o.def), an = C.animated(d);
+    out[t] = { id: 'zn:' + id + ':' + strHash(JSON.stringify(d)), rar: 0, anim: an, ext: C.extent(d), paint: (x, cx, cy, r, tm) => C.draw(x, d, cx, cy, r, an ? tm || 0 : 0, { max: 150, q: 'game' }) };
+  }
+  return out;
+}
+
+// ---------- catalogue ----------
+export function cached() { try { const c = JSON.parse(localStorage.getItem(CACHE)); if (Array.isArray(c)) return c; } catch (e) { /* ignore */ } return []; }
+export async function catalog() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return cached();
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/shop_list`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r.ok) throw new Error('net'); const j = await r.json(); if (!Array.isArray(j)) throw new Error('bad');
+    const L = j.filter((x) => x && x.id && x.def && x.price > 0).map((x) => ({ id: String(x.id), def: C.norm(x.def), price: x.price | 0, tag: String(x.tag || ''), featured: !!x.featured }));
+    try { localStorage.setItem(CACHE, JSON.stringify(L)); } catch (e) { /* ignore */ }
+    return L;
+  } catch (e) { return cached(); }
+}
+
+// ---------- offres en argent réel (simulées : paiement pas encore ouvert) ----------
+export const OFFERS = [
+  { id: 'p1', zn: 120, eur: '0,99 €', n: 'Fiole' },
+  { id: 'p2', zn: 650, bonus: '+10 %', eur: '4,99 €', n: 'Flacon' },
+  { id: 'p3', zn: 1400, bonus: '+20 %', eur: '9,99 €', n: 'Bidon', hot: 'Populaire' },
+  { id: 'p4', zn: 3000, bonus: '+25 %', eur: '19,99 €', n: 'Baril' },
+  { id: 'p5', zn: 8000, bonus: '+35 %', eur: '49,99 €', n: 'Cuve' },
+  { id: 'p6', zn: 17500, bonus: '+45 %', eur: '99,99 €', n: 'Réacteur', hot: 'Meilleure valeur' },
+];
+
+// ---------- l'icône ZN : une goutte de matière toxique, rendue par craft.js puis animée par la carte graphique ----------
+export const ZN_DEF = (() => {
+  const d = C.base(); d.name = 'ZN'; d.shape.form = 'bosse'; d.shape.amp = 0.07; d.shape.seed = 11; d.shape.incl = 20; d.shape.roll = -12;
+  d.layers = [C.layer('fbm', [[0, '#031a06'], [0.45, '#1fae2a'], [0.8, '#9dff3a'], [1, '#f4ffb8']], { scale: 2.6, warp: 1.1, emit: 0.9, contrast: 1.3, seed: 4242 }),
+    C.layer('swirl', [[0, '#b6ff2a'], [1, '#ffffff']], { cover: 0.22, soft: 0.1, scale: 3.2, warp: 0.8, emit: 1.4, mode: 'add', op: 0.8, drift: 112.5, seed: 77 })];
+  d.glass = { ...d.glass, on: true, alpha: 0.55, refr: 0.5, caustic: 1, core: 0.9, coreCol: '#7dff2a', streak: 0.35, tint: '#d4ffc0' };
+  d.light = { ...d.light, az: 130, el: 40, spec: 1.1, shin: 70, rim: 0.9, rimCol: '#7dff4a', rimPow: 2.4, amb: 0.3, ambCol: '#2a6a20', night: 0 };
+  d.atmo = { ...d.atmo, glow: 0.5, glowCol: '#6dff3a', halo: 0.55, haloCol: '#38ff4a', haloSize: 0.45 };
+  d.anim = { ...d.anim, spin: 112.5 }; d.post = { ...d.post, bloom: 0.45, bloomCol: '#5aff2a', sat: 1.15 };
+  return C.norm(d);
+})();
+const N = 48, P = 3.2; // 48 images sur 3,2 s : la rotation (112,5 °/s) et la dérive bouclent exactement
+const strips = new Map();
+function strip(px) { // une bande de N images pour une taille donnée (en pixels CSS)
+  const dpr = Math.min(2, window.devicePixelRatio || 1), s = Math.ceil(px * dpr * 1.5), key = s; let u = strips.get(key); if (u) return u;
+  const c = document.createElement('canvas'); c.width = s * N; c.height = s; const x = c.getContext('2d');
+  for (let i = 0; i < N; i++) C.draw(x, ZN_DEF, s * i + s / 2, s / 2, s / 2 / 1.5, (i / N) * P, { max: Math.min(220, s), q: 'lo' });
+  u = c.toDataURL('image/png'); strips.set(key, u); return u;
+}
+let cssOn = false;
+function css() {
+  if (cssOn) return; cssOn = true; const st = document.createElement('style');
+  st.textContent = `.zn-i{position:relative;display:inline-block;flex:none;vertical-align:middle;overflow:visible}
+.zn-i>span{position:absolute;inset:-25%;overflow:hidden;animation:zn-jel 2.6s ease-in-out infinite;will-change:transform}
+.zn-i img{display:block;height:100%;width:${N * 100}%;max-width:none;animation:zn-run ${P}s steps(${N}) infinite;will-change:transform}
+@keyframes zn-run{to{transform:translate3d(-100%,0,0)}}
+@keyframes zn-jel{0%,100%{transform:scale(1,1)}25%{transform:scale(1.05,.95)}50%{transform:scale(.97,1.04)}75%{transform:scale(1.03,.98)}}
+.zn-n{font-family:var(--disp);font-weight:900;background:linear-gradient(180deg,#f4ffb8 0%,#9dff3a 45%,#28c43a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(110,255,60,.55))}
+@media (prefers-reduced-motion:reduce){.zn-i>span,.zn-i img{animation:none}}`;
+  document.head.append(st);
+}
+export function icon(px = 22) { // élément animé (aucun dessin par le processeur après la création)
+  css(); const w = document.createElement('i'); w.className = 'zn-i'; w.style.width = w.style.height = px + 'px'; w.setAttribute('aria-hidden', 'true');
+  const box = document.createElement('span'), img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; box.append(img); w.append(box);
+  const go = () => { try { img.src = strip(px); } catch (e) { /* ignore */ } };
+  if (strips.has(Math.ceil(px * Math.min(2, window.devicePixelRatio || 1) * 1.5))) go(); else setTimeout(go, 0);
+  return w;
+}
+export function amount(n, px = 18) { // « [goutte] 1 250 ZN »
+  css(); const s = document.createElement('span'); s.style.cssText = 'display:inline-flex;align-items:center;gap:6px;white-space:nowrap';
+  const b = document.createElement('b'); b.className = 'zn-n'; b.textContent = Math.round(n).toLocaleString('fr-FR') + ' ZN'; if (px) s.append(icon(px)); s.append(b); return s;
+}

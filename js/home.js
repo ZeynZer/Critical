@@ -19,6 +19,8 @@ const ICONS = {
   bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
   more: '<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>',
   fuse: '<circle cx="9" cy="12" r="5.2"/><circle cx="15" cy="12" r="5.2"/>',
+  shop: '<path d="M5 8h14l-1.2 11.2a2 2 0 01-2 1.8H8.2a2 2 0 01-2-1.8z"/><path d="M9 8V6.5a3 3 0 016 0V8"/><path d="M9.5 13.5c.8 1 4.2 1 5 0"/>',
+  book: '<path d="M4.5 5.5c2.5-1 5-1 7.5.8v13c-2.5-1.8-5-1.8-7.5-.8z"/><path d="M19.5 5.5c-2.5-1-5-1-7.5.8v13c2.5-1.8 5-1.8 7.5-.8z"/>',
   goal: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
   hole: '<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-18 12 12)"/>',
   duel: '<path d="M5 19L16 8M13 5h6v6M19 19L8 8M11 5H5v6"/>',
@@ -122,8 +124,8 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .set-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;font:600 16px var(--font)}.set-row small{color:rgba(255,255,255,.6);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.set-row:active{transform:scale(.97)}
 .hm-slot,.hm-deck{width:min(86vw,400px,44vh)!important;height:min(86vw,400px,44vh)!important}.hm-chips{margin-top:auto!important}.hm-pg:nth-child(2){gap:0}.hm-core-btn .hm-t{text-shadow:0 0 6px rgba(0,0,0,.9),0 0 14px rgba(255,190,110,.9),0 0 30px rgba(255,120,60,.55)}.hm-camp .hm-tx small{white-space:normal}
 /* onglets */
-.hm-tabs{position:absolute;left:18px;right:18px;max-width:400px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);height:68px;border-radius:34px;display:grid;grid-template-columns:repeat(4,1fr);padding:6px;z-index:3}
-.hm-ind{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px) / 4);border-radius:28px;background:linear-gradient(135deg,rgba(77,243,255,.34),rgba(255,79,216,.3));box-shadow:0 0 22px rgba(77,243,255,.3),inset 0 1px 0 rgba(255,255,255,.5);will-change:transform}
+.hm-tabs{position:absolute;left:18px;right:18px;max-width:400px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);height:68px;border-radius:34px;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;z-index:3}
+.hm-ind{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px) / 5);border-radius:28px;background:linear-gradient(135deg,rgba(77,243,255,.34),rgba(255,79,216,.3));box-shadow:0 0 22px rgba(77,243,255,.3),inset 0 1px 0 rgba(255,255,255,.5);will-change:transform}
 .hm-tab{position:relative;z-index:1;border:0;background:none;color:rgba(238,244,255,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;cursor:pointer;transition:color .25s}.hm-tab.on{color:#fff}
 .hm-tab .hm-ic{width:22px;height:22px;stroke-width:1.9}.hm-tab span{font:700 10.5px/1 var(--font);letter-spacing:.3px}
 /* monnaie */
@@ -315,8 +317,8 @@ function space(cv, scr) {
 const bgLayer = (scr) => { const d = make('div', 'hm-bg', '<canvas class="hm-space"></canvas>'); space(d.firstChild, scr); return d; };
 
 let pagePos = 1, live = null, pager = null, shownDust = null, dustRaf = 0;
-const PAGES = [['Social', ICONS.rank], ['Jouer', ICONS.hole], ['Collection', ICONS.coll], ['Défis', ICONS.goal]];
-let col = null, chp = null, opts = {};
+const PAGES = [['Social', ICONS.rank], ['Jouer', ICONS.hole], ['Boutique', ICONS.shop], ['Codex', ICONS.book], ['Défis', ICONS.goal]];
+let col = null, chp = null, shop = null, opts = {};
 // Une ligne de verre : icône ronde, titre, sous-titre, valeur à droite
 const row = (b, icon) => {
   reskin(b, ['gl', 'hm-camp', 'hm-in']); const t = titleOf(b), s = b.querySelector('small'), tx = make('span', 'hm-tx');
@@ -341,8 +343,8 @@ export function init(o = {}) {
   pager = make('div', 'hm-pager'); const pg = PAGES.map(() => make('section', 'hm-pg')); pager.append(...pg);
   const head = (p, t, s) => p.append(make('div', 'hm-hd', `<h2>${t}</h2><p>${s}</p>`));
   head(pg[0], 'Social', 'Affronte les autres joueurs');
-  head(pg[2], 'Collection', 'Tes cartes, ton deck, tes packs'); head(pg[3], 'Défis', 'Missions, objectifs, récompenses');
-  if (opts.collection) col = opts.collection(pg[2]); if (opts.challenges) chp = opts.challenges(pg[3]);
+  head(pg[2], 'Boutique', 'Astres uniques, packs et décors'); head(pg[3], 'Codex', 'Chaque astre, du plus commun au plus rare'); head(pg[4], 'Défis', 'Missions, objectifs, récompenses');
+  if (opts.shop) shop = opts.shop(pg[2]); if (opts.collection) col = opts.collection(pg[3]); if (opts.challenges) chp = opts.challenges(pg[4]);
   const place = (p, id, icon, d) => { const b = $(id); if (b) { row(b, icon); b.style.setProperty('--e', d); p.append(b); } };
   place(pg[0], '#b-rank', ICONS.rank, '.15s'); place(pg[0], '#b-duel', ICONS.duel, '.22s'); place(pg[0], '#b-profile', ICONS.user, '.29s');
 
@@ -497,7 +499,7 @@ export function update(o = {}) {
 }
 new MutationObserver(() => { if (pendUp && !document.documentElement.classList.contains('mn-open')) update(pendUp); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 function doUpdate({ dust = 0, daily = null, codex = 0, themes = null, level = null, goals = null } = {}) {
-  if (col) col.refresh(); if (chp) { chp.refresh(); const t = qa('.hm-tab').pop(); if (t) t.classList.toggle('dot', chp.count() > 0); }
+  if (col) col.refresh(); if (shop) shop.refresh(); if (chp) { chp.refresh(); const t = qa('.hm-tab').pop(); if (t) t.classList.toggle('dot', chp.count() > 0); }
   const lv = $('.hm-lv'); if (lv && level) { lv.style.setProperty('--p', Math.round(level.pct * 100)); lv.style.setProperty('--c', `rgb(${level.col.join(',')})`); $('b', lv).textContent = level.level; }
   const sub = (id, t) => { const e = $(id + ' small'); if (e && t) e.textContent = t; };
   sub('#b-codex', codex ? `${codex} découverte${codex > 1 ? 's' : ''}` : 'Fusionne pour découvrir'); if (themes) sub('#b-themes', `${themes[0]} sur ${themes[1]} possédés`); sub('#b-rank', 'Mondial et défi du jour'); sub('#b-profile', 'Ton astre, ta vitrine, ta devise');

@@ -1,6 +1,7 @@
-// Critical — page Collection : toutes les cartes (filtres et tris), le deck de capacités à équiper (glisser-déposer ou toucher), les packs et les décors.
+// Critical — page Codex : chaque astre et toutes ses versions (de la plus commune à la plus rare, + astres ZN de la Boutique), toutes les cartes (filtres et tris),
+// le deck de capacités à équiper (glisser-déposer ou toucher), les effets. Packs et décors sont dans la Boutique (shop.js).
 // api : { entries(), paint(canvas, clé, px, live), view(clé, actions), deck: { info, add, remove, preset, buySlot }, skin: { equipable(tier, v), equip(tier, v), of(tier) },
-//         themes: { list, use, preview(th, w, h) }, mountPacks(box), toast, vib, sfx, icon }
+//         shop(rang) → astres ZN, shopThumb(canvas, def, px), openShop(id), tierName(t), toast, vib, sfx }
 const KEY = 'critical.col.v1', make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
@@ -43,6 +44,20 @@ const CSS = `
 .co-c .stx{font:800 8.5px var(--disp);letter-spacing:.04em;color:#ffd75a;text-shadow:0 0 6px rgba(255,200,80,.6);position:relative;z-index:1}
 .dk-up{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}.dk-up>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dk-up b{font-size:12.5px}.dk-up small{font-size:11px;line-height:1.35;color:rgba(255,255,255,.65)}.dk-up em{font-style:normal;color:#ffd75a;font-size:12px}.dk-up button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:0;font:800 10.5px var(--disp);color:#fff;background:linear-gradient(135deg,#ffb347,#ff5fd8)}.dk-up button:disabled{opacity:.4}
 .fx-l{display:flex;flex-direction:column;gap:8px}.fx-c{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;border-radius:18px;text-align:left;color:#fff;background:radial-gradient(120% 90% at 0 0,rgba(160,120,255,.2),rgba(255,255,255,.03));border:1.5px solid rgba(255,255,255,.14)}.fx-c b{font:800 14px var(--disp)}.fx-c small{font-size:12px;line-height:1.35;color:rgba(255,255,255,.65)}.fx-c em{margin-top:3px;font:800 10.5px var(--disp);letter-spacing:.05em;font-style:normal;color:#c79bff}.fx-c.on{border-color:#5dffc0;background:radial-gradient(120% 90% at 0 0,rgba(93,255,192,.22),rgba(255,255,255,.03))}.fx-c.on em{color:#5dffc0}.fx-c.lock{opacity:.55}
+.cx-sum{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:22px;background:radial-gradient(120% 120% at 0 0,rgba(77,243,255,.14),rgba(255,79,216,.08) 60%,rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14)}
+.cx-ring{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#4df3ff,#be78ff calc(var(--p)*.5%),#ff4fd8 calc(var(--p)*1%),rgba(255,255,255,.1) 0);position:relative}.cx-ring::before{content:'';position:absolute;inset:7px;border-radius:50%;background:#0b0c22}.cx-ring b{position:relative;font:900 22px var(--disp)}.cx-ring small{font-size:11px}
+.cx-st{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.cx-st>b{font:900 17px var(--disp)}.cx-st>small{font-size:11px;color:rgba(255,255,255,.55);margin-top:-5px}
+.cx-rc{display:flex;flex-wrap:wrap;gap:4px 10px}.cx-rc span{display:flex;align-items:center;gap:4px;font-size:10.5px;color:rgba(255,255,255,.7)}.cx-rc i{width:7px;height:7px;border-radius:50%}.cx-rc b{color:#fff;font-size:10.5px}
+.cx-f{display:flex;flex-direction:column;gap:8px;padding:10px 0 10px 10px;border-radius:22px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 14%,transparent),rgba(255,255,255,.025) 60%);border:1px solid color-mix(in srgb,var(--c) 40%,rgba(255,255,255,.08))}
+.cx-fh{display:flex;align-items:center;gap:10px;padding-right:12px}.cx-fh canvas{width:46px;height:46px;flex:none}.cx-fh .q{width:46px;height:46px;display:grid;place-items:center;font:900 20px var(--disp);color:rgba(255,255,255,.35);flex:none}
+.cx-fn{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.cx-fn b{font:900 15px var(--disp)}.cx-fn small{font-size:11px;color:rgba(255,255,255,.6)}.cx-fn i{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}.cx-fn u{display:block;height:100%;background:var(--c);border-radius:2px}
+.cx-done{font:900 9px var(--disp);letter-spacing:.12em;padding:4px 7px;border-radius:8px;background:color-mix(in srgb,var(--c) 30%,transparent);border:1px solid var(--c)}
+.cx-row{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:2px 12px 4px 0}.cx-row::-webkit-scrollbar{display:none}
+.cx-t{position:relative;flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 3px 7px;border-radius:16px;color:#fff;background:rgba(255,255,255,.03);border:1.5px solid rgba(255,255,255,.1);opacity:.5;overflow:hidden;isolation:isolate}
+.cx-t.ok{opacity:1;border-color:color-mix(in srgb,var(--c) 75%,transparent);background:radial-gradient(120% 80% at 50% 0,color-mix(in srgb,var(--c) 24%,transparent),rgba(255,255,255,.03))}.cx-t.craft{opacity:.75;border-style:dashed;border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+.cx-t b{font-size:10px;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cx-t small{font:800 8.5px var(--disp);letter-spacing:.05em;color:var(--c)}.cx-t .q{width:46px;height:46px;display:grid;place-items:center;font:900 20px var(--disp);color:rgba(255,255,255,.35)}
+.cx-t .bd{position:absolute;top:4px;right:5px;font:900 8px var(--disp);color:#5dffc0}.cx-t.r4{box-shadow:0 0 14px -5px var(--c)}.cx-t.r5{border-color:rgba(255,255,255,.7)}.cx-t.r5 .rb{position:absolute;inset:-40%;z-index:-1;opacity:.35;background:conic-gradient(#ff5fd8,#ffd75a,#6dffb0,#4df3ff,#b46bff,#ff5fd8)}
+.cx-t.zn{--c:#7dff3a;border-color:rgba(140,255,90,.7);background:radial-gradient(120% 80% at 50% 0,rgba(90,255,60,.22),rgba(10,30,12,.5))}.cx-t.zn small{color:#b6ff6a}.cx-t.lockzn{opacity:.8}
 .co-empty{padding:30px 10px;text-align:center;color:rgba(255,255,255,.55);font-size:13px}
 .co-h{margin:6px 0 0;font:800 11px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)}.co-p{margin:0;font-size:12px;line-height:1.45;color:rgba(255,255,255,.6)}
 .dk-pre{display:flex;gap:6px}.dk-pre button{flex:1;height:34px;border-radius:17px;font:800 11px var(--disp);color:rgba(255,255,255,.65);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}.dk-pre button.on{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4)}
@@ -59,10 +74,10 @@ let goTab = null;
 export const openTab = (t) => { if (goTab) goTab(t); };
 export function mount(page, api) {
   const st = make('style'); st.textContent = CSS; document.head.appendChild(st);
-  let S = { tab: 'cards', rar: -1, kind: 'all', sort: 'rar-desc', q: '' }; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ } const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, q: '' })); } catch (e) { /* ignore */ } };
+  let S = { tab: 'familles', rar: -1, kind: 'all', sort: 'rar-desc', q: '' }; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); if (S.v !== 2) { S.v = 2; S.tab = 'familles'; } } catch (e) { /* ignore */ } const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, q: '' })); } catch (e) { /* ignore */ } };
   const root = make('div', 'co'), tabs = make('div', 'co-tabs'), body = make('div', 'co-body'); root.append(tabs, body); page.append(root);
   goTab = (t) => { S.tab = t; save(); render(); };
-  const TABS = [['cards', 'Cartes'], ['deck', 'Deck'], ['packs', 'Packs'], ['effets', 'Effets'], ['decors', 'Décors']]; let packsBox = null;
+  const TABS = [['familles', 'Familles'], ['cards', 'Toutes'], ['deck', 'Deck'], ['effets', 'Effets']]; if (!TABS.some((x) => x[0] === S.tab)) S.tab = 'familles';
   const paintTabs = () => { tabs.textContent = ''; for (const [k, n] of TABS) { const b = make('button', S.tab === k ? 'on' : '', n); b.addEventListener('click', () => { S.tab = k; save(); api.sfx && api.sfx(); render(); }); tabs.append(b); } };
   const thumbs = new Map(); // vignettes déjà dessinées : un filtre ou un tri ne redessine plus aucun astre, il recopie l'image
   const jobs = []; let jobRaf = 0; // dessins d'astres pas encore en cache : par petits paquets (6 ms par image au plus), dans l'ordre de la grille
@@ -157,11 +172,6 @@ export function mount(page, api) {
     const end = (e) => { if (!st || e.pointerId !== st.id) return; const s0 = st; st = null; if (ghost) { ghost.remove(); ghost = null; els.forEach((s) => s.classList.remove('over')); if (e.type === 'pointerup' && over >= 0) { const r = api.deck.add(c.key); api.toast(r === 'full' ? 'Deck plein' : r === 'swap' ? 'Remplace la carte du même rang' : 'Carte équipée'); api.vib && api.vib([8, 20, 8]); render(); } over = -1; return; } if (e.type === 'pointerup' && !s0.moved && Math.abs(e.clientX - s0.x) < 8) { const r = api.deck.add(c.key); if (r === 'full') api.toast('Deck plein : retire une carte ou débloque un emplacement'); else if (r === 'swap') api.toast('Remplace la carte du même rang'); api.vib && api.vib(8); render(); } };
     t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
   }
-  /* ---------- décors ---------- */
-  function decors() {
-    body.append(make('p', 'co-p', 'L\'ambiance de fond de la cuve. Un décor acheté est à toi pour toujours.')); const g = make('div', 'th-g'); body.append(g);
-    for (const t of api.themes.list()) { const c = make('div', 'th-c' + (t.on ? ' on' : '')); c.append(api.themes.preview(t.th, 160, 84), make('b', '', esc(t.n))); const b = make('button', '', t.on ? 'Équipé' : t.own ? 'Équiper' : `Acheter · ${fmt(t.cost)} ${api.icon || ''}`); b.addEventListener('click', () => { if (t.on) return; const r = api.themes.use(t.id); api.toast(r === 'ok' ? (t.own ? 'Décor équipé' : 'Décor acheté et équipé') : r === 'poor' ? 'Pas assez de Voidium' : ''); render(); }); c.append(b); g.append(c); }
-  }
   /* ---------- effets visuels : chacun se révèle dans son secteur, puis s'équipe ici ---------- */
   function effets() {
     const L = api.fx ? api.fx.info() : []; body.append(make('p', 'co-p', 'Chaque effet transforme ta cuve (purement visuel). Tu le découvres en atteignant son secteur : il s\'y déclenche 25 secondes, puis il est à toi pour toujours. Un seul effet équipé à la fois ; inactif en duel.'));
@@ -170,9 +180,41 @@ export function mount(page, api) {
     for (const f of L) { const c = make('button', 'fx-c' + (f.on ? ' on' : '') + (f.own ? '' : ' lock'), `<b>${esc(f.n)}</b><small>${esc(f.d)}</small><em>${f.own ? (f.on ? 'Équipé' : f.ok ? 'Équiper' : 'Indisponible sur cet appareil') : '🔒 Atteins le secteur ' + f.sector}</em>`);
       c.addEventListener('click', () => { if (!f.own) return api.toast(`Atteins le secteur ${f.sector} pour découvrir cet effet`); if (!f.ok) return api.toast('Cet effet demande un appareil plus récent'); api.fx.equip(f.on ? '' : f.k); api.vib && api.vib(10); render(); }); box.append(c); }
   }
+  /* ---------- familles : chaque astre et toutes ses versions, de la plus commune à la plus rare ---------- */
+  function families() {
+    const all = api.entries(), found = all.filter((e) => e.ok).length, pc = Math.round(found / Math.max(1, all.length) * 100);
+    const sum = make('div', 'cx-sum'), ring = make('div', 'cx-ring', `<b>${pc}<small>%</small></b>`); ring.style.setProperty('--p', pc); const chips = make('div', 'cx-rc');
+    RN.forEach((n, i) => { const L = all.filter((e) => e.rar === i); if (!L.length) return; chips.append(make('span', '', `<i style="background:${RC[i]}"></i>${n}<b>${L.filter((e) => e.ok).length}/${L.length}</b>`)); });
+    const tx = make('div', 'cx-st', `<b>${found} / ${all.length}</b><small>versions découvertes</small>`); tx.append(chips); sum.append(ring, tx); body.append(sum);
+    if (api.frag) body.append(make('p', 'co-p co-fr', `<b>✦ ${fmt(api.frag.have())}</b> fragments stellaires · touche une version verrouillée pour la fabriquer.`));
+    const tile = (e) => {
+      const c = RC[e.rar], b = make('button', 'cx-t' + (e.ok ? ' ok r' + e.rar : '')); b.style.setProperty('--c', c);
+      if (e.ok && e.rar === 5) b.append(make('i', 'rb'));
+      if (e.ok && e.tier >= 0) b.append(thumb(e.key, e.tier)); else b.append(make('div', 'q', e.ok ? '★' : '?'));
+      b.append(make('b', '', e.ok ? esc(e.name) : '???'), make('small', '', RN[e.rar]));
+      if (e.inDeck) b.append(make('span', 'bd', 'DECK')); else if (e.skinOn) b.append(make('span', 'bd', '✓'));
+      if (e.ok && e.tier >= 0) b.addEventListener('click', () => open(e));
+      else if (api.frag && api.frag.info(e.key)) { const ci = api.frag.info(e.key); b.querySelector('small').textContent = '✦ ' + fmt(ci.cost); b.classList.add('craft'); b.addEventListener('click', () => craftDlg(e.key)); }
+      return b;
+    };
+    const tiers = [...new Set(all.filter((e) => e.tier >= 0).map((e) => e.tier))].sort((a, b) => a - b);
+    for (const t of tiers) {
+      const L = all.filter((e) => e.tier === t).sort((a, b) => a.rar - b.rar || a.v - b.v), base = L.find((e) => e.v === 0) || L[0], got = L.filter((e) => e.ok).length, top = Math.max(-1, ...L.filter((e) => e.ok).map((e) => e.rar));
+      const f = make('section', 'cx-f'); f.style.setProperty('--c', top >= 0 ? RC[top] : 'rgba(255,255,255,.3)');
+      const hd = make('div', 'cx-fh'); hd.append(base && base.ok ? thumb(base.key, t) : make('div', 'q', '?'));
+      const nm = make('div', 'cx-fn', `<b>${esc(api.tierName ? api.tierName(t) : (base ? base.name : 'Rang ' + (t + 1)))}</b><small>Rang ${t + 1} · ${got}/${L.length} version${L.length > 1 ? 's' : ''}</small><i><u style="width:${Math.round(got / L.length * 100)}%"></u></i>`); hd.append(nm);
+      if (got === L.length) hd.append(make('span', 'cx-done', 'COMPLET'));
+      const row = make('div', 'cx-row'); for (const e of L) row.append(tile(e));
+      const zn = api.shop ? api.shop(t) : [];
+      for (const z of zn) { const b = make('button', 'cx-t ok zn' + (z.own ? '' : ' lockzn')), cv = document.createElement('canvas'); cv.style.width = cv.style.height = '46px'; if (api.shopThumb) api.shopThumb(cv, z.def, 46); b.append(cv, make('b', '', esc(z.def.name)), make('small', '', z.own ? (z.eq ? '✓ ÉQUIPÉ' : 'ZN · à toi') : fmt(z.price) + ' ZN')); b.addEventListener('click', () => api.openShop && api.openShop(z.id)); row.append(b); }
+      f.append(hd, row); body.append(f);
+    }
+    const sec = all.filter((e) => e.tier < 0);
+    if (sec.length) { const f = make('section', 'cx-f'); f.style.setProperty('--c', RC[5]); f.append(make('div', 'cx-fh', `<div class="q">✦</div><div class="cx-fn"><b>Secrets</b><small>${sec.filter((e) => e.ok).length}/${sec.length} découverts</small></div>`)); const row = make('div', 'cx-row'); for (const e of sec) row.append(tile(e)); f.append(row); body.append(f); }
+  }
   function render() {
-    paintTabs(); const sc = body.scrollTop; for (const ch of [...body.children]) if (ch !== packsBox) ch.remove(); if (packsBox) packsBox.hidden = S.tab !== 'packs';
-    if (S.tab === 'cards') cards(); else if (S.tab === 'deck') deck(); else if (S.tab === 'decors') decors(); else if (S.tab === 'effets') effets(); else if (S.tab === 'packs') { if (!packsBox) { packsBox = make('div'); body.append(packsBox); api.mountPacks(packsBox); } packsBox.hidden = false; }
+    paintTabs(); const sc = body.scrollTop; body.textContent = '';
+    if (S.tab === 'familles') families(); else if (S.tab === 'cards') cards(); else if (S.tab === 'deck') deck(); else if (S.tab === 'effets') effets();
     body.scrollTop = sc;
   }
   render(); return { refresh() { if (S.tab !== 'cards' || !page.contains(document.activeElement)) render(); } };
