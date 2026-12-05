@@ -38,28 +38,35 @@ export function skinMap() { // rang → apparence pour mine.js (même forme que 
   return out;
 }
 
-// ---------- catalogue ----------
+// ---------- catalogue (astres + réglages de la boutique, modifiables par l'admin) ----------
+const CONF = 'critical.shop.conf';
 export function cached() { try { const c = JSON.parse(localStorage.getItem(CACHE)); if (Array.isArray(c)) return c; } catch (e) { /* ignore */ } return []; }
-export async function catalog() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) return cached();
+export function cachedConf() { try { const c = JSON.parse(localStorage.getItem(CONF)); if (c && typeof c === 'object') return c; } catch (e) { /* ignore */ } return {}; }
+const clean = (x) => ({ id: String(x.id), def: C.norm(x.def), price: x.price | 0, was: x.was > x.price ? x.was | 0 : 0, tag: String(x.tag || ''), featured: !!x.featured });
+async function rpc(fn) { const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw new Error('net'); return r.json(); }
+export async function load2() { // → { items, conf } (repli : la dernière copie locale, pour le hors-ligne)
+  if (!SUPABASE_URL || !SUPABASE_KEY) return { items: cached(), conf: cachedConf() };
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/shop_list`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' });
-    if (!r.ok) throw new Error('net'); const j = await r.json(); if (!Array.isArray(j)) throw new Error('bad');
-    const L = j.filter((x) => x && x.id && x.def && x.price > 0).map((x) => ({ id: String(x.id), def: C.norm(x.def), price: x.price | 0, tag: String(x.tag || ''), featured: !!x.featured }));
-    try { localStorage.setItem(CACHE, JSON.stringify(L)); } catch (e) { /* ignore */ }
-    return L;
-  } catch (e) { return cached(); }
+    const j = await rpc('shop_get'); if (!j || !Array.isArray(j.items)) throw new Error('bad');
+    const L = j.items.filter((x) => x && x.id && x.def && x.price > 0).map(clean), cf = j.conf && typeof j.conf === 'object' ? j.conf : {};
+    try { localStorage.setItem(CACHE, JSON.stringify(L)); localStorage.setItem(CONF, JSON.stringify(cf)); } catch (e) { /* ignore */ }
+    return { items: L, conf: cf };
+  } catch (e) { return { items: cached(), conf: cachedConf() }; }
 }
+export async function catalog() { return (await load2()).items; }
 
-// ---------- offres en argent réel (simulées : paiement pas encore ouvert) ----------
+// ---------- offres en argent réel (simulées : paiement pas encore ouvert ; l'admin peut les remplacer dans shop_conf) ----------
+// Chaque palier rapporte plus de ZN par euro que le précédent (100 → 140 ZN/€) : la valeur est vérifiable, pas une astuce.
 export const OFFERS = [
-  { id: 'p1', zn: 120, eur: '0,99 €', n: 'Fiole' },
-  { id: 'p2', zn: 650, bonus: '+10 %', eur: '4,99 €', n: 'Flacon' },
-  { id: 'p3', zn: 1400, bonus: '+20 %', eur: '9,99 €', n: 'Bidon', hot: 'Populaire' },
-  { id: 'p4', zn: 3000, bonus: '+25 %', eur: '19,99 €', n: 'Baril' },
-  { id: 'p5', zn: 8000, bonus: '+35 %', eur: '49,99 €', n: 'Cuve' },
-  { id: 'p6', zn: 17500, bonus: '+45 %', eur: '99,99 €', n: 'Réacteur', hot: 'Meilleure valeur' },
+  { id: 'p1', zn: 100, eur: 0.99, n: 'Fiole' },
+  { id: 'p2', zn: 550, eur: 4.99, n: 'Flacon', bonus: 10 },
+  { id: 'p3', zn: 1200, eur: 9.99, n: 'Bidon', bonus: 20, hot: 'Populaire' },
+  { id: 'p4', zn: 2600, eur: 19.99, n: 'Baril', bonus: 30 },
+  { id: 'p5', zn: 4200, eur: 29.99, n: 'Réacteur', bonus: 40, hot: 'Meilleure valeur' },
 ];
+export const STARTER = { id: 'st', zn: 500, eur: 1.99, was: 4.99, n: 'Offre de bienvenue', sub: 'Une seule fois par joueur' };
+export const MAX_EUR = 29.99;
+export const eur = (v) => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',') + ' €';
 
 // ---------- l'icône ZN : une goutte de matière toxique, rendue par craft.js puis animée par la carte graphique ----------
 export const ZN_DEF = (() => {

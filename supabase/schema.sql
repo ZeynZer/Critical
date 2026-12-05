@@ -946,33 +946,50 @@ end $$;
 revoke all on function public.ai_control_get(), public.admin_ai_set(text, jsonb) from public, anon, authenticated;
 grant execute on function public.ai_control_get(), public.admin_ai_set(text, jsonb) to anon, authenticated;
 
--- Boutique (ZN) : catalogue public d'astres créés à l'Atelier, modifiable par l'admin. La définition (def) est purement visuelle.
+-- Boutique (ZN) : catalogue public d'astres créés à l'Atelier, modifiable par l'admin. La définition (def) est purement visuelle
+-- (nom, description et rang remplacé compris). was : ancien prix affiché barré (promotion). shop_conf : textes, offres en euros, rotation.
 create table if not exists public.shop_items (id text primary key, def jsonb not null, price integer not null, tag text not null default '', featured boolean not null default false, ord integer not null default 0, enabled boolean not null default true, updated_at timestamptz not null default now());
+alter table public.shop_items add column if not exists was integer;
 alter table public.shop_items enable row level security;
+create table if not exists public.shop_conf (id integer primary key default 1 check (id = 1), conf jsonb not null default '{}'::jsonb, updated_at timestamptz not null default now());
+alter table public.shop_conf enable row level security;
 create or replace function public.shop_list() returns json
 language sql stable security definer set search_path = public as $$
-  select coalesce(json_agg(json_build_object('id', id, 'def', def, 'price', price, 'tag', tag, 'featured', featured) order by featured desc, ord, id), '[]'::json) from shop_items where enabled;
+  select coalesce(json_agg(json_build_object('id', id, 'def', def, 'price', price, 'was', was, 'tag', tag, 'featured', featured) order by featured desc, ord, id), '[]'::json) from shop_items where enabled;
+$$;
+create or replace function public.shop_get() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('items', shop_list(), 'conf', coalesce((select conf from shop_conf where id = 1), '{}'::jsonb));
 $$;
 create or replace function public.admin_shop_set(p_secret text, p_items jsonb) returns integer
 language plpgsql security definer set search_path = public as $$
-declare it jsonb; n integer := 0; i integer := 0;
+declare it jsonb; i integer := 0;
 begin
   perform admin_id(p_secret);
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 60 then raise exception 'invalid_items'; end if;
   for it in select value from jsonb_array_elements(p_items) loop
     if jsonb_typeof(it) <> 'object' or coalesce(it->>'id', '') !~ '^[a-z0-9_-]{1,40}$' or jsonb_typeof(it->'def') is distinct from 'object' or length((it->'def')::text) > 30000
-      or jsonb_typeof(it->'price') is distinct from 'number' or (it->>'price')::numeric not between 1 and 1000000 or (it->>'price')::numeric <> trunc((it->>'price')::numeric) then raise exception 'invalid_items'; end if;
+      or jsonb_typeof(it->'price') is distinct from 'number' or (it->>'price')::numeric not between 1 and 1000000 or (it->>'price')::numeric <> trunc((it->>'price')::numeric)
+      or (it ? 'was' and jsonb_typeof(it->'was') <> 'null' and (jsonb_typeof(it->'was') <> 'number' or (it->>'was')::numeric not between 1 and 1000000 or (it->>'was')::numeric <> trunc((it->>'was')::numeric))) then raise exception 'invalid_items'; end if;
   end loop;
   delete from shop_items where true;
   for it in select value from jsonb_array_elements(p_items) loop
     i := i + 1;
-    insert into shop_items (id, def, price, tag, featured, ord, enabled) values (it->>'id', it->'def', (it->>'price')::integer,
+    insert into shop_items (id, def, price, was, tag, featured, ord, enabled) values (it->>'id', it->'def', (it->>'price')::integer,
+      case when jsonb_typeof(it->'was') = 'number' and (it->>'was')::integer > (it->>'price')::integer then (it->>'was')::integer end,
       left(regexp_replace(coalesce(it->>'tag', ''), '[[:cntrl:]<>]', '', 'g'), 24), coalesce((it->>'featured')::boolean, false), i, coalesce((it->>'enabled')::boolean, true))
     on conflict (id) do nothing;
-    get diagnostics n = row_count; 
   end loop;
   return (select count(*) from shop_items);
 exception when invalid_text_representation then raise exception 'invalid_items';
 end $$;
-revoke all on function public.shop_list(), public.admin_shop_set(text, jsonb) from public, anon, authenticated;
-grant execute on function public.shop_list(), public.admin_shop_set(text, jsonb) to anon, authenticated;
+create or replace function public.admin_shop_conf(p_secret text, p_conf jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_id(p_secret);
+  if p_conf is null or jsonb_typeof(p_conf) <> 'object' or length(p_conf::text) > 20000 then raise exception 'invalid_conf'; end if;
+  insert into shop_conf (id, conf, updated_at) values (1, p_conf, now()) on conflict (id) do update set conf = excluded.conf, updated_at = now();
+  return true;
+end $$;
+revoke all on function public.shop_list(), public.shop_get(), public.admin_shop_set(text, jsonb), public.admin_shop_conf(text, jsonb) from public, anon, authenticated;
+grant execute on function public.shop_list(), public.shop_get(), public.admin_shop_set(text, jsonb), public.admin_shop_conf(text, jsonb) to anon, authenticated;
