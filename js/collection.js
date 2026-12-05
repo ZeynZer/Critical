@@ -157,7 +157,7 @@ export function mount(page, api) {
     const L = api.fx ? api.fx.info() : []; body.append(make('p', 'co-p', 'Chaque effet transforme ta cuve (purement visuel). Tu le découvres en atteignant son secteur : il s\'y déclenche 25 secondes, puis il est à toi pour toujours. Un seul effet équipé à la fois ; inactif en duel.'));
     const box = make('div', 'fx-l'); body.append(box);
     const none = make('button', 'fx-c' + (!L.some((x) => x.on) ? ' on' : ''), '<b>Aucun effet</b><small>La cuve telle quelle.</small>'); none.addEventListener('click', () => { api.fx.equip(''); api.sfx && api.sfx(); render(); }); box.append(none);
-    for (const f of L) { const c = make('button', 'fx-c' + (f.on ? ' on' : '') + (f.own ? '' : ' lock'), `<b>${esc(f.n)}</b><small>${esc(f.d)}</small><em>${f.own ? (f.on ? 'Équipé' : f.ok ? 'Équiper' : 'Indisponible sur cet appareil') : '🔒 Atteins le secteur ' + f.sector}</em>`);
+    for (const f of L) { const c = make('button', 'fx-c' + (f.on ? ' on' : '') + (f.own ? '' : ' lock'), `<b>${esc(f.n)}</b><small>${esc(f.d)}</small><em>${f.own ? (f.on ? 'Équipé' : f.ok ? 'Équiper' : 'Indisponible sur cet appareil') : 'Atteins le secteur ' + f.sector}</em>`);
       c.addEventListener('click', () => { if (!f.own) return api.toast(`Atteins le secteur ${f.sector} pour découvrir cet effet`); if (!f.ok) return api.toast('Cet effet demande un appareil plus récent'); api.fx.equip(f.on ? '' : f.k); api.vib && api.vib(10); render(); }); box.append(c); }
   }
   /* ---------- astres : une grande carte par rang, l'astre vivant en 3D (déc. 2026 : variantes retirées) ---------- */
