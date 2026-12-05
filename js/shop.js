@@ -96,6 +96,44 @@ const CSS = `
 .shx-ed button{height:34px;min-width:34px;padding:0 8px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-size:12px}.shx-ed button.on{background:#ffcf4a;color:#1a1000}
 .shx-go{height:48px;border-radius:24px;border:0;font:900 14px var(--disp);color:#1a1000;background:linear-gradient(135deg,#ffe36a,#ffb347)}
 .sh-th{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.sh-th>div{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:18px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}.sh-th>div.on{border-color:#5dffc0;box-shadow:0 0 16px -6px #5dffc0}.sh-th canvas{width:100%;height:auto;border-radius:12px;display:block}.sh-th b{font-size:13px}.sh-th button{height:34px;border-radius:17px;border:0;font:800 10px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;color:#fff;background:linear-gradient(135deg,#5b8cff,#b46bff)}.sh-th>div.on button{background:rgba(93,255,192,.15);color:#5dffc0}
+/* ===== verre façon iOS (déc. 2026) =====
+   Optimisé : dans les listes qui défilent, le verre est « simulé » (dégradés + reflets, aucun flou à recalculer à chaque image) ;
+   le vrai flou (backdrop-filter) n'est utilisé que sur ce qui est fixe à l'écran (barre d'achat, boutons des fenêtres). */
+.sh-buy,.sh-ghost,.shx-ghost,.sh-plus,.sh-o .eur,.shx-go,.sh-adm button,.sh-th button{position:relative;isolation:isolate;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .14s cubic-bezier(.3,1.4,.5,1),opacity .14s}
+.sh-buy:active,.sh-ghost:active,.shx-ghost:active,.sh-plus:active,.sh-o .eur:active,.shx-go:active,.sh-adm button:active,.sh-th button:active{transform:scale(.95);opacity:.88}
+.sh-buy::before,.sh-ghost::before,.shx-ghost::before,.sh-plus::before,.sh-o .eur::before,.shx-go::before,.sh-adm button::before,.sh-th button::before{content:'';position:absolute;left:7%;right:7%;top:1px;height:46%;border-radius:999px 999px 50% 50%/999px 999px 30% 30%;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none;z-index:-1}
+.sh-buy{color:#fff;text-shadow:0 1px 2px rgba(0,50,10,.5);border:1px solid rgba(225,255,205,.78);background:linear-gradient(180deg,rgba(200,255,140,.66) 0%,rgba(96,232,96,.46) 50%,rgba(36,176,70,.58) 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -10px 18px -8px rgba(8,80,20,.6),0 10px 26px -10px rgba(110,255,60,.85)}
+.sh-buy .zn-n{color:#fff}
+.sh-buy.own,.sh-buy.poor,.sh-ghost,.shx-ghost{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.36);background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07) 55%,rgba(255,255,255,.12));box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -8px 16px -10px rgba(0,0,0,.45),0 8px 22px -12px rgba(0,0,0,.7)}
+.sh-buy.poor{border-style:solid;border-color:rgba(160,255,110,.5)}
+.sh-buy.eq{color:#fff;text-shadow:0 1px 2px rgba(0,40,60,.5);border:1px solid rgba(200,250,255,.75);background:linear-gradient(180deg,rgba(140,240,255,.6),rgba(60,170,255,.45) 55%,rgba(40,120,230,.55));box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -10px 18px -8px rgba(0,40,110,.55),0 10px 26px -10px rgba(60,190,255,.8)}
+.sh-plus{display:grid;place-items:center;color:#fff;text-shadow:0 1px 2px rgba(0,50,10,.5);border:1px solid rgba(225,255,205,.8);border-radius:50%;background:linear-gradient(180deg,rgba(200,255,140,.7),rgba(40,180,70,.55));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 6px 16px -6px rgba(110,255,60,.9)}
+.sh-o .eur{color:#fff;text-shadow:0 1px 2px rgba(0,50,10,.5);opacity:1;border:1px solid rgba(225,255,205,.7);background:linear-gradient(180deg,rgba(190,255,130,.55),rgba(40,180,70,.45));box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -8px 14px -8px rgba(8,80,20,.6),0 8px 20px -10px rgba(110,255,60,.7)}
+.sh-o.big .eur,.shx-go{color:#3a2400;text-shadow:0 1px 0 rgba(255,255,255,.4);border:1px solid rgba(255,240,200,.85);background:linear-gradient(180deg,rgba(255,236,150,.85),rgba(255,190,80,.7) 55%,rgba(240,150,40,.75));box-shadow:inset 0 1px 1px #fff,inset 0 -10px 16px -8px rgba(140,70,0,.5),0 10px 24px -10px rgba(255,190,60,.85)}
+.sh-adm button{color:#ffe08a;border:1px solid rgba(255,220,130,.5);background:linear-gradient(180deg,rgba(255,220,120,.22),rgba(255,200,80,.06));box-shadow:inset 0 1px 1px rgba(255,255,255,.35)}
+.sh-th button{border:1px solid rgba(220,200,255,.6);background:linear-gradient(180deg,rgba(170,150,255,.6),rgba(120,90,240,.45));box-shadow:inset 0 1px 1px rgba(255,255,255,.75),0 8px 18px -10px rgba(140,110,255,.8)}
+.sh-chips button{border:1px solid rgba(255,255,255,.26);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));box-shadow:inset 0 1px 1px rgba(255,255,255,.35);color:rgba(255,255,255,.85)}
+.sh-chips button.on{background:linear-gradient(180deg,#fff,rgba(235,240,255,.92));color:#0a0a18;border-color:#fff;box-shadow:0 4px 14px -6px rgba(255,255,255,.6)}
+.shx-tabs{padding:3px;border-radius:12px;background:rgba(118,118,128,.24);border:0}.shx-tabs button{border-radius:9px;color:rgba(255,255,255,.8)}.shx-tabs button.on{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(230,235,245,.9));color:#0a0a18;box-shadow:0 3px 8px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.04)}
+.shx-top button{border-radius:50%;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 1px rgba(255,255,255,.5);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%)}
+.shx-cta{background:rgba(8,8,18,.42);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-top:.5px solid rgba(255,255,255,.14)}
+.shx-win .sh-buy,.shx-win .shx-ghost,.shx-cta .sh-buy{-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%)}
+.sh-c .pr{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 1px rgba(255,255,255,.3)}
+/* ===== révélation après achat ===== */
+.shx-win{gap:4px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px calc(env(safe-area-inset-bottom,0px) + 18px);overflow:hidden;background:radial-gradient(75% 55% at 50% 40%,color-mix(in srgb,var(--a) 55%,#05050f),#020205 82%);animation:shx-in .35s ease-out}
+.shx-win .kick{font:900 11px var(--disp);letter-spacing:.32em;color:rgba(255,255,255,.8);animation:wn-up .6s .15s both}
+.shx-win .stage{position:relative;width:min(100vw,62vh);aspect-ratio:1;display:grid;place-items:center;animation:wn-pop 1.1s cubic-bezier(.2,1.25,.3,1) both}
+.shx-win .stage canvas{position:relative;width:100%;height:100%}
+.shx-win .rays{position:absolute;inset:-18%;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--a) 34%,transparent) 0 5deg,transparent 5deg 16deg);-webkit-mask:radial-gradient(closest-side,#000 25%,transparent 100%);mask:radial-gradient(closest-side,#000 25%,transparent 100%);animation:sh-rot 26s linear infinite}
+.shx-win .halo{position:absolute;inset:10%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 55%,transparent),transparent);animation:wn-br 3.2s ease-in-out infinite}
+.shx-win .big{font:900 34px/1.05 var(--disp);text-align:center;text-shadow:0 2px 20px color-mix(in srgb,var(--a) 70%,transparent);animation:wn-up .6s .35s both}
+.shx-win .rr{font:800 12px var(--disp);letter-spacing:.2em;color:var(--c);animation:wn-up .6s .45s both}
+.shx-win .sb{font-size:12.5px;color:rgba(255,255,255,.72);margin:2px 0 14px;animation:wn-up .6s .5s both}
+.shx-win .shx-row{animation:wn-up .6s .7s both}
+.shx-win i.p{top:40%;background:radial-gradient(#fff,var(--a) 55%,transparent 70%)}
+@keyframes wn-pop{from{transform:scale(.3);opacity:0}}
+@keyframes wn-up{from{transform:translateY(16px);opacity:0}}
+@keyframes wn-br{50%{opacity:.5}}
 `;
 let cssOn = false;
 const css = () => { if (cssOn) return; cssOn = true; const st = make('style'); st.textContent = CSS; document.head.append(st); };
@@ -217,16 +255,18 @@ export function mount(page, api) {
     const m = sheet('Confirmer l\'achat'), pv = make('div', 'shx-pv'), cv = make('canvas'); pv.style.setProperty('--a', tint(it.def)); pv.append(cv); m.body.append(pv, make('div', 'shx-nm', esc(it.def.name)));
     m.onClose(live(cv, it.def));
     m.body.append(make('p', 'sh-p', `Remplace ${esc(tierLabel(api, it.def.tier))} dans tes parties. Après l'achat, il te restera ${fmt(ZN.balance() - it.price)} ZN.`));
-    const row = make('div', 'shx-row'), no = make('button', 'shx-ghost', 'Annuler'), ok = make('button', 'sh-buy'); ok.append(document.createTextNode('Payer '), ZN.amount(it.price, 18));
+    const row = make('div', 'shx-row'), no = make('button', 'shx-ghost', 'Annuler'), ok = make('button', 'sh-buy'); ok.dataset.tuto = 'pay'; ok.append(document.createTextNode('Payer '), ZN.amount(it.price, 18));
     no.addEventListener('click', () => m.close()); ok.addEventListener('click', () => { const r = ZN.buy(it); m.close(); if (r === 'ok') { win(it); render(); if (after) after(); } else api.toast(r === 'poor' ? 'Pas assez de ZN' : 'Déjà à toi'); });
     row.append(no, ok); m.body.append(row);
   }
-  function win(it) { // célébration
+  function win(it) { // révélation : l'astre prend tout l'écran, pour qu'on voie vraiment sa qualité
     api.vib && api.vib([20, 50, 30, 60, 40]); api.sfx && api.sfx('rare');
-    const w = make('div', 'shx-win'), cv = make('canvas'); w.style.setProperty('--a', tint(it.def)); w.append(cv, make('h3', '', 'ACQUIS !'), make('div', 'shx-nm', esc(it.def.name)));
-    for (let i = 0; i < 30; i++) { const p = make('i', 'p'), a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 170; p.style.setProperty('--x', Math.cos(a) * r + 'px'); p.style.setProperty('--y', Math.sin(a) * r + 'px'); p.style.animationDelay = (Math.random() * 0.25) + 's'; w.append(p); }
-    const row = make('div', 'shx-row'); row.style.width = 'min(86vw,360px)'; const later = make('button', 'shx-ghost', 'Plus tard'), eq = make('button', 'sh-buy', 'Équiper maintenant');
-    const stop = live(cv, it.def, { max: 320 }); const close = () => { stop(); w.remove(); };
+    const [rn, rc] = rar(it.def), w = make('div', 'shx-win'), cv = make('canvas'), st = make('div', 'stage'); w.style.setProperty('--a', tint(it.def)); w.style.setProperty('--c', rc);
+    st.append(make('i', 'rays'), make('i', 'halo'), cv); w.append(make('div', 'kick', 'NOUVEL ASTRE ACQUIS'), st);
+    const nm = make('div', 'big', esc(it.def.name)), rr = make('div', 'rr', `${rn.toUpperCase()} · ${'★'.repeat(Math.max(1, it.def.rar | 0))}`), sb = make('div', 'sb', `Remplace ${esc(tierLabel(api, it.def.tier))} dans tes parties`); w.append(nm, rr, sb);
+    for (let i = 0; i < 36; i++) { const p = make('i', 'p'), a = Math.random() * Math.PI * 2, r = 140 + Math.random() * 200; p.style.setProperty('--x', Math.cos(a) * r + 'px'); p.style.setProperty('--y', Math.sin(a) * r + 'px'); p.style.animationDelay = (0.15 + Math.random() * 0.3) + 's'; w.append(p); }
+    const row = make('div', 'shx-row'); row.style.width = 'min(90vw,380px)'; const later = make('button', 'shx-ghost', 'Plus tard'), eq = make('button', 'sh-buy', 'Équiper maintenant'); eq.dataset.tuto = 'equip';
+    const stop = live(cv, it.def, { max: 420 }); const close = () => { stop(); w.remove(); };
     later.addEventListener('click', close); eq.addEventListener('click', () => { ZN.equip(it.id, true); api.equipped(ZN.tierOf(it.id)); close(); render(); api.toast('Équipé !'); }); row.append(later, eq); w.append(row); document.body.append(w);
   }
   function detail(it, tab = 'astre') {
@@ -240,7 +280,7 @@ export function mount(page, api) {
     const f = make('div', 'shx-f'); f.innerHTML = `<div>Remplace<b>${esc(tierLabel(api, it.def.tier))}</b></div><div>Rang<b>${(it.def.tier | 0) + 1}</b></div><div>${C.animated(C.norm(it.def)) ? 'Animé' : 'Fixe'}<b>${C.animated(C.norm(it.def)) ? '✦ oui' : '—'}</b></div>`; m.body.append(f);
     m.body.append(make('p', 'sh-p', 'Purement visuel : l\'astre garde la taille, le poids et les points de son rang. Tu peux le retirer à tout moment (ici ou dans le Codex).'));
     if (ZN.owns(it.id) && api.sandbox) { const t = make('button', 'shx-ghost', '🧪 Jouer avec dans le bac à sable'); t.addEventListener('click', () => { ZN.equip(it.id, true); api.equipped(ZN.tierOf(it.id)); m.close(); api.sandbox(); }); m.body.append(t); }
-    const cta = make('div', 'shx-cta'), draw = () => { cta.textContent = ''; if (off(it) && state(it) === 'buy') cta.append(make('p', 'sh-p', `<b style="color:#ff6f8f">−${off(it)} %</b> · au lieu de ${fmt(it.was)} ZN`)); cta.append(buyBtn(it, draw)); }; draw(); m.el.append(cta);
+    const cta = make('div', 'shx-cta'); cta.dataset.tuto = 'cta'; const draw = () => { cta.textContent = ''; if (off(it) && state(it) === 'buy') cta.append(make('p', 'sh-p', `<b style="color:#ff6f8f">−${off(it)} %</b> · au lieu de ${fmt(it.was)} ZN`)); cta.append(buyBtn(it, draw)); }; draw(); m.el.append(cta);
   }
   function soon(o) {
     const m = sheet('Bientôt disponible'); m.body.append(ZN.amount(o.zn, 40), make('div', 'shx-nm', esc(o.n)), make('p', 'sh-p', `Le paiement n'est pas encore ouvert : aucun débit n'a été effectué. Quand il le sera, cette offre (${ZN.eur(o.eur)}) créditera ${fmt(o.zn)} ZN sur ton compte.`));
@@ -254,7 +294,7 @@ export function mount(page, api) {
     if (s === 'buy') { if (it.was > it.price) pr.append(make('s', '', fmt(it.was))); pr.append(ZN.amount(it.price, 16)); } else pr.textContent = s === 'eq' ? '✓ ÉQUIPÉ' : '✓ À TOI · ÉQUIPER';
     c.append(pr);
     if (s === 'buy') { if (it.tag) c.append(make('span', 'tg', esc(it.tag).toUpperCase())); if (off(it)) c.append(make('span', 'off', '−' + off(it) + ' %')); }
-    c.addEventListener('click', () => { api.sfx && api.sfx(); detail(it); }); return c;
+    c.dataset.id = it.id; c.addEventListener('click', () => { api.sfx && api.sfx(); detail(it); }); return c;
   }
   // sélection du jour : les mêmes pour tout le monde, renouvelée à minuit (heure locale)
   function daily() {
@@ -323,7 +363,7 @@ export function mount(page, api) {
     // portefeuille : solde + « + » (recharger), Voidium à droite
     const w = make('div', 'sh-wal'), plus = make('button', 'sh-plus', '+'); w.append(ZN.icon(34), make('b', 'zn-n', fmt(ZN.balance())), plus, make('div', 'vd', `${fmt(api.dust())}<small>Voidium</small>`)); body.append(w);
     plus.addEventListener('click', () => { api.sfx && api.sfx(); offersBox && offersBox.scrollIntoView({ behavior: 'smooth' }); });
-    if (api.isAdmin()) { const a = make('div', 'sh-adm'), e = make('button', '', '✏️ Modifier la boutique'), g = make('button', '', '+1 000 ZN (admin)'); e.onclick = editor; g.onclick = () => { ZN.add(1000, 'Admin'); render(); }; a.append(e, g); body.append(a); }
+    if (api.isAdmin()) { const a = make('div', 'sh-adm'), e = make('button', '', '✏️ Modifier la boutique'), g = make('button', '', '+1 000 ZN (admin)'); e.onclick = editor; g.onclick = () => { ZN.add(1000, 'Admin'); render(); }; if (api.tuto) { const t = make('button', '', '🎓 Rejouer le tuto boutique'); t.onclick = () => api.tuto(); a.append(e, g, t); } else a.append(e, g); body.append(a); }
     // vitrine
     const feat = items.find((x) => x.featured) || items[0];
     if (feat) {
@@ -354,9 +394,7 @@ export function mount(page, api) {
       const L = items.filter((x) => filter === 'all' || (filter === 'own' ? ZN.owns(x.id) : filter === 'promo' ? off(x) > 0 : String(x.def.rar | 0) === filter)).sort((a, b) => (b.def.rar | 0) - (a.def.rar | 0) || a.price - b.price);
       const g = make('div', 'sh-g'); L.forEach((it, i) => g.append(card(it, i))); body.append(g); if (!L.length) body.append(make('p', 'sh-p', 'Rien ici pour l\'instant.'));
     }
-    // packs (Voidium)
-    body.append(make('div', 'sh-h', `<b>${esc(conf.packs)}</b><small>en Voidium</small><i></i>`));
-    if (!packsBox) { packsBox = make('div'); body.append(packsBox); api.mountPacks(packsBox); } else body.append(packsBox);
+    // packs : désactivés pour l'instant (déc. 2026, à refaire au niveau du reste du jeu)
     // recharges ZN (argent réel, pas encore ouvert)
     offersBox = make('div', 'sh-h', `<b>${esc(conf.topup)}</b><small>bientôt</small><i></i>`); body.append(offersBox);
     const of = make('div', 'sh-of'); body.append(of); const O = offers(), best = O.reduce((a, o, i) => (o.zn / o.eur > O[a].zn / O[a].eur ? i : a), 0);
@@ -381,5 +419,6 @@ export function mount(page, api) {
       const w = body.querySelector('.sh-wal'); if (!w) return; w.querySelector('.zn-n').textContent = fmt(z); w.querySelector('.vd').innerHTML = `${fmt(d)}<small>Voidium</small>`;
     },
     open(id) { const it = items.find((x) => x.id === id); if (it) detail(it); },
+    items: () => items, ready: () => (loaded ? Promise.resolve() : reload().catch(() => {})), render: () => render(), body,
   };
 }

@@ -25,6 +25,7 @@ export function buy(item) {
   S.own[item.id] = { def: item.def, at: Date.now(), price: item.price }; save(); return 'ok';
 }
 export const equippedOn = (tier) => S.eq[tier] || null;
+export function revoke(id) { if (!S.own[id]) return; for (const t of Object.keys(S.eq)) if (S.eq[t] === id) delete S.eq[t]; delete S.own[id]; save(); } // admin : rejouer le tutoriel
 export const tierOf = (id) => { const o = S.own[id]; return o ? Math.max(0, Math.min(12, (o.def && o.def.tier) | 0)) : -1; };
 export function equip(id, on = true) { const t = tierOf(id); if (t < 0) return false; if (on) S.eq[t] = id; else if (S.eq[t] === id) delete S.eq[t]; save(); return true; }
 export function unequipTier(t) { if (S.eq[t]) { delete S.eq[t]; save(); return true; } return false; }

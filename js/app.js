@@ -5,6 +5,7 @@ import * as QS from './quests.js';
 import * as RANK from './rank.js';
 import * as HOME from './home.js';
 import * as INTRO from './intro.js';
+import * as STUTO from './shoptuto.js';
 import * as GOALS from './goals.js';
 import * as ADMIN from './admin.js';
 import * as INSTALL from './install.js';
@@ -104,6 +105,11 @@ const ev = EVENT.mount({ call: RANK.call, name: RANK.name, askName: RANK.askName
 const packMount = (box) => (packs = PACKUI.mount(box, { info: MINE.packInfo, open: (id) => MINE.packOpen(id), preview: (r, id) => MINE.packOpen(id, true, r), free: MINE.packFree, paintCard: MINE.paintCard, view: MINE.viewCard, buildCard: MINE.buildCard, sfx: { charge: A.packCharge, place: A.packPlace, rise: A.packRise, link: A.packLink, swallow: A.packSwallow, boom: A.packBoom, hit: A.packHit }, vib, toast, quick: () => S.quick, refresh }));
 const vdIcon = VOID.icon('vd-ic');
 let shopUi = null;
+// tutoriel imposé de la Boutique : après la présentation et la partie guidée (nouveaux joueurs), ou au lancement (joueurs déjà là)
+const tutoApi = { zn: ZN, shop: () => shopUi, tab: (i) => { const b = document.querySelectorAll('.hm-tab')[i]; if (b) b.click(); }, codexOn: () => COLL.openTab('familles'), toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), equipped: (t) => { clearTier(t, 'zn'); applySkins(); } };
+const tutoReady = () => !document.documentElement.classList.contains('mn-open') && (!MINE.isNew() || INTRO.seen()) && !document.querySelector('.modal.on, #ob, .shx, .stu-gift');
+const maybeShopTuto = () => { if (STUTO.done() || !tutoReady()) return false; STUTO.maybeStart(tutoApi).catch(() => {}); return true; };
+new MutationObserver(() => { if (!STUTO.done() && !document.documentElement.classList.contains('mn-open')) setTimeout(maybeShopTuto, 1200); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 const openThemes = () => SHOP.themesSheet({ list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview, toast, sfx: A.ui, dust: () => MINE.packInfo().dust, after: () => { const n = $('#o-thn'); const t = MINE.themeList().find((x) => x.on); if (n) n.textContent = t ? t.n : ''; } });
 const goShop = (id) => { const tb = document.querySelectorAll('.hm-tab')[2]; if (tb) tb.click(); if (id && shopUi) setTimeout(() => shopUi.open(id), 80); };
 const goColl = (t) => { const tb = document.querySelectorAll('.hm-tab')[3]; if (tb) tb.click(); setTimeout(() => COLL.openTab(t), 50); };
@@ -113,7 +119,7 @@ HOME.init({ pet: { key: PET.key, badge: PET.badge, open: PET.open }, news: () =>
     { t: 'Nouveau : effets de secteur', s: 'Découvre-les en jouant, équipe-les dans Effets', go: () => goColl('effets') },
     { t: 'Nouvelle boutique', s: 'Des astres uniques en ZN, aperçus dans la cuve', go: () => goShop() }],
   shaker: MINE.shakerInfo, paint: MINE.paintAstre, sfx: A.ui, levelInfo: MINE.levelInfo, openProfile: RANK.openEditorNow, event: ev, economy: () => VOID.modal(MINE.dust(), MINE.ledger()), goShop: () => goShop(),
-  shop: (el) => (shopUi = SHOP.mount(el, { zn: ZN, isAdmin: RANK.isAdmin, call: RANK.admin, toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), tierName: MINE.tierName, dust: () => MINE.packInfo().dust, mountPacks: packMount, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, atelier: () => CRAFT.state().items, skins: applySkins, equipped: (t) => { clearTier(t, 'zn'); applySkins(); }, sandbox: MINE.openSandbox, paint: MINE.paintAstre, themesOpen: () => openThemes() })),
+  shop: (el) => (shopUi = SHOP.mount(el, { zn: ZN, isAdmin: RANK.isAdmin, call: RANK.admin, toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), tierName: MINE.tierName, dust: () => MINE.packInfo().dust, mountPacks: packMount, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, atelier: () => CRAFT.state().items, skins: applySkins, equipped: (t) => { clearTier(t, 'zn'); applySkins(); }, sandbox: MINE.openSandbox, paint: MINE.paintAstre, tuto: () => { const it = shopUi && shopUi.items().find((x) => /lune\s+organique/i.test(x.def.name)); if (it) ZN.revoke(it.id); STUTO.reset(); STUTO.maybeStart(tutoApi, true).catch(() => {}); }, themesOpen: () => openThemes() })),
   collection: (el) => COLL.mount(el, { tierName: MINE.tierName, shop: (t) => ZN.cached().filter((z) => (z.def.tier | 0) === t).map((z) => ({ ...z, own: ZN.owns(z.id), eq: ZN.equippedOn(t) === z.id })), shopThumb: SHOP.thumb, openShop: goShop, fx: { info: MINE.fxInfo, equip: MINE.fxEquip }, frag: { have: MINE.fragments, info: MINE.craftInfo, craft: MINE.craft }, entries: MINE.collectionEntries, paint: MINE.paintAstre, view: MINE.viewCard, skin: { equipable, equip: MINE.equip, of: MINE.skinOf, zn: (t) => ZN.equippedOn(t), znEquip: (id, on) => { ZN.equip(id, on); const t = ZN.tierOf(id); if (on) clearTier(t, 'zn'); applySkins(); } }, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, mountPacks: packMount, toast, vib, sfx: A.ui, icon: vdIcon }),
   challenges: (el) => CHP.mount(el, { goals: { list: GOALS.list, claimGoal: GOALS.claimGoal, claimAll: GOALS.claimAll }, quests: { data: QS.data, claimReward: QS.claimReward, claimAll: QS.claimAll }, daily: { info: MINE.daily, play: MINE.openDaily }, toast, vib, sfx: A.ui, icon: vdIcon }) });
 // l'icône du bouton Profil devient l'astre de profil choisi
@@ -134,7 +140,7 @@ const goFull = () => { const d = document.documentElement; if (!inApp || documen
 document.addEventListener('pointerup', goFull, true);
 sp.addEventListener('pointerup', () => { if (!sp.classList.contains('ready')) return; A.init(); A.resume(); A.ui(); sp.classList.add('out'); setTimeout(() => sp.remove(), 700);
   // premier lancement : présentation animée puis partie guidée ; sinon, simple indice de glissement dans le menu
-  INSTALL.maybe(() => { if (MINE.isNew() && !INTRO.seen()) INTRO.show({ paint: MINE.paintAstre, sfx: A.ui, onPlay: () => MINE.open(), onSkip: () => setTimeout(HOME.hint, 600) }); else setTimeout(HOME.hint, 1400); }); // d'abord le guide d'installation (téléphone, app non installée), puis la présentation
+  INSTALL.maybe(() => { if (MINE.isNew() && !INTRO.seen()) INTRO.show({ paint: MINE.paintAstre, sfx: A.ui, onPlay: () => MINE.open(), onSkip: () => setTimeout(HOME.hint, 600) }); else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400); }); // d'abord le guide d'installation (téléphone, app non installée), puis la présentation
 });
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { /* hors-ligne indisponible */ });
