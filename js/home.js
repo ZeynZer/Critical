@@ -149,6 +149,18 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .hm-tab span{font-size:10px!important}.hm-tab.dot::after{content:'';position:absolute;top:9px;right:calc(50% - 22px);width:9px;height:9px;border-radius:50%;background:#5dffc0;box-shadow:0 0 9px #5dffc0}
 .arming button{pointer-events:none!important;opacity:.4!important;filter:saturate(.4)}
 @media (prefers-reduced-motion:reduce){.hm-core-btn .hm-t,.hm-bh,.hm-gem{animation:none!important}}
+/* pages à contenu (Boutique, Codex, Défis) : toute la page défile d'un bord à l'autre (plus de cadre figé) ; en descendant, la barre du haut s'efface
+   et la barre d'onglets se fait plus discrète ; en remontant, tout revient. Uniquement transform/opacity (carte graphique). */
+.hm-pg.hm-scr{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;justify-content:flex-start;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
+.hm-pg.hm-scr::-webkit-scrollbar{display:none}.hm-pg.hm-scr>*{flex-shrink:0}
+.hm-pg.hm-scr>.sh,.hm-pg.hm-scr>.co,.hm-pg.hm-scr>.chp{flex:none;min-height:auto}
+.hm-pg.hm-scr .sh-body,.hm-pg.hm-scr .co-body,.hm-pg.hm-scr .chp-body{flex:none;min-height:auto;overflow:visible}
+#s-title.hm .hm-tb{transition:transform .38s cubic-bezier(.2,.9,.2,1),opacity .28s}
+#s-title.hm.hm-up .hm-tb{transform:translate3d(0,-86px,0);opacity:0;pointer-events:none}
+#s-title.hm .hm-tabs{transition:transform .38s cubic-bezier(.2,.9,.2,1)}
+#s-title.hm.hm-up .hm-tabs{transform:translate3d(0,8px,0) scale(.9)}
+.hm-fade{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 92px);z-index:5;pointer-events:none;background:linear-gradient(rgba(3,5,14,.94) 35%,rgba(3,5,14,0));opacity:0;transition:opacity .3s,transform .38s cubic-bezier(.2,.9,.2,1);will-change:transform}
+#s-title.hm>.hm-fade{z-index:5}.hm-fade.b{top:auto;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 120px);background:linear-gradient(rgba(3,5,14,0),rgba(3,5,14,.9) 62%);transition:opacity .3s}#s-title.hm>.hm-fade.b{z-index:1}#s-title.hm.hm-cp .hm-fade.b{opacity:1}#s-title.hm.hm-up .hm-fade.b{transform:none}#s-title.hm.hm-sc .hm-fade{opacity:1}#s-title.hm.hm-up .hm-fade{transform:translate3d(0,-62px,0)}
 `;
 
 
@@ -467,11 +479,21 @@ export function init(o = {}) {
     tick = 0; const w = pager.clientWidth || 1, p = pager.scrollLeft / w, n = Math.round(p); pagePos = p; // le fond étoilé ralentit à 15 images/s hors de la page Jouer (étoiles très lentes : invisible)
     hole.style.opacity = Math.max(0, 1 - Math.abs(p - 1) * 1.5).toFixed(3); hole.style.transform = `translate3d(${((1 - p) * 34).toFixed(1)}vw,0,0) rotate(${((1 - p) * 26).toFixed(1)}deg)`;
     ind.style.transform = `translate3d(${(p * (IW || ind.offsetWidth)).toFixed(1)}px,0,0)`;
-    if (n !== cur) { cur = n; tb.forEach((b, i) => b.classList.toggle('on', i === n)); }
+    if (n !== cur) { cur = n; tb.forEach((b, i) => b.classList.toggle('on', i === n)); syncBar(); }
     const vis = pg.map((_, i) => Math.abs(p - i) < 0.999 ? 1 : 0).join(''); // pages hors de l'écran : leurs animations se mettent en pause (elles coûtaient plus que tout le reste)
     if (vis !== shown) { shown = vis; pg.forEach((el, i) => el.classList.toggle('hm-off', vis[i] === '0')); hole.classList.toggle('hm-off', vis[1] === '0'); }
   };
   pager.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(go); }, { passive: true });
+  // barre du haut qui s'efface quand on descend dans une page à contenu (voir .hm-scr)
+  const fade = make('div', 'hm-fade'); scr.insertBefore(fade, scr.firstChild); tabs.before(make('div', 'hm-fade b')); // entre les pages et la barre d'onglets
+  for (const e of [$('.hm-pill', scr), $('#b-set2'), $('.hm-lv', scr), $('.hm-pf', scr)]) if (e) e.classList.add('hm-tb');
+  const setBar = (up, sc) => { scr.classList.toggle('hm-up', up); scr.classList.toggle('hm-sc', sc); };
+  pg.forEach((el, i) => {
+    if (i < 2 || !el.querySelector('.sh,.co,.chp')) return; el.classList.add('hm-scr'); let last = 0, f = 0;
+    el.addEventListener('scroll', () => { if (f) return; f = requestAnimationFrame(() => { f = 0; if (cur !== i) return; const y = el.scrollTop, d = y - last;
+      if (y < 30) setBar(false, y > 4); else if (d > 6) setBar(true, true); else if (d < -10) setBar(false, true); if (Math.abs(d) > 6 || y < 30) last = y; }); }, { passive: true });
+  });
+  const syncBar = () => { const el = pg[cur], on = !!(el && el.classList.contains('hm-scr')); scr.classList.toggle('hm-cp', on); setBar(false, on && el.scrollTop > 4); };
   const park = () => { IW = ind.offsetWidth; pager.style.scrollBehavior = 'auto'; pager.scrollLeft = cur * pager.clientWidth; pager.style.scrollBehavior = ''; go(); }; // garde la page courante quand la taille change (barre d'adresse du navigateur, rotation)
   window.addEventListener('resize', park); requestAnimationFrame(park);
 }
