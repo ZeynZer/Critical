@@ -220,7 +220,7 @@ async function pulse() { // « je suis là » toutes les 30 s ; renvoie une éve
   if (!ready() || !st.name || document.hidden) return;
   if (st.lvSent !== H.level()) pushProfile(); // le niveau a changé : on le republie
   try {
-    const r = await rpc('pulse', { p_secret: secret() }), d = r && r.duel; { const was = st.admin; st.admin = !!(r && r.admin); if (was !== st.admin) window.dispatchEvent(new Event('critical:admin')); } // statut admin connu : les réglages réservés (Givre, verre liquide…) se réappliquent
+    const r = await rpc('pulse', { p_secret: secret() }), d = r && r.duel; { const was = st.admin, wc = st.craft; st.admin = !!(r && r.admin); st.craft = !!(r && r.craft); if (r) try { localStorage.setItem('critical.craft.v1', st.craft ? '1' : '0'); } catch {} if (was !== st.admin || wc !== st.craft) window.dispatchEvent(new Event('critical:admin')); } // statut admin connu : les réglages réservés (Givre, verre liquide…) se réappliquent
     if (r && r.gift && !giftBusy) { giftBusy = true; try { const g = await rpc('claim_gift', { p_secret: secret(), p_id: r.gift.id }); H.receive(g.eclats, g.xp, g.note, g.pack, g.packs); } catch (e) { /* déjà pris ou hors ligne */ } giftBusy = false; } // cadeau de l'administrateur : encaissé une seule fois, confirmé par le serveur
     if (r && r.msg && r.msg.id !== st.msgSeen && H.canNotify()) { st.msgSeen = r.msg.id; save(); showBanner(r.msg.text, true); } // annonce : montrée une fois
     if (d && d.code !== lastInv && H.canNotify()) { lastInv = d.code; showBanner(`${d.from} te défie en ${d.code && d.code[0] === 'Z' ? 'duel de cuve (Elo)' : 'duel 1v1'}`, false); invT = setTimeout(hideInv, 20000); }
@@ -236,6 +236,8 @@ async function answer(ok) {
   catch (e) { H.toast(ERR[e.message] || ERR.network); }
 }
 export const isAdmin = () => !!st.admin;
+// Accès à l'Atelier d'astres donné par l'admin (players.can_craft) ; mémorisé pour l'avoir dès le démarrage, hors ligne compris.
+export const canCraft = () => st.craft != null ? !!st.craft : (() => { try { return localStorage.getItem('critical.craft.v1') === '1'; } catch { return false; } })();
 export const secretKey = () => secret(); // identité de l'appareil : sert aussi de code de récupération de la sauvegarde cloud (cloud.js)
 export const call = (fn, args = {}) => rpc(fn, { p_secret: secret(), ...args }).catch((e) => { throw new Error(ERR[e.message] || e.message); }); // appel authentifié pour les modules (événement…)
 export const openEditorNow = () => { if (!st.name) return askName(); openEditor(); };

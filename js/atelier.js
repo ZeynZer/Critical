@@ -1,6 +1,7 @@
-// Atelier d'astres (administrateur) : créer ses propres astres — forme, surface en couches, lumière, verre, atmosphère,
+// Atelier d'astres (administrateur, et joueurs à qui l'admin l'a ouvert) : créer ses propres astres — forme, surface en couches, lumière, verre, atmosphère,
 // anneaux, effets, animation, finition — et les utiliser dans la partie (purement visuel). Rendu : js/craft.js.
-// Importé à la demande depuis la console admin : volontairement absent de CORE (sw.js).
+// Importé à la demande (console admin, ou carte du Codex pour les joueurs autorisés) : volontairement absent de CORE (sw.js).
+// api.synced() : recopie la bibliothèque sur le serveur (joueurs autorisés) ; api.others() : créations des joueurs (admin).
 import * as C from './craft.js';
 import { TIERS } from './fusion.js';
 
@@ -230,8 +231,9 @@ function saveItem(silent) {
   const S = C.state(), d = C.clone(def); let it = cur && S.items.find((i) => i.id === cur);
   if (it) { it.def = d; it.at = Date.now(); } else { if (S.items.length >= 60) { api.toast('Bibliothèque pleine (60)'); return null; } cur = Date.now().toString(36) + Math.floor(Math.random() * 99); it = { id: cur, def: d, at: Date.now() }; S.items.unshift(it); }
   C.save(S); unsaved = false; markSave(); try { localStorage.setItem(DRAFT, JSON.stringify({ def, cur })); } catch (e) { /* ignore */ }
-  if (Object.values(S.eq).includes(cur)) api.applied && api.applied(); if (!silent) api.toast('Enregistré dans ta bibliothèque'); info(); return cur;
+  if (Object.values(S.eq).includes(cur)) api.applied && api.applied(); if (!silent) api.toast('Enregistré dans ta bibliothèque'); info(); sync(); return cur;
 }
+const sync = () => { if (api && api.synced) api.synced(); };
 function thumbs(list) { let i = 0; const step = () => { if (!root || i >= list.length) return; const [cv, d] = list[i++]; const x = cv.getContext('2d'), s = cv.width; x.clearRect(0, 0, s, s); try { C.draw(x, C.norm(d), s / 2, s / 2, s / 2 / (C.extent(C.norm(d)) + 0.1), 1.2, { max: 160, q: 'game' }); } catch (e) { /* ignore */ } setTimeout(step, 0); }; step(); }
 function library() {
   const sh = $('div', 'sheet'), top = $('div', 'at-top'), b = $('div', 'at-body'); top.append(BTN('←', 'ib', () => sh.remove()), $('h2', '', 'Bibliothèque')); sh.append(top, b); root.append(sh);
@@ -245,14 +247,24 @@ function library() {
       const el = $('div', 'it' + (it.id === cur ? ' sel' : '')), cv = $('canvas'); cv.width = cv.height = 180; el.append(cv, $('div', '', it.def.name || 'Astre'));
       const eq = Object.entries(S.eq).find(([, id]) => id === it.id); if (eq) el.append($('span', 'bd', 'rang ' + (+eq[0] + 1)));
       const acts = $('div', 'acts');
-      acts.append(BTN('⧉', '', (e) => { e.stopPropagation(); const S2 = C.state(); S2.items.unshift({ id: Date.now().toString(36) + 'c', def: C.clone(it.def), at: Date.now() }); S2.items[0].def.name = (it.def.name + ' (copie)').slice(0, 32); C.save(S2); fill(); }, 'Dupliquer'),
-        BTN('🗑', '', (e) => { e.stopPropagation(); if (!confirm('Supprimer « ' + it.def.name + ' » ?')) return; const S2 = C.state(); S2.items = S2.items.filter((x) => x.id !== it.id); for (const [k, v] of Object.entries(S2.eq)) if (v === it.id) delete S2.eq[k]; C.save(S2); if (cur === it.id) cur = null; api.applied && api.applied(); fill(); }, 'Supprimer'));
+      acts.append(BTN('⧉', '', (e) => { e.stopPropagation(); const S2 = C.state(); S2.items.unshift({ id: Date.now().toString(36) + 'c', def: C.clone(it.def), at: Date.now() }); S2.items[0].def.name = (it.def.name + ' (copie)').slice(0, 32); C.save(S2); sync(); fill(); }, 'Dupliquer'),
+        BTN('🗑', '', (e) => { e.stopPropagation(); if (!confirm('Supprimer « ' + it.def.name + ' » ?')) return; const S2 = C.state(); S2.items = S2.items.filter((x) => x.id !== it.id); for (const [k, v] of Object.entries(S2.eq)) if (v === it.id) delete S2.eq[k]; C.save(S2); if (cur === it.id) cur = null; api.applied && api.applied(); sync(); fill(); }, 'Supprimer'));
       el.append(acts); el.onclick = () => { load(it.def, it.id); sh.remove(); }; g1.append(el); jobs.push([cv, it.def]);
     }
-    b.append(g1, $('div', 'h', 'Modèles'));
+    b.append(g1); const box = api.others ? $('div') : null; if (box) b.append(box); b.append($('div', 'h', 'Modèles'));
     const g2 = $('div', 'lib');
     for (const p of C.PRESETS) { const el = $('div', 'it'), cv = $('canvas'); cv.width = cv.height = 180; el.append(cv, $('div', '', p.name)); el.onclick = () => { load(p); sh.remove(); }; g2.append(el); jobs.push([cv, p]); }
-    b.append(g2); thumbs(jobs);
+    b.append(g2);
+    if (box) { box.append($('div', 'note', 'Créations des joueurs…'));
+      api.others().then((rows) => { if (!root || !box.isConnected) return; box.innerHTML = ''; const by = new Map(); for (const r of Array.isArray(rows) ? rows : []) { if (!r || !r.def) continue; if (!by.has(r.name)) by.set(r.name, []); by.get(r.name).push(r); }
+        if (!by.size) { box.append($('div', 'h', 'Créés par les joueurs'), $('div', 'note', 'Aucune création pour l\'instant. Donne l\'accès dans Console › Outils › Accès à l\'Atelier.')); return; }
+        const more = [];
+        for (const [name, list] of by) { box.append($('div', 'h', 'Créés par ' + name + ' (' + list.length + ')')); const g = $('div', 'lib');
+          for (const r of list) { const el = $('div', 'it'), cv = $('canvas'); cv.width = cv.height = 180; el.append(cv, $('div', '', r.def.name || 'Astre')); el.onclick = () => { const d = C.clone(r.def); d.name = String(d.name || 'Astre').slice(0, 32); load(d); unsaved = true; markSave(); sh.remove(); api.toast('Création de ' + name + ' ouverte : « Enregistrer » pour la garder'); }; g.append(el); more.push([cv, r.def]); }
+          box.append(g); }
+        thumbs(more);
+      }).catch(() => { if (box.isConnected) box.innerHTML = ''; }); }
+    thumbs(jobs);
   };
   fill();
 }
@@ -327,5 +339,5 @@ export function open(a) {
   if (d && d.def) { load(d.def, d.cur || null); } else load(C.PRESETS[0]);
   footer(); lastT = 0; raf = requestAnimationFrame(frame);
 }
-export function close() { cancelAnimationFrame(raf); raf = 0; if (root) root.remove(); root = null; cv = cx = view = body = foot = infoEl = null; }
+export function close() { if (root) sync(); cancelAnimationFrame(raf); raf = 0; if (root) root.remove(); root = null; cv = cx = view = body = foot = infoEl = null; }
 export function _dbg() { return { def, cur, cost, tab, set: (p, v) => { set(def, p, v); touch(true); commit(); renderTab(); }, tabTo: (k) => { tab = k; renderTab(); } }; }
