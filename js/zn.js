@@ -24,6 +24,10 @@ export function buy(item) {
   if (!spend(item.price, 'Achat ' + ((item.def && item.def.name) || ''))) return 'poor';
   S.own[item.id] = { def: item.def, at: Date.now(), price: item.price }; save(); return 'ok';
 }
+export function buyMany(list, price, why = 'Pack') { // pack d'astres : un seul paiement, chaque astre manquant devient à toi
+  const L = (list || []).filter((it) => it && it.id && !S.own[it.id]); if (!L.length) return 'owned';
+  if (!spend(price, why)) return 'poor'; const at = Date.now(); for (const it of L) S.own[it.id] = { def: it.def, at, price: 0, pack: String(why).slice(0, 40) }; save(); return 'ok';
+}
 export const equippedOn = (tier) => S.eq[tier] || null;
 export function revoke(id) { if (!S.own[id]) return; for (const t of Object.keys(S.eq)) if (S.eq[t] === id) delete S.eq[t]; delete S.own[id]; save(); } // admin : rejouer le tutoriel
 export const tierOf = (id) => { const o = S.own[id]; return o ? Math.max(0, Math.min(12, (o.def && o.def.tier) | 0)) : -1; };
