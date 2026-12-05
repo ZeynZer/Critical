@@ -49,7 +49,7 @@ function hueMat(deg, sat) { // rotation de teinte + saturation (matrice 3×3)
 }
 
 // ---------- modèle ----------
-export const KINDS = [['solid', 'Uni'], ['fbm', 'Nuages / continents'], ['ridged', 'Montagnes'], ['bands', 'Bandes gazeuses'], ['swirl', 'Tourbillons'], ['cells', 'Cellules'], ['cracks', 'Fissures'], ['craters', 'Cratères'], ['crystal', 'Cristaux'], ['marble', 'Marbre'], ['spots', 'Taches'], ['stripes', 'Rayures'], ['grid', 'Grille néon'], ['poles', 'Calottes polaires'], ['veins', 'Veines'], ['flesh', 'Chair']];
+export const KINDS = [['solid', 'Uni'], ['fbm', 'Nuages / continents'], ['ridged', 'Montagnes'], ['bands', 'Bandes gazeuses'], ['swirl', 'Tourbillons'], ['cells', 'Cellules'], ['cracks', 'Fissures'], ['craters', 'Cratères'], ['crystal', 'Cristaux'], ['marble', 'Marbre'], ['spots', 'Taches'], ['stripes', 'Rayures'], ['grid', 'Grille néon'], ['poles', 'Calottes polaires'], ['veins', 'Veines'], ['flesh', 'Chair'], ['storm', 'Grande tache']];
 export const FORMS = [['rond', 'Sphère'], ['bosse', 'Bosselée'], ['lobes', 'Lobes'], ['etoile', 'Étoile'], ['poly', 'Polygone'], ['goutte', 'Goutte'], ['coeur', 'Cœur']];
 export const MODES = [['normal', 'Normal'], ['add', 'Ajout'], ['mul', 'Multiplier'], ['screen', 'Écran']];
 export const RSTYLE = [['plein', 'Plein'], ['poussiere', 'Poussière'], ['disque', 'Disque brûlant'], ['neon', 'Néon']];
@@ -62,7 +62,7 @@ export function base() {
     v: 1, name: 'Mon astre', desc: '', tier: 4, rar: 2,
     shape: { form: 'rond', amp: 0.12, k: 5, seed: 3, rot: 0, squash: 1, size: 1, incl: 18, roll: -16, facets: 0, toon: 0, pixel: 0 },
     layers: [layer('solid', ['#2c4f9e', '#3d6cc8'])],
-    light: { az: 140, el: 35, int: 1.15, col: '#fff3e0', amb: 0.16, ambCol: '#5468c8', spec: 0.35, shin: 28, specCol: '#ffffff', rim: 0.35, rimCol: '#8fc7ff', rimPow: 3, term: 0.12, night: 0.6 },
+    light: { az: 140, el: 35, int: 1.15, col: '#fff3e0', amb: 0.16, ambCol: '#5468c8', spec: 0.35, shin: 28, specCol: '#ffffff', rim: 0.35, rimCol: '#8fc7ff', rimPow: 3, term: 0.12, night: 0.6, limb: 0 },
     glass: { on: false, alpha: 0.3, ior: 1.45, refr: 0.75, frost: 0, tint: '#c4ecff', fres: 0.9, streak: 0, caustic: 0.4, core: 0, coreCol: '#ff7ad9' },
     atmo: { glow: 0.35, glowCol: '#79bfff', halo: 0.2, haloCol: '#4f8cff', haloSize: 0.6, corona: 0, coronaCol: '#ffae3d', rays: 0, raysN: 10, rayLen: 1.2, rayCol: '#fff0b0', spikes: 0, spikeCol: '#ffffff' },
     rings: [],
@@ -106,6 +106,9 @@ function layerF(l, px, py, pz, S) {
       return Math.max(1 - sstep(0, w, a), 0.75 * (1 - sstep(0, w * 0.6, b))); }
     case 'flesh': { // chair : lobes bombés séparés par des plis sombres et humides
       const w = worley(wx, wy, wz, S), e = sstep(0, 0.42, w.f2 - w.f1); return clamp(0.08 + 0.92 * Math.sqrt(e) * (0.75 + 0.5 * (fbm(x * 2, y * 2, z * 2, 3, S + 4) - 0.5)), 0, 1); }
+    case 'storm': { // une seule grande tempête ovale (façon Grande Tache rouge), tourbillon intérieur
+      const lon = Math.atan2(px, pz), lat = Math.asin(clamp(py, -1, 1)), sz = 1 / Math.max(0.3, sc), ex = (lon - 0.6) / (0.42 * sz), ey = (lat + 0.38) / (0.19 * sz), d = Math.sqrt(ex * ex + ey * ey);
+      if (d >= 1.25) return 0; const sw = Math.cos(d * 9 - Math.atan2(ey, ex) * 2 + 6 * (fbm(wx * 2, wy * 2, wz * 2, 3, S) - 0.5)); return clamp((1 - sstep(0.7, 1.2, d)) * (0.78 + 0.22 * sw), 0, 1); }
     case 'poles': return clamp(Math.abs(py) * 1.15 + (fbm(wx, wy, wz, oc, S) - 0.5) * 0.5 * (0.4 + l.warp), 0, 1);
   }
   return 0.5;
@@ -139,9 +142,13 @@ function buildMap(layers, MW) {
   }
   const dl = drift.map((l) => { const c = new Float32Array(N * 4), lt = lut(l.c); for (let j = 0; j < MH; j++) { const lat = (0.5 - (j + 0.5) / MH) * Math.PI, cl = Math.cos(lat), py = Math.sin(lat); for (let i = 0; i < MW; i++) { const lon = ((i + 0.5) / MW - 0.5) * TAU, o = (j * MW + i) * 4; let f = layerF(l, Math.sin(lon) * cl, py, Math.cos(lon) * cl, l.seed | 0); f = clamp((f - 0.5) * l.contrast + 0.5, 0, 1); const q = ((f * 255) | 0) * 3; c[o] = lt[q]; c[o + 1] = lt[q + 1]; c[o + 2] = lt[q + 2]; c[o + 3] = (l.cover >= 1 ? 1 : sstep(1 - l.cover - l.soft, 1 - l.cover + l.soft + 1e-3, f)) * l.op; } } return { c, drift: l.drift, mode: l.mode, emit: l.emit }; });
   m = { MW, MH, alb, em: hasEm ? em : null, spec: hasSpec ? spec : null, gu, gn, dl };
-  MAPS.set(key, m); if (MAPS.size > 10) MAPS.delete(MAPS.keys().next().value);
+  MAPS.set(key, m); if (MAPS.size > 24) MAPS.delete(MAPS.keys().next().value);
   return m;
 }
+// Cartes calculées dans un fil séparé (js/realw.js) : bake() là-bas, adopt() ici (même clé que buildMap)
+export function bake(layers, MW) { return buildMap(layers, MW); }
+export function adopt(layers, MW, m) { const key = MW + JSON.stringify(layers); if (!MAPS.has(key)) { MAPS.set(key, m); if (MAPS.size > 24) MAPS.delete(MAPS.keys().next().value); } }
+export function hasMap(layers, MW) { return MAPS.has(MW + JSON.stringify(layers)); }
 
 // ---------- silhouette ----------
 function rhoFn(sh, t, an) {
@@ -243,7 +250,7 @@ function renderBody(d, D, t, q) {
     }
   };
   const soft = (x) => (x > 0.8 ? 0.8 + 0.2 * (1 - Math.exp((0.8 - x) * 5)) : x);
-  const { n, P: PX, A, U, V, N, T, DIF, SPG, RIM, UG, VG, CAU, STR, GA } = g;
+  const { n, P: PX, A, U, V, N, T, DIF, SPG, RIM, UG, VG, CAU, STR, GA, Z } = g, limb = L.limb || 0;
   for (let k = 0; k < n; k++) {
     sample(U[k], V[k], o);
     let dif = DIF[k], spg = SPG[k];
@@ -259,6 +266,7 @@ function renderBody(d, D, t, q) {
     spk *= glass ? 2.2 * I : I; const rim = RIM[k];
     let r = ar * (ambR + lr * lit) + e0 * nf + scl[0] * spk + rc[0] * rim, gg = ag * (ambG + lg * lit) + e1 * nf + scl[1] * spk + rc[1] * rim, b = ab * (ambB + lb * lit) + e2 * nf + scl[2] * spk + rc[2] * rim;
     if (glass) { const cs = CAU[k], s = STR[k]; r += lc[0] * cs * tint[0] + s; gg += lc[1] * cs * tint[1] + s; b += lc[2] * cs * tint[2] + s; alpha = Math.min(1, alpha + cs * 0.5 + s * 0.6 + spk * 0.7); }
+    if (limb) { const f = 1 - limb * (1 - Math.sqrt(Z[k])); r *= f; gg *= f; b *= f; } // assombrissement centre-bord (étoiles)
     const R2 = soft(((Mh[0] * r + Mh[1] * gg + Mh[2] * b - 0.5) * con + 0.5) * br), G2 = soft(((Mh[3] * r + Mh[4] * gg + Mh[5] * b - 0.5) * con + 0.5) * br), B2 = soft(((Mh[6] * r + Mh[7] * gg + Mh[8] * b - 0.5) * con + 0.5) * br);
     const p = PX[k] * 4; out[p] = R2 * 255; out[p + 1] = G2 * 255; out[p + 2] = B2 * 255; out[p + 3] = alpha * 255;
   }

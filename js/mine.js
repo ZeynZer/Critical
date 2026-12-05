@@ -8,6 +8,8 @@ import { PACKS, draw as drawPack } from './packs.js';
 import * as SK from './skills.js';
 import * as BOT from './bot.js';
 import * as LQ from './liquid.js';
+import * as REAL from './real.js';
+setTimeout(() => REAL.warm(), 2500); // astres réalistes : cartes de surface et rayons des trous noirs préparés en tâche de fond après le démarrage
 import * as IM from './immersive.js';
 import { channel } from './realtime.js';
 
@@ -394,14 +396,16 @@ function obsSprite(tier, ob) { // ob.anim : apparence animée (Atelier d'astres)
     const r = F.TIERS[tier].r * B.u, h = r * (ob.ext || 1.3), k = DPR * Math.min(1, 1.6 / (ob.ext || 1.3)), c = document.createElement('canvas'); c.width = c.height = Math.ceil(h * 2 * k); const x = c.getContext('2d'); x.scale(k, k);
     s = { spr: c, x, h, r, st: -1 }; obsSpr.set(key, s);
   }
-  const st = ob.anim ? Math.floor((FN + tier) / 4) : 0; // 15 fois/s, rangs décalés pour étaler le travail
+  const st = ob.anim ? Math.floor((FN + tier) / (ob.div || 4)) : 0; // 15 fois/s (ob.div = 4), rangs décalés pour étaler le travail
   if (s.st !== st) { s.st = st; s.x.clearRect(0, 0, s.h * 2, s.h * 2); try { ob.paint(s.x, s.h, s.h, s.r, T); } catch (e) { /* ignore */ } }
   return s;
 }
 function drawItem(it, x, y, sc = 1, ang = 0, u = B.u) {
-  const ob = it.k === 'c' && !it.v && !it.ns && OBSK[it.tier];
-  if (ob) { const s = obsSprite(it.tier, ob), k = sc * (u / B.u) * (it.r ? it.r / F.TIERS[it.tier].r : 1), h = s.h * k; ctx.drawImage(s.spr, x - h, y - h, h * 2, h * 2);
-    if (ob.rar >= 2) { ctx.fillStyle = '#fff'; const R = (h / (ob.ext || 1.3)) * 1.1; for (let i = 0; i < 4; i++) { const a = T * 1.5 + i * 1.57, tw = 2 + 1.5 * Math.sin(T * 6 + i), px = x + Math.cos(a) * R, py = y + Math.sin(a) * R * 0.85; ctx.fillRect(px - tw, py - 0.6, tw * 2, 1.2); ctx.fillRect(px - 0.6, py - tw, 1.2, tw * 2); } }
+  // apparence : Observatoire / Atelier / Boutique ZN si équipée, sinon l'astre réaliste de base (js/real.js : déc. 2026, remplace les anciens dessins et variantes)
+  const gv = !it.v && !it.ns && sv.skin[it.tier] ? sv.skin[it.tier] : it.v | 0, VV = gv && it.tier < F.MAX_TIER && VAR[it.tier] && VAR[it.tier][gv], ob = it.k === 'c' && ((!it.v && !it.ns && OBSK[it.tier]) || REAL.skin(it.tier, gv, VV ? (gv === 9 ? 'prism' : VV[1]) : null));
+  if (ob) { const s = obsSprite(it.tier, ob), k = sc * (u / B.u) * (it.r ? it.r / F.TIERS[it.tier].r : 1), h = s.h * k;
+    if (ob.rot && ang) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.drawImage(s.spr, -h, -h, h * 2, h * 2); ctx.restore(); } else ctx.drawImage(s.spr, x - h, y - h, h * 2, h * 2);
+    if (ob.rar >= 2 || (gv && it.tier !== F.MAX_TIER)) { ctx.fillStyle = '#fff'; const R = (h / (ob.ext || 1.3)) * 1.1; for (let i = 0; i < 4; i++) { const a = T * 1.5 + i * 1.57, tw = 2 + 1.5 * Math.sin(T * 6 + i), px = x + Math.cos(a) * R, py = y + Math.sin(a) * R * 0.85; ctx.fillRect(px - tw, py - 0.6, tw * 2, 1.2); ctx.fillRect(px - 0.6, py - tw, 1.2, tw * 2); } }
     return; }
   if (it.k === 'c') {
     const v = !it.v && !it.ns && sv.skin[it.tier] ? sv.skin[it.tier] : it.v | 0, s = sprite(it.tier, v), k = sc * (u / B.u) * (it.r ? it.r / F.TIERS[it.tier].r : 1), h = s.h * k; // it.r : la géante rouge enfle
@@ -881,9 +885,10 @@ export function astreInfo(key) { // nom, rareté (-1 = courant) et couleur d'un 
 export function paintAstre(c, key, px, live, free) { // free : pas de plafond à la taille de la cuve de jeu (le sprite remplit sa toile : l'appelant le redimensionne)
   const k = parseKey(key); if (!k) return;
   const d = Math.min(window.devicePixelRatio || 1, 2); c.width = c.height = Math.round(px * d); c.style.width = c.style.height = px + 'px';
+  if (!REAL.ready(k.tier, k.v)) { REAL.when(k.tier, k.v, () => paintAstre(c, key, px, live, free)); return false; } // astre réaliste pas encore calculé : dessiné dès qu'il l'est
   const keep = ctx, t0 = T; ctx = c.getContext('2d'); ctx.scale(d, d); if (live) { T = performance.now() / 1000; FN += 2; }
   drawItem({ k: 'c', tier: k.tier, v: k.v, ns: true }, px / 2, px / 2, 1, 0, free ? px * 0.36 / F.TIERS[k.tier].r : Math.min(B.u, px * 0.36 / F.TIERS[k.tier].r)); // jamais plus grand que le sprite : pas de flou
-  ctx = keep; T = t0;
+  ctx = keep; T = t0; return true;
 }
 function showCodex() {
   const g = $('#mn-cx'); g.innerHTML = ''; const all = entries(); let n = 0;
@@ -1430,7 +1435,7 @@ export { showCodex as openCodex };
 export function open(fresh) { // fresh : on va lancer autre chose qu'une partie normale (défi du jour)
   isOpen = true; sprites.clear(); $('#mn').classList.add('on'); document.documentElement.classList.add('mn-open'); lowFx = (navigator.hardwareConcurrency || 4) <= 4;
   G = null; let old = null; try { old = JSON.parse(localStorage.getItem(RUN) || 'null'); } catch (e) { /* ignore */ }
-  resize(); for (let t = 0; t <= F.MAX_TIER; t++) { try { sprite(t, sv.skin[t] || 0); } catch (e) { /* ignore */ } } // tous les astres préparés d'avance : plus d'à-coup quand un nouveau rang apparaît
+  resize(); REAL.warm(); // astres réalistes préparés en tâche de fond (déjà fait au démarrage le plus souvent)
   tut = -1; $('#mn').classList.remove('tut');
   if (fresh === true) { /* l'appelant crée sa partie */ }
   else if (!sv.tut) { newRun(7); tut = 0; $('#mn').classList.add('tut'); } // première fois : partie guidée
