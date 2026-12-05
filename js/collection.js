@@ -20,6 +20,7 @@ const CSS = `
 .co-c.lock{opacity:.4;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)}.co-c b{font-size:10.5px;line-height:1.15;text-align:center}.co-c small{font:700 8.5px var(--disp);letter-spacing:.06em;color:var(--c)}.co-c canvas{display:block}.co-c .q{width:46px;height:46px;display:grid;place-items:center;font:900 20px var(--disp);color:rgba(255,255,255,.35)}
 .co-c .bd{position:absolute;top:5px;right:6px;font:900 9px var(--disp);color:#5dffc0}.co-c .cp{position:absolute;top:5px;left:7px;font:800 9px var(--disp);color:rgba(255,255,255,.6)}.co-c .ab{position:absolute;bottom:4px;right:6px;font-size:9px;color:#ffc247}
 .co-c.craft{opacity:.62;border-style:dashed}.co-c.craft small{color:var(--c)}.co-fr b{color:#c79bff}.co-cr{align-items:center;text-align:center;gap:6px}.co-cr canvas{width:96px;height:96px}.co-crn{font-size:16px}.co-cr .btns button:disabled{opacity:.45}
+.cx-atl{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;color:#fff;text-align:left;background:linear-gradient(135deg,rgba(255,194,71,.2),rgba(255,79,216,.16) 55%,rgba(77,243,255,.14));border:1px solid rgba(255,194,71,.45);transition:transform .15s}.cx-atl:active{transform:scale(.97)}.cx-atl i{width:38px;height:38px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7d6,#ffc247 30%,#ff4fd8 65%,#3a1060);box-shadow:0 0 16px -2px rgba(255,194,71,.7)}.cx-atl span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cx-atl b{font:800 14px var(--disp)}.cx-atl small{font-size:11px;color:rgba(255,255,255,.65)}.cx-atl em{font-style:normal;font-size:22px;color:rgba(255,255,255,.5)}
 .co-c{contain:layout style}
 .co-c.r2{box-shadow:0 0 12px -6px var(--c)}
 .co-c.r3{box-shadow:0 0 16px -5px var(--c),inset 0 0 16px -9px var(--c)}
@@ -206,6 +207,7 @@ export function mount(page, api) {
     const all = api.entries().filter((e) => e.v === 0 || e.tier < 0), base = all.filter((e) => e.tier >= 0).sort((a, b) => a.tier - b.tier), found = base.filter((e) => e.ok).length, pc = Math.round(found / Math.max(1, base.length) * 100);
     const sum = make('div', 'cx-sum'), ring = make('div', 'cx-ring', `<b>${pc}<small>%</small></b>`); ring.style.setProperty('--p', pc);
     sum.append(ring, make('div', 'cx-st', `<b>${found} / ${base.length}</b><small>astres découverts</small>`)); body.append(sum);
+    if (api.atelier && api.atelier.can()) { const a = make('button', 'cx-atl', '<i></i><span><b>Atelier d\'astres</b><small>Crée tes propres astres et joue avec</small></span><em>›</em>'); a.addEventListener('click', () => { if (api.vib) api.vib(8); api.atelier.open(); }); body.append(a); }
     body.append(make('p', 'co-p', '<b>Touche</b> un astre pour le voir en grand · ses apparences de la Boutique s\'équipent d\'un toucher.'));
     for (const e of base) body.append(astreCard(e, e.tier));
     const sec = all.filter((e) => e.tier < 0);
@@ -217,5 +219,6 @@ export function mount(page, api) {
     if (S.tab === 'effets') effets(); else families();
     body.scrollTop = sc;
   }
+  window.addEventListener('critical:admin', () => { if (S.tab !== 'effets') render(); });
   render(); return { refresh() { if (S.tab !== 'cards' || !page.contains(document.activeElement)) render(); } };
 }

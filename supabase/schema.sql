@@ -33,6 +33,8 @@ alter table public.players alter column old_level set default 0;
 alter table public.players alter column level set default 0;
 -- administration : un seul compte (le tien) reçoit is_admin, à la main : update players set is_admin = true where lower(name) = 'zeyn';
 alter table public.players add column if not exists is_admin boolean not null default false;
+-- Atelier d'astres : l'admin peut l'ouvrir à des joueurs choisis (ils créent, ne publient rien en boutique)
+alter table public.players add column if not exists can_craft boolean not null default false;
 alter table public.players add column if not exists banned boolean not null default false;
 -- reprise de compte après un changement de domaine : ouverte à la main, par pseudo, pour une durée limitée (voir claim_player)
 alter table public.players add column if not exists claim_until timestamptz;
@@ -254,16 +256,16 @@ end $$;
 -- « Je suis là » (toutes les ~30 s tant que l'appli est ouverte) : renvoie l'invitation de duel éventuelle (valable 2 minutes).
 create or replace function public.pulse(p_secret text) returns json
 language plpgsql security definer set search_path = public as $$
-declare v_id uuid; v_out json; v_admin boolean; v_gift json; v_msg json;
+declare v_id uuid; v_out json; v_admin boolean; v_gift json; v_msg json; v_craft boolean;
 begin
-  update players set seen_at = now() where secret_hash = critical_hash(p_secret) returning id, is_admin into v_id, v_admin;
+  update players set seen_at = now() where secret_hash = critical_hash(p_secret) returning id, is_admin, can_craft into v_id, v_admin, v_craft;
   if v_id is null then return null; end if;
   delete from challenges where at < now() - interval '2 minutes';
   select json_build_object('from', pf.name, 'code', c.code, 'age', extract(epoch from now() - c.at)) into v_out
     from challenges c join players pf on pf.id = c.from_id where c.to_id = v_id;
   select json_build_object('id', g.id, 'eclats', g.eclats, 'xp', g.xp, 'note', g.note, 'pack', g.pack, 'packs', g.pack_n) into v_gift from gifts g where g.to_id = v_id and not g.claimed order by g.id limit 1;
   select json_build_object('id', a.id, 'text', a.text) into v_msg from announcements a where a.until > now() order by a.id desc limit 1;
-  return json_build_object('duel', v_out, 'admin', v_admin, 'gift', v_gift, 'msg', v_msg);
+  return json_build_object('duel', v_out, 'admin', v_admin, 'gift', v_gift, 'msg', v_msg, 'craft', coalesce(v_craft, false) or v_admin);
 end $$;
 
 -- Liker / ne plus liker le profil d'un joueur (pas soi-même ; 30 changements par heure au plus).
@@ -999,3 +1001,61 @@ begin
 end $$;
 revoke all on function public.shop_list(), public.shop_get(), public.admin_shop_set(text, jsonb), public.admin_shop_conf(text, jsonb) from public, anon, authenticated;
 grant execute on function public.shop_list(), public.shop_get(), public.admin_shop_set(text, jsonb), public.admin_shop_conf(text, jsonb) to anon, authenticated;
+
+-- ============================== Atelier partagé (déc. 2026) ==============================
+-- L'admin ouvre l'Atelier d'astres à des joueurs choisis (players.can_craft). Leurs créations sont recopiées ici
+-- (toute la bibliothèque d'un coup, 60 astres au plus) pour que l'admin les voie dans son Atelier : « Créés par … ».
+-- Rien n'est publié en boutique : seul l'admin le fait, avec ses propres outils.
+create table if not exists public.crafted (
+  player_id uuid not null references public.players(id) on delete cascade, cid text not null, def jsonb not null,
+  updated_at timestamptz not null default now(), primary key (player_id, cid)
+);
+alter table public.crafted enable row level security; revoke all on public.crafted from anon, authenticated;
+
+create or replace function public.craft_sync(p_secret text, p_items jsonb) returns json
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_ok boolean; it jsonb; n integer := 0;
+begin
+  select id, can_craft or is_admin into v_id, v_ok from players where secret_hash = critical_hash(p_secret);
+  if v_id is null then raise exception 'unknown_player'; end if;
+  if not v_ok then raise exception 'not_allowed'; end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 60 or octet_length(p_items::text) > 900000 then raise exception 'invalid_items'; end if;
+  for it in select * from jsonb_array_elements(p_items) loop
+    if jsonb_typeof(it) <> 'object' or coalesce(it->>'id', '') !~ '^[a-z0-9]{1,24}$' or jsonb_typeof(it->'def') <> 'object' or octet_length((it->'def')::text) > 40000 then raise exception 'invalid_items'; end if;
+  end loop;
+  delete from crafted c where c.player_id = v_id and not exists (select 1 from jsonb_array_elements(p_items) e where e->>'id' = c.cid);
+  insert into crafted (player_id, cid, def, updated_at) select v_id, e->>'id', e->'def', now() from jsonb_array_elements(p_items) e
+    on conflict (player_id, cid) do update set def = excluded.def, updated_at = now() where crafted.def is distinct from excluded.def;
+  select count(*) into n from crafted c where c.player_id = v_id;
+  return json_build_object('ok', true, 'n', n);
+end $$;
+
+create or replace function public.admin_craft_grant(p_secret text, p_name text, p_on boolean) returns json
+language plpgsql security definer set search_path = public as $$
+declare v_name text;
+begin
+  perform admin_id(p_secret);
+  update players set can_craft = coalesce(p_on, false) where lower(name) = lower(btrim(coalesce(p_name, ''))) returning name into v_name;
+  if v_name is null then raise exception 'not_found'; end if;
+  return json_build_object('name', v_name, 'on', coalesce(p_on, false));
+end $$;
+
+create or replace function public.admin_crafters(p_secret text) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_id(p_secret);
+  return coalesce((select json_agg(json_build_object('name', p.name, 'n', (select count(*) from crafted c where c.player_id = p.id),
+    'at', (select max(c.updated_at) from crafted c where c.player_id = p.id)) order by p.name) from players p where p.can_craft), '[]'::json);
+end $$;
+
+create or replace function public.admin_crafted(p_secret text) returns json
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid;
+begin
+  v_me := admin_id(p_secret);
+  return coalesce((select json_agg(json_build_object('name', p.name, 'id', c.cid, 'def', c.def, 'at', c.updated_at) order by p.name, c.updated_at desc)
+    from crafted c join players p on p.id = c.player_id where c.player_id <> v_me), '[]'::json);
+end $$;
+
+revoke all on function public.craft_sync(text, jsonb), public.admin_craft_grant(text, text, boolean), public.admin_crafters(text), public.admin_crafted(text) from public, anon, authenticated;
+grant execute on function public.craft_sync(text, jsonb), public.admin_craft_grant(text, text, boolean), public.admin_crafters(text), public.admin_crafted(text) to anon, authenticated;
