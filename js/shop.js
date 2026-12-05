@@ -234,7 +234,7 @@ export function themesSheet(api) {
   const m = sheet('Décor de la cuve'), th = make('div', 'sh-th');
   const draw = () => {
     th.textContent = '';
-    for (const t of api.list()) { const c = make('div', t.on ? 'on' : ''); c.append(api.preview(t.th, 160, 84), make('b', '', esc(t.n))); const b = make('button', '', t.on ? '✓ Équipé' : t.own ? 'Équiper' : `Acheter · ${fmt(t.cost)} Voidium`); b.addEventListener('click', () => { if (t.on) return; api.sfx && api.sfx(); const r = api.use(t.id); api.toast(r === 'ok' ? (t.own ? 'Décor équipé' : 'Décor acheté et équipé') : r === 'poor' ? 'Pas assez de Voidium' : ''); draw(); api.after && api.after(); }); c.append(b); th.append(c); }
+    for (const t of api.list()) { const c = make('div', t.on ? 'on' : ''); c.append(api.preview(t.th, 160, 84), make('b', '', esc(t.n))); const b = make('button', '', t.on ? 'Équipé' : t.own ? 'Équiper' : `Acheter · ${fmt(t.cost)} Voidium`); b.addEventListener('click', () => { if (t.on) return; api.sfx && api.sfx(); const r = api.use(t.id); api.toast(r === 'ok' ? (t.own ? 'Décor équipé' : 'Décor acheté et équipé') : r === 'poor' ? 'Pas assez de Voidium' : ''); draw(); api.after && api.after(); }); c.append(b); th.append(c); }
   };
   m.body.append(make('p', 'sh-p', `L'ambiance de ta cuve en partie. Tu as ${fmt(api.dust())} Voidium.`), th); draw(); return m;
 }
@@ -257,7 +257,7 @@ export function mount(page, api) {
   function state(it) { return ZN.owns(it.id) ? (ZN.equippedOn(ZN.tierOf(it.id)) === it.id ? 'eq' : 'own') : 'buy'; }
   function buyBtn(it, after) {
     const s = state(it), poor = s === 'buy' && ZN.balance() < it.price, b = make('button', 'sh-buy' + (s === 'own' ? ' own' : s === 'eq' ? ' eq' : poor ? ' poor' : ''));
-    if (s === 'buy') { b.append(document.createTextNode(poor ? 'Obtenir' : 'Acheter')); if (it.was > it.price) b.append(make('s', '', fmt(it.was))); b.append(ZN.amount(it.price, 18)); } else b.textContent = s === 'eq' ? '✓ Équipé · retirer' : 'Équiper';
+    if (s === 'buy') { b.append(document.createTextNode(poor ? 'Obtenir' : 'Acheter')); if (it.was > it.price) b.append(make('s', '', fmt(it.was))); b.append(ZN.amount(it.price, 18)); } else b.textContent = s === 'eq' ? 'Équipé · retirer' : 'Équiper';
     b.addEventListener('click', (e) => { e.stopPropagation(); act(it, after); }); return b;
   }
   function act(it, after) {
@@ -280,7 +280,7 @@ export function mount(page, api) {
     api.vib && api.vib([20, 50, 30, 60, 40]); api.sfx && api.sfx('rare');
     const [rn, rc] = rar(it.def), w = make('div', 'shx-win'), cv = make('canvas'), st = make('div', 'stage'); w.style.setProperty('--a', tint(it.def)); w.style.setProperty('--c', rc);
     st.append(make('i', 'rays'), make('i', 'halo'), cv); w.append(make('div', 'kick', 'NOUVEL ASTRE ACQUIS'), st);
-    const nm = make('div', 'big', esc(it.def.name)), rr = make('div', 'rr', `${rn.toUpperCase()} · ${'★'.repeat(Math.max(1, it.def.rar | 0))}`), sb = make('div', 'sb', `Remplace ${esc(tierLabel(api, it.def.tier))} dans tes parties`); w.append(nm, rr, sb);
+    const nm = make('div', 'big', esc(it.def.name)), rr = make('div', 'rr', rn.toUpperCase()), sb = make('div', 'sb', `Remplace ${esc(tierLabel(api, it.def.tier))} dans tes parties`); w.append(nm, rr, sb);
     for (let i = 0; i < 36; i++) { const p = make('i', 'p'), a = Math.random() * Math.PI * 2, r = 140 + Math.random() * 200; p.style.setProperty('--x', Math.cos(a) * r + 'px'); p.style.setProperty('--y', Math.sin(a) * r + 'px'); p.style.animationDelay = (0.15 + Math.random() * 0.3) + 's'; w.append(p); }
     const row = make('div', 'shx-row'); row.style.width = 'min(90vw,380px)'; const later = make('button', 'shx-ghost', 'Plus tard'), eq = make('button', 'sh-buy', 'Équiper maintenant'); eq.dataset.tuto = 'equip';
     const stop = live(cv, it.def, { max: 420 }); const close = () => { stop(); w.remove(); };
@@ -292,11 +292,11 @@ export function mount(page, api) {
     const show = (k) => { if (stop) stop(); pv.textContent = ''; const cv = make('canvas'); pv.append(cv); pv.classList.toggle('cuve', k === 'cuve'); stop = k === 'cuve' && api.paint ? cuve(cv, it.def, api.paint) : live(cv, it.def, { max: 360 }); [...tabs.children].forEach((b) => b.classList.toggle('on', b.dataset.k === k)); };
     for (const [k, n] of [['astre', 'L\'astre'], ['cuve', 'Dans la cuve']]) { const b = make('button', '', n); b.dataset.k = k; b.addEventListener('click', () => { api.sfx && api.sfx(); show(k); }); tabs.append(b); }
     m.onClose(() => stop && stop());
-    m.body.append(tabs, pv, make('div', 'shx-nm', esc(it.def.name))); const rr = make('div', 'shx-rr', rn.toUpperCase() + ' · ' + '★'.repeat(Math.max(1, it.def.rar | 0))); rr.style.setProperty('--c', rc); m.body.append(rr); show(tab);
+    m.body.append(tabs, pv, make('div', 'shx-nm', esc(it.def.name))); const rr = make('div', 'shx-rr', rn.toUpperCase()); rr.style.setProperty('--c', rc); m.body.append(rr); show(tab);
     if (it.def.desc) m.body.append(make('p', 'sh-p', esc(it.def.desc)));
-    const f = make('div', 'shx-f'); f.innerHTML = `<div>Remplace<b>${esc(tierLabel(api, it.def.tier))}</b></div><div>Rang<b>${(it.def.tier | 0) + 1}</b></div><div>${C.animated(C.norm(it.def)) ? 'Animé' : 'Fixe'}<b>${C.animated(C.norm(it.def)) ? '✦ oui' : '—'}</b></div>`; m.body.append(f);
+    const f = make('div', 'shx-f'); f.innerHTML = `<div>Remplace<b>${esc(tierLabel(api, it.def.tier))}</b></div><div>Rang<b>${(it.def.tier | 0) + 1}</b></div><div>${C.animated(C.norm(it.def)) ? 'Animé' : 'Fixe'}<b>${C.animated(C.norm(it.def)) ? 'oui' : '—'}</b></div>`; m.body.append(f);
     m.body.append(make('p', 'sh-p', 'Purement visuel : l\'astre garde la taille, le poids et les points de son rang. Tu peux le retirer à tout moment (ici ou dans le Codex).'));
-    if (ZN.owns(it.id) && api.sandbox) { const t = make('button', 'shx-ghost', '🧪 Jouer avec dans le bac à sable'); t.addEventListener('click', () => { ZN.equip(it.id, true); api.equipped(ZN.tierOf(it.id)); m.close(); api.sandbox(); }); m.body.append(t); }
+    if (ZN.owns(it.id) && api.sandbox) { const t = make('button', 'shx-ghost', 'Essayer dans le bac à sable'); t.addEventListener('click', () => { ZN.equip(it.id, true); api.equipped(ZN.tierOf(it.id)); m.close(); api.sandbox(); }); m.body.append(t); }
     const cta = make('div', 'shx-cta'); cta.dataset.tuto = 'cta'; const draw = () => { cta.textContent = ''; if (off(it) && state(it) === 'buy') cta.append(make('p', 'sh-p', `<b style="color:#ff6f8f">−${off(it)} %</b> · au lieu de ${fmt(it.was)} ZN`)); cta.append(buyBtn(it, draw)); }; draw(); m.el.append(cta);
   }
   function poor(name, price) {
@@ -309,8 +309,7 @@ export function mount(page, api) {
     if (b.sub) c.append(make('span', 's', esc(b.sub)));
     const mo = make('div', 'mo'); for (const it of b.list) { const cv = make('canvas', ZN.owns(it.id) ? 'ok' : ''); thumb(cv, it.def, 56); mo.append(cv); } c.append(mo);
     const ft = make('div', 'ft');
-    if (P.n) { if (P.mp > P.price) ft.append(make('s', '', fmt(P.mp) + ' ZN')); ft.append(ZN.amount(P.price, 18)); if (P.mp > P.price) ft.append(make('span', 'off', '−' + Math.round((1 - P.price / P.mp) * 100) + ' %')); } else ft.append(make('span', '', '✓ Pack complet'));
-    ft.append(make('span', 'go', P.n ? 'Voir ›' : 'Équiper')); c.append(ft);
+    if (P.n) { if (P.mp > P.price) ft.append(make('s', '', fmt(P.mp) + ' ZN')); ft.append(ZN.amount(P.price, 18)); if (P.mp > P.price) ft.append(make('span', 'off', '−' + Math.round((1 - P.price / P.mp) * 100) + ' %')); } else ft.append(make('span', '', 'Pack complet')); c.append(ft);
     c.addEventListener('click', () => { api.sfx && api.sfx(); packSheet(b); }); return c;
   }
   function equipAll(list) { for (const it of list) if (ZN.owns(it.id)) { ZN.equip(it.id, true); api.equipped(ZN.tierOf(it.id)); } render(); api.toast(`${list.length} astres équipés`); api.vib && api.vib(15); }
@@ -318,7 +317,7 @@ export function mount(page, api) {
     const m = sheet('Pack d\'astres'), a = bTint(b), top = b.list[b.list.length - 1], pv = make('div', 'shx-pv'), cv = make('canvas'); pv.style.setProperty('--a', a); pv.append(cv); m.onClose(live(cv, top.def, { max: 360 }));
     m.body.append(pv, make('div', 'shx-nm', esc(b.n || 'Pack'))); if (b.sub) m.body.append(make('p', 'sh-p', esc(b.sub)));
     const g = make('div', 'sh-pkg'); const stops2 = [];
-    for (const it of b.list) { const [, rc] = rar(it.def), t = make('button'), c2 = make('canvas'); t.style.setProperty('--c', rc); t.style.setProperty('--a', tint(it.def)); thumb(c2, it.def, 76); t.append(c2, make('b', '', esc(it.def.name)), make('small', '', esc(tierLabel(api, it.def.tier)))); if (ZN.owns(it.id)) t.append(make('em', '', '✓ À TOI')); t.addEventListener('click', () => { api.sfx && api.sfx(); detail(it); }); g.append(t); }
+    for (const it of b.list) { const [, rc] = rar(it.def), t = make('button'), c2 = make('canvas'); t.style.setProperty('--c', rc); t.style.setProperty('--a', tint(it.def)); thumb(c2, it.def, 76); t.append(c2, make('b', '', esc(it.def.name)), make('small', '', esc(tierLabel(api, it.def.tier)))); if (ZN.owns(it.id)) t.append(make('em', '', 'À TOI')); t.addEventListener('click', () => { api.sfx && api.sfx(); detail(it); }); g.append(t); }
     m.onClose(() => stops2.forEach((f) => f()));
     m.body.append(make('p', 'sh-p', 'Touche un astre pour le voir en grand et dans la cuve. Purement visuel : tailles, poids et points ne changent pas.'), g);
     const cta = make('div', 'shx-cta'), draw = () => {
@@ -353,7 +352,7 @@ export function mount(page, api) {
     const [rn, rc] = rar(it.def), c = make('button', 'sh-c r' + (it.def.rar | 0)), cv = make('canvas'); c.style.setProperty('--c', rc); c.style.setProperty('--a', tint(it.def)); c.style.setProperty('--d', (i % 4) * 1.3 + 's'); thumb(cv, it.def, 120);
     c.append(make('i', 'fl'), cv, make('b', '', esc(it.def.name)), make('span', 'rr', rn.toUpperCase()), make('small', '', 'Remplace ' + esc(tierLabel(api, it.def.tier))));
     const s = state(it), pr = make('div', 'pr' + (s === 'own' ? ' ok' : s === 'eq' ? ' eq' : ''));
-    if (s === 'buy') { if (it.was > it.price) pr.append(make('s', '', fmt(it.was))); pr.append(ZN.amount(it.price, 16)); } else pr.textContent = s === 'eq' ? '✓ ÉQUIPÉ' : '✓ À TOI · ÉQUIPER';
+    if (s === 'buy') { if (it.was > it.price) pr.append(make('s', '', fmt(it.was))); pr.append(ZN.amount(it.price, 16)); } else pr.textContent = s === 'eq' ? 'ÉQUIPÉ' : 'À TOI · ÉQUIPER';
     c.append(pr);
     if (s === 'buy') { if (it.tag) c.append(make('span', 'tg', esc(it.tag).toUpperCase())); if (off(it)) c.append(make('span', 'off', '−' + off(it) + ' %')); }
     c.dataset.id = it.id; c.addEventListener('click', () => { api.sfx && api.sfx(); detail(it); }); return c;
@@ -432,16 +431,14 @@ export function mount(page, api) {
   function render() {
     for (const f of stops) f(); stops = []; clearInterval(tick); const sc = body.scrollTop; for (const ch of [...body.children]) if (ch !== packsBox) ch.remove();
     // portefeuille : solde + « + » (recharger), Voidium à droite
-    const w = make('div', 'sh-wal'), plus = make('button', 'sh-plus', '+'); w.append(ZN.icon(34), make('b', 'zn-n', fmt(ZN.balance())), plus, make('div', 'vd', `${fmt(api.dust())}<small>Voidium</small>`)); body.append(w);
-    plus.addEventListener('click', () => { api.sfx && api.sfx(); offersBox && offersBox.scrollIntoView({ behavior: 'smooth' }); });
-    if (api.isAdmin()) { const a = make('div', 'sh-adm'), e = make('button', '', '✏️ Modifier la boutique'), g = make('button', '', '+1 000 ZN (admin)'); e.onclick = editor; g.onclick = () => { ZN.add(1000, 'Admin'); render(); }; if (api.tuto) { const t = make('button', '', '🎓 Rejouer le tuto boutique'); t.onclick = () => api.tuto(); a.append(e, g, t); } else a.append(e, g); body.append(a); }
+    if (api.isAdmin()) { const a = make('div', 'sh-adm'), e = make('button', '', 'Modifier la boutique'), g = make('button', '', '+1 000 ZN (admin)'); e.onclick = editor; g.onclick = () => { ZN.add(1000, 'Admin'); render(); }; if (api.tuto) { const t = make('button', '', 'Rejouer le tuto boutique'); t.onclick = () => api.tuto(); a.append(e, g, t); } else a.append(e, g); body.append(a); }
     // vitrine
     const feat = items.find((x) => x.featured) || items[0];
     if (feat) {
       const [rn, rc] = rar(feat.def), h = make('div', 'sh-hero'), cv = make('canvas'), bd = make('div', 'bdg'); h.style.setProperty('--c', rc); h.style.setProperty('--a', tint(feat.def));
       bd.append(make('span', 'sh-bd', esc(conf.hero || 'À la une').toUpperCase())); const r = make('span', 'sh-bd r', rn.toUpperCase()); r.style.setProperty('--c', rc); bd.append(r); if (off(feat) && state(feat) === 'buy') bd.append(make('span', 'sh-bd off', '−' + off(feat) + ' %'));
-      const row = make('div', 'row'), pvb = make('button', 'sh-ghost', '👁 Dans la cuve'); pvb.addEventListener('click', (e) => { e.stopPropagation(); detail(feat, 'cuve'); }); row.append(buyBtn(feat), pvb);
-      h.append(cv, bd, make('div', 'nm', esc(feat.def.name)), make('div', 'sb', feat.def.desc ? esc(feat.def.desc) : `Remplace ${esc(tierLabel(api, feat.def.tier))} · ${'★'.repeat(Math.max(1, feat.def.rar | 0))}`), row);
+      const row = make('div', 'row'); row.append(buyBtn(feat));
+      h.append(cv, bd, make('div', 'nm', esc(feat.def.name)), make('div', 'sb', feat.def.desc ? esc(feat.def.desc) : `Remplace ${esc(tierLabel(api, feat.def.tier))}`), row);
       h.addEventListener('click', () => detail(feat)); body.append(h); stops.push(live(cv, feat.def, { max: 280, on: visible }));
     }
     // offre de bienvenue (argent réel, simulée)
@@ -454,9 +451,9 @@ export function mount(page, api) {
     for (const b of bundles()) body.append(packCard(b));
     // sélection du jour
     const D = daily(); if (D.length) {
-      const hd = make('div', 'sh-h', `<b>${esc(conf.daily)}</b><i></i>`), cd = make('span', 'cd', '⏱ ' + left()); hd.append(cd); body.append(hd);
+      const hd = make('div', 'sh-h', `<b>${esc(conf.daily)}</b><i></i>`), cd = make('span', 'cd', left()); hd.append(cd); body.append(hd);
       const g = make('div', 'sh-g'); D.forEach((it, i) => g.append(card(it, i))); body.append(g);
-      tick = setInterval(() => { if (!visible() || document.hidden) return; cd.textContent = '⏱ ' + left(); if (left() === '00:00:00') setTimeout(render, 1500); }, 1000);
+      tick = setInterval(() => { if (!visible() || document.hidden) return; cd.textContent = left(); if (left() === '00:00:00') setTimeout(render, 1500); }, 1000);
     }
     // catalogue
     const own = items.filter((x) => ZN.owns(x.id)).length; body.append(make('div', 'sh-h', `<b>${esc(conf.cat)}</b><small>${items.length} astre${items.length > 1 ? 's' : ''} · ${own} à toi</small><i></i>`));
@@ -476,7 +473,7 @@ export function mount(page, api) {
       const tx = make('div', 'tx'); tx.append(ZN.amount(o.zn, 0), make('small', '', esc(o.n))); if (o.bonus) tx.append(make('span', 'bn', `+${o.bonus} % offerts`)); c.append(stk, tx); if (o.hot) c.append(make('span', 'hot', esc(o.hot).toUpperCase()));
       const b = make('button', 'eur', ZN.eur(o.eur)); b.addEventListener('click', () => soon(o)); c.append(b); of.append(c);
     });
-    body.append(make('div', 'sh-soon', '🔒 <span>' + esc(conf.note) + '</span>'));
+    body.append(make('div', 'sh-soon', '<span>' + esc(conf.note) + '</span>'));
     body.append(make('p', 'sh-p', 'Les ZN se gagneront aussi en jeu, très rarement. Tout achat d\'astre est définitif et reste à toi, même s\'il quitte la boutique.'));
     body.scrollTop = sc;
   }

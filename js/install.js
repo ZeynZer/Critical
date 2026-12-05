@@ -73,7 +73,7 @@ export function open(cb, opts = {}) {
   if (document.getElementById('ins')) return; if (!styled) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
   const d = detect(), sp = steps(d), o = make('div', 'arming'); o.id = 'ins'; setTimeout(() => o.classList.remove('arming'), 700); onClose = cb || null;
   const c = make('div', 'ins-c'), name = d.os === 'ios' ? 'ton iPhone' : d.os === 'android' ? 'ton téléphone Android' : 'ton ordinateur';
-  c.append(make('div', 'ins-top', `<img src="icons/icon-192.png" alt="" width="76" height="76"><h2>Installe Critical sur ${d.ipad ? 'ton iPad' : name}</h2><p>Une vraie application : plein écran, plus fluide, et elle marche même sans connexion.</p>`), make('div', 'ins-b', '<span>⚡ Plus fluide</span><span>🖥 Plein écran</span><span>📴 Hors connexion</span>'));
+  c.append(make('div', 'ins-top', `<img src="icons/icon-192.png" alt="" width="76" height="76"><h2>Installe Critical sur ${d.ipad ? 'ton iPad' : name}</h2><p>Une vraie application : plein écran, plus fluide, et elle marche même sans connexion.</p>`), make('div', 'ins-b', '<span>Plus fluide</span><span>Plein écran</span><span>Hors connexion</span>'));
   if (sp.warn) c.append(make('div', 'ins-w', sp.warn));
   const list = make('div', 'ins-l'); for (const [ic, t, sub] of sp.list) list.append(make('div', 'ins-s', `<div class="ins-i">${ic}</div><div><b>${t}</b><small>${sub}</small></div>`)); c.append(list);
   if (sp.note) c.append(make('p', 'ins-n', sp.note));

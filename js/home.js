@@ -395,7 +395,7 @@ export function init(o = {}) {
   head(pg[2], 'Boutique', 'Astres uniques, aperçus dans ta cuve'); head(pg[3], 'Codex', 'Chaque astre, du plus commun au plus rare'); head(pg[4], 'Défis', 'Missions, objectifs, récompenses');
   if (opts.shop) shop = opts.shop(pg[2]); if (opts.collection) col = opts.collection(pg[3]); if (opts.challenges) chp = opts.challenges(pg[4]);
   const place = (p, id, icon, d) => { const b = $(id); if (b) { row(b, icon); b.style.setProperty('--e', d); p.append(b); } };
-  place(pg[0], '#b-rank', ICONS.rank, '.15s'); place(pg[0], '#b-duel', ICONS.duel, '.22s'); place(pg[0], '#b-profile', ICONS.user, '.29s');
+  place(pg[0], '#b-rank', ICONS.rank, '.15s'); place(pg[0], '#b-duel', ICONS.duel, '.22s'); { const b = $('#b-profile'); if (b) b.style.display = 'none'; } // doublon du bouton Profil en haut
 
   // page centrale : le trou noir EST le bouton Jouer
   const logo = $('.logo', wrap); if (logo) { logo.textContent = 'CRITICAL'; logo.classList.add('hm-in'); }
@@ -564,6 +564,7 @@ export function init(o = {}) {
 // Appelé par app.js : poussière d'étoile possédée et état du défi du jour
 // Indice unique « glisse pour explorer » sous la barre d'onglets, jusqu'au premier changement de page
 export function hint() {
+  return; // retiré : la barre d'onglets suffit
   const K = 'critical.hint.v1'; try { if (localStorage.getItem(K)) return; localStorage.setItem(K, '1'); } catch (e) { return; }
   const scr = $('#s-title'), pg = $('.hm-pager', scr); if (!scr || !pg) return;
   const el = make('div', 'gl hm-hint', '<svg viewBox="0 0 24 24"><path d="M5 12h14M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg><span>Glisse pour voir Social, Collection et Défis</span>'); scr.append(el);
