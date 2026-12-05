@@ -60,16 +60,6 @@ function frostEdges() { // givre qui gagne les coins et les bords de la cuve (un
     c.w = w; c.h = h; frostC = c; }
   ctx.drawImage(frostC, B.x, B.y, B.w, B.h);
 }
-function frostCap(px, py, r) { // calotte de givre sur un astre (dessus enneigé, liseré glacé, fines fissures)
-  const k = Math.max(4, Math.round(r)); let c = frostS.get(k);
-  if (!c) { const s = k * 2 + 4; c = document.createElement('canvas'); c.width = Math.ceil(s * DPR); c.height = c.width; const x = c.getContext('2d'); x.scale(DPR, DPR); const o = s / 2;
-    x.save(); x.beginPath(); x.arc(o, o, k, 0, TAU); x.clip();
-    const g = x.createLinearGradient(0, o - k, 0, o + k * 0.2); g.addColorStop(0, 'rgba(240,250,255,.85)'); g.addColorStop(0.35, 'rgba(225,242,255,.35)'); g.addColorStop(1, 'rgba(225,242,255,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s);
-    x.strokeStyle = 'rgba(235,248,255,.45)'; x.lineWidth = Math.max(0.6, k * 0.035); for (let i = 0; i < 3; i++) { const a = rnd(k + i * 2.3) * TAU; x.beginPath(); x.moveTo(o + Math.cos(a) * k * 0.2, o + Math.sin(a) * k * 0.2); x.lineTo(o + Math.cos(a + 0.4) * k * 0.6, o + Math.sin(a + 0.4) * k * 0.6); x.lineTo(o + Math.cos(a + 0.1) * k, o + Math.sin(a + 0.1) * k); x.stroke(); }
-    x.restore(); x.strokeStyle = 'rgba(190,230,255,.55)'; x.lineWidth = Math.max(1, k * 0.06); x.beginPath(); x.arc(o, o, k - x.lineWidth / 2, 0, TAU); x.stroke();
-    frostS.set(k, c); }
-  const s = k * 2 + 4; ctx.drawImage(c, px - s / 2, py - s / 2, s, s);
-}
 const theme = () => (WINTER ? WTH : THEMES.find((t) => t.id === sv.theme) || THEMES[0]);
 // Défis du jour : [objectif, valeur, secondes, texte]. Durées réglées sur un joueur simulé rapide (tools/test.mjs ne les couvre pas).
 const CHAL = [['tier', 7, 75, 'Crée un Soleil en moins de 1 min 15'], ['tier', 8, 120, 'Crée une Géante rouge en moins de 2 min'], ['tier', 9, 180, 'Crée une Étoile à neutrons en moins de 3 min'],
@@ -645,7 +635,7 @@ function draw() {
   // astres
   const orbsDone = lqOrbs(typeof curOrb !== 'undefined' ? curOrb : null); // verre liquide : toute la cuve d'un coup
   for (const b of G.bodies) {
-    if (!orbsDone) { drawItem(b, sx(b.x), sy(b.y), popSc(b), b.ang); if (WINTER && b.k === 'c') frostCap(sx(b.x), sy(b.y), b.r * B.u * popSc(b)); }
+    if (!orbsDone) { drawItem(b, sx(b.x), sy(b.y), popSc(b), b.ang); }
     if (G.shared && b.o != null) { ctx.strokeStyle = rgba(b.o ? MG : CY, 0.75); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * B.u * 1.04, 0, TAU); ctx.stroke(); } // couleur du joueur : cyan (créateur du salon) ou magenta
   }
   // aura des absorbeurs : jusqu'où ils avalent. Nette = prêt à avaler, discrète = en train de digérer. Les astres qui s'en approchent sont prévenus.

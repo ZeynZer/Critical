@@ -161,6 +161,20 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 #s-title.hm.hm-up .hm-tabs{transform:translate3d(0,8px,0) scale(.9)}
 .hm-fade{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 92px);z-index:5;pointer-events:none;background:linear-gradient(rgba(3,5,14,.94) 35%,rgba(3,5,14,0));opacity:0;transition:opacity .3s,transform .38s cubic-bezier(.2,.9,.2,1);will-change:transform}
 #s-title.hm>.hm-fade{z-index:5}.hm-fade.b{top:auto;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 120px);background:linear-gradient(rgba(3,5,14,0),rgba(3,5,14,.9) 62%);transition:opacity .3s}#s-title.hm>.hm-fade.b{z-index:1}#s-title.hm.hm-cp .hm-fade.b{opacity:1}#s-title.hm.hm-up .hm-fade.b{transform:none}#s-title.hm.hm-sc .hm-fade{opacity:1}#s-title.hm.hm-up .hm-fade{transform:translate3d(0,-62px,0)}
+/* barre d'onglets v2 (déc. 2026) : le sélecteur suit la position réelle des onglets (mesurée, ResizeObserver), se glisse au doigt, s'étire
+   en passant d'un onglet à l'autre ; chaque onglet a sa couleur, fondue en continu (seulement des opacités et un transform : carte graphique) */
+.hm-tabs{touch-action:none;-webkit-user-select:none;user-select:none}
+.hm-ind{left:0!important;width:20%;background:none!important;box-shadow:none!important;transform-origin:50% 50%}
+.hm-ind i{position:absolute;inset:0;border-radius:inherit;opacity:0;background:linear-gradient(135deg,rgba(var(--c),.55),rgba(var(--c2),.3));box-shadow:0 0 22px rgba(var(--c),.42),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(var(--c),.6)}
+.hm-tth{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}
+.hm-tth i{position:absolute;inset:0;opacity:0;background:radial-gradient(42% 120% at var(--x) 115%,rgba(var(--c),.34),transparent 72%),linear-gradient(90deg,transparent,rgba(var(--c),.1),transparent)}
+.hm-tab .hm-ic{transition:transform .5s cubic-bezier(.2,1.7,.35,1),stroke .35s}
+.hm-tab span{transition:transform .4s cubic-bezier(.2,1.5,.35,1),opacity .3s}
+.hm-tab.on .hm-ic{transform:translateY(-2px) scale(1.16);stroke:rgb(var(--c))!important}
+.hm-tab.on span{transform:translateY(1px)}
+.hm-tabs.drag .hm-tab span{opacity:.7}
+.hm-tab:active .hm-ic{transform:scale(.86)}
+@media (prefers-reduced-motion:reduce){.hm-tab .hm-ic,.hm-tab span{transition:none}}
 `;
 
 
@@ -474,11 +488,20 @@ export function init(o = {}) {
   const tabs = make('nav', 'gl hm-tabs hm-in', '<i class="hm-ind"></i>'); tabs.setAttribute('aria-label', 'Navigation');
   PAGES.forEach(([n, ic], i) => { const b = make('button', 'hm-tab', ico(ic) + `<span>${n}</span>`); b.addEventListener('click', () => pgGo(i)); tabs.append(b); });
   scr.append(tabs);
-  const hole = $('.hm-hole', scr), ind = $('.hm-ind', tabs), tb = [...tabs.querySelectorAll('.hm-tab')]; let cur = 1, tick = 0, IW = 0, shown = ''; tb[1].classList.add('on');
+  const hole = $('.hm-hole', scr), ind = $('.hm-ind', tabs), tb = [...tabs.querySelectorAll('.hm-tab')]; let cur = 1, tick = 0, shown = ''; tb[1].classList.add('on');
+  // couleur de chaque onglet : Social or, Jouer violet, Boutique vert ZN, Codex cyan, Défis rose
+  const TC = [['255,194,71', '255,120,60'], ['190,110,255', '255,79,216'], ['120,255,90', '30,200,140'], ['77,243,255', '90,120,255'], ['255,106,170', '255,170,80']];
+  ind.innerHTML = TC.map(([a, b]) => `<i style="--c:${a};--c2:${b}"></i>`).join(''); const IL = [...ind.children];
+  const tth = make('div', 'hm-tth', TC.map(([a], i) => `<i style="--c:${a};--x:${10 + i * 20}%"></i>`).join('')); tabs.prepend(tth); const TL = [...tth.children];
+  tb.forEach((b, i) => b.style.setProperty('--c', TC[i][0]));
+  let TX = [], TW = 0; const LO = IL.map(() => -1);
+  const measure = () => { TX = tb.map((b) => b.offsetLeft); TW = tb[0].offsetWidth; if (TW) ind.style.width = TW + 'px'; };
   const go = () => { // une seule mise à jour par image, uniquement sur le trou noir et l'indicateur (pas de variables CSS : elles recalculaient tout l'écran)
     tick = 0; const w = pager.clientWidth || 1, p = pager.scrollLeft / w, n = Math.round(p); pagePos = p; // le fond étoilé ralentit à 15 images/s hors de la page Jouer (étoiles très lentes : invisible)
     hole.style.opacity = Math.max(0, 1 - Math.abs(p - 1) * 1.5).toFixed(3); hole.style.transform = `translate3d(${((1 - p) * 34).toFixed(1)}vw,0,0) rotate(${((1 - p) * 26).toFixed(1)}deg)`;
-    ind.style.transform = `translate3d(${(p * (IW || ind.offsetWidth)).toFixed(1)}px,0,0)`;
+    if (!TW) measure(); const N5 = tb.length, q = Math.max(0, Math.min(N5 - 1, p)), i0 = Math.min(N5 - 2, Math.floor(q)), f = q - i0, xi = TX.length ? TX[i0] + (TX[i0 + 1] - TX[i0]) * f : q * TW, st = Math.sin(Math.PI * f) * (reduce ? 0 : 1);
+    ind.style.transform = `translate3d(${xi.toFixed(1)}px,0,0) scale(${(1 + 0.32 * st).toFixed(3)},${(1 - 0.12 * st).toFixed(3)})`; // s'étire entre deux onglets, comme une goutte
+    for (let k = 0; k < N5; k++) { const o = Math.round(Math.max(0, 1 - Math.abs(q - k)) * 100) / 100; if (o !== LO[k]) { LO[k] = o; IL[k].style.opacity = o; TL[k].style.opacity = o; } }
     if (n !== cur) { cur = n; tb.forEach((b, i) => b.classList.toggle('on', i === n)); syncBar(); }
     const vis = pg.map((_, i) => Math.abs(p - i) < 0.999 ? 1 : 0).join(''); // pages hors de l'écran : leurs animations se mettent en pause (elles coûtaient plus que tout le reste)
     if (vis !== shown) { shown = vis; pg.forEach((el, i) => el.classList.toggle('hm-off', vis[i] === '0')); hole.classList.toggle('hm-off', vis[1] === '0'); }
@@ -494,7 +517,25 @@ export function init(o = {}) {
       if (y < 30) setBar(false, y > 4); else if (d > 6) setBar(true, true); else if (d < -10) setBar(false, true); if (Math.abs(d) > 6 || y < 30) last = y; }); }, { passive: true });
   });
   const syncBar = () => { const el = pg[cur], on = !!(el && el.classList.contains('hm-scr')); scr.classList.toggle('hm-cp', on); setBar(false, on && el.scrollTop > 4); };
-  const park = () => { IW = ind.offsetWidth; pager.style.scrollBehavior = 'auto'; pager.scrollLeft = cur * pager.clientWidth; pager.style.scrollBehavior = ''; go(); }; // garde la page courante quand la taille change (barre d'adresse du navigateur, rotation)
+  // glisser le sélecteur : le doigt pousse les pages, on lâche et l'onglet le plus proche (élan compris) s'aimante
+  let bd = null, eatClick = false;
+  tabs.addEventListener('pointerdown', (e) => { if (e.button > 0) return; bd = { id: e.pointerId, x0: e.clientX, p0: pagePos, on: false, lx: e.clientX, lt: performance.now(), v: 0, n: Math.round(pagePos) }; });
+  const bdMove = (e) => {
+    if (!bd || e.pointerId !== bd.id) return; const dx = e.clientX - bd.x0;
+    if (!bd.on) { if (Math.abs(dx) < 7) return; bd.on = true; tabs.classList.add('drag'); pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; try { tabs.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
+    const step = (TX[1] - TX[0]) || TW || 60, now = performance.now(), dt = Math.max(1, now - bd.lt); bd.v = bd.v * 0.6 + ((e.clientX - bd.lx) / step / dt) * 1000 * 0.4; bd.lx = e.clientX; bd.lt = now;
+    let p = bd.p0 + dx / step; const lim = tb.length - 1; if (p < 0) p = p * 0.25; if (p > lim) p = lim + (p - lim) * 0.25; // résistance aux bords
+    pager.scrollLeft = Math.max(0, Math.min(lim, p)) * pager.clientWidth;
+    const n = Math.max(0, Math.min(lim, Math.round(p))); if (n !== bd.n) { bd.n = n; try { navigator.vibrate && navigator.vibrate(5); } catch (er) { /* ignore */ } }
+  };
+  const bdEnd = (e) => {
+    if (!bd || e.pointerId !== bd.id) return; const was = bd.on, v = bd.v; bd = null; if (!was) return; tabs.classList.remove('drag'); eatClick = true; setTimeout(() => { eatClick = false; }, 0);
+    const to = Math.max(0, Math.min(tb.length - 1, Math.round(pagePos + Math.max(-0.6, Math.min(0.6, v * 0.12))))); if (opts.sfx) opts.sfx(); pgGo(to);
+  };
+  tabs.addEventListener('pointermove', bdMove); tabs.addEventListener('pointerup', bdEnd); tabs.addEventListener('pointercancel', bdEnd);
+  tabs.addEventListener('click', (e) => { if (eatClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+  if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); go(); }).observe(tabs);
+  const park = () => { measure(); pager.style.scrollBehavior = 'auto'; pager.scrollLeft = cur * pager.clientWidth; pager.style.scrollBehavior = ''; go(); }; // garde la page courante quand la taille change (barre d'adresse du navigateur, rotation)
   window.addEventListener('resize', park); requestAnimationFrame(park);
 }
 

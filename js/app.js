@@ -107,7 +107,7 @@ const vdIcon = VOID.icon('vd-ic');
 let shopUi = null;
 // tutoriel imposé de la Boutique : après la présentation et la partie guidée (nouveaux joueurs), ou au lancement (joueurs déjà là)
 const tutoApi = { zn: ZN, shop: () => shopUi, tab: (i) => { const b = document.querySelectorAll('.hm-tab')[i]; if (b) b.click(); }, codexOn: () => COLL.openTab('familles'), toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), equipped: (t) => { clearTier(t, 'zn'); applySkins(); } };
-const tutoReady = () => !document.documentElement.classList.contains('mn-open') && (!MINE.isNew() || INTRO.seen()) && !document.querySelector('.modal.on, #ob, .shx, .stu-gift');
+const tutoReady = () => !document.getElementById('splash') && !document.documentElement.classList.contains('mn-open') && (!MINE.isNew() || INTRO.seen()) && !document.querySelector('.modal.on, #ob, .shx, .stu-gift');
 const maybeShopTuto = () => { if (STUTO.done() || !tutoReady()) return false; STUTO.maybeStart(tutoApi).catch(() => {}); return true; };
 new MutationObserver(() => { if (!STUTO.done() && !document.documentElement.classList.contains('mn-open')) setTimeout(maybeShopTuto, 1200); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 const openThemes = () => SHOP.themesSheet({ list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview, toast, sfx: A.ui, dust: () => MINE.packInfo().dust, after: () => { const n = $('#o-thn'); const t = MINE.themeList().find((x) => x.on); if (n) n.textContent = t ? t.n : ''; } });
