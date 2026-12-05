@@ -1,0 +1,77 @@
+// Pack Organique (déc. 2026) : 13 astres vivants, un par rang, dans l'esprit de la « Lune organique » (rang 3, déjà en boutique : id mx9mbae139).
+// Chaque définition ne donne que ce qui change par rapport à craft.base() ; craft.norm() complète le reste.
+// Publication : node tools/organic.mjs > /tmp/organic.json, puis admin_shop_set (voir README › Pack Organique).
+const L = (kind, c, o = {}) => ({ on: true, kind, c: c.map((h, i) => [c.length > 1 ? i / (c.length - 1) : 0, h]), scale: 2, oct: 5, warp: 0.3, contrast: 1, cover: 1, soft: 0.08, mode: 'normal', op: 1, emit: 0, bump: 0, spec: 0, drift: 0, seed: 1, ...o });
+const NOGLOW = { glow: 0, halo: 0 };
+
+export const LUNE_ID = 'mx9mbae139';
+export const PACK = { id: 'organique', n: 'Pack Organique', sub: 'Les 13 astres vivants : chair, veines et spores, du premier grain au cœur de la galaxie.', price: 5900 };
+
+export const ORGANIC = [
+  { id: 'org00', price: 300, def: { name: 'Spore', tier: 0, rar: 2, desc: 'Une spore luminescente qui palpite doucement.',
+    shape: { form: 'bosse', amp: 0.14, k: 4, seed: 11 },
+    layers: [L('flesh', ['#2a0d1c', '#9b2a63', '#ff7fb6'], { scale: 3, warp: 0.6, bump: 1.1, seed: 101 }), L('spots', ['#c6ff6a', '#f4ffc8'], { scale: 5, cover: 0.22, soft: 0.1, emit: 1.4, seed: 102 })],
+    light: { amb: 0.12, spec: 0.7, shin: 90, rim: 0.5, rimCol: '#ff9ad0' }, atmo: { glow: 0.45, glowCol: '#d6ff7a', halo: 0.25, haloCol: '#ff5fb0' },
+    anim: { spin: 10, pulse: 0.6, wobble: 0.35, flicker: 0.1 }, post: { bloom: 0.35, bloomCol: '#d6ff7a' } } },
+  { id: 'org01', price: 300, def: { name: 'Cellule', tier: 1, rar: 2, desc: 'Une cellule translucide : on voit son noyau battre.',
+    shape: { form: 'lobes', amp: 0.08, k: 3, seed: 21 },
+    layers: [L('cells', ['#ffb3d1', '#ff6fa8', '#7a1748'], { scale: 3.2, warp: 0.9, bump: 0.6, seed: 111 }), L('veins', ['#ff2a6a', '#ffd0e0'], { scale: 1.8, soft: 0.25, cover: 0.3, emit: 0.6, seed: 112 })],
+    glass: { on: true, alpha: 0.45, ior: 1.35, refr: 0.6, tint: '#ffd6e6', fres: 1, caustic: 0.5, core: 1.3, coreCol: '#ff2f7d' },
+    light: { amb: 0.2, spec: 0.8, shin: 120, rim: 0.6, rimCol: '#ffc4dc' }, atmo: { glow: 0.3, glowCol: '#ff7fb0', halo: 0.2, haloCol: '#ff4f9a' },
+    anim: { spin: 8, pulse: 0.8, wobble: 0.5 }, post: { bloom: 0.3, bloomCol: '#ff8fc0' } } },
+  { id: 'org02', price: 300, def: { name: 'Kyste', tier: 2, rar: 2, desc: 'Une masse de chair bosselée, parcourue de vaisseaux.',
+    shape: { form: 'bosse', amp: 0.18, k: 6, seed: 31 },
+    layers: [L('flesh', ['#3b0a18', '#a3243f', '#e8788a'], { scale: 2.6, warp: 0.8, bump: 1.6, seed: 121 }), L('veins', ['#4a0620', '#8c1a4a'], { scale: 1.6, soft: 0.35, cover: 0.35, bump: -0.6, seed: 122 })],
+    light: { amb: 0.1, spec: 0.85, shin: 140, specCol: '#ffe6ee', rim: 0.25, rimCol: '#ff8aa0' }, atmo: NOGLOW,
+    anim: { spin: 9, pulse: 0.3, wobble: 0.4 }, post: { bloom: 0.1 } } },
+  // rang 3 : la Lune organique existante (LUNE_ID), gardée telle quelle
+  { id: 'org04', price: 600, def: { name: 'Planète charnelle', tier: 4, rar: 3, desc: 'Des continents de chair et des océans de sang, reliés par un réseau de veines.',
+    layers: [L('fbm', ['#1c0410', '#6a0e2c', '#b0203f'], { scale: 2.2, warp: 0.9, seed: 141 }), L('flesh', ['#8a1d3a', '#e06a86', '#ffc0cc'], { scale: 3, warp: 0.7, cover: 0.55, soft: 0.12, bump: 1.3, seed: 142 }), L('veins', ['#1a0640', '#5a3ad0'], { scale: 1.4, soft: 0.45, cover: 0.35, bump: 0.7, seed: 143 }), L('veins', ['#ff3d6e', '#ffc0d0'], { scale: 2.8, soft: 0.12, cover: 0.25, emit: 0.6, seed: 144 })],
+    light: { amb: 0.1, spec: 0.7, shin: 110, rim: 0.5, rimCol: '#ff6f9a', night: 0.4 }, atmo: { glow: 0.5, glowCol: '#ff4f7a', halo: 0.3, haloCol: '#ff2a5c', haloSize: 0.5 },
+    anim: { spin: 12, pulse: 0.2, wobble: 0.15 }, post: { bloom: 0.25, bloomCol: '#ff5f86' } } },
+  { id: 'org05', price: 600, def: { name: 'Géante viscérale', tier: 5, rar: 3, desc: 'Des bandes de muscle qui se contractent, ceintes d\'une membrane.',
+    layers: [L('bands', ['#3d0618', '#a3253f', '#f08a8f', '#ffd3c4'], { scale: 1.6, warp: 1.6, bump: 0.7, seed: 151 }), L('veins', ['#5a0024', '#ff4d7a'], { scale: 1.7, soft: 0.3, cover: 0.3, emit: 0.4, seed: 152 }), L('swirl', ['#ffb3c0', '#ffe8e0'], { scale: 2.4, warp: 0.8, cover: 0.12, soft: 0.1, seed: 153 })],
+    rings: [{ on: true, style: 'plein', r0: 1.3, r1: 1.95, rot: -12, open: 20, spin: -18, op: 0.55, bands: 0.5, seed: 154, lens: false, c: [[0, '#4a0a22'], [0.5, '#ff7fa0'], [1, '#ffd6e0']] }],
+    light: { amb: 0.12, spec: 0.55, shin: 80, rim: 0.4, rimCol: '#ff9ab0' }, atmo: { glow: 0.35, glowCol: '#ff7a96', halo: 0.2, haloCol: '#ff3d6e' },
+    anim: { spin: 16, twirl: 18, pulse: 0.25, wobble: 0.2 }, post: { bloom: 0.2, bloomCol: '#ff7fa0' } } },
+  { id: 'org06', price: 600, def: { name: 'Cœur battant', tier: 6, rar: 3, desc: 'Il bat. Vraiment.',
+    shape: { form: 'coeur', amp: 0.3, rot: 270, seed: 61 },
+    layers: [L('flesh', ['#4a0012', '#c0122f', '#ff5a6a'], { scale: 2.8, warp: 0.7, bump: 1.4, seed: 161 }), L('veins', ['#2a0014', '#7a2bd0'], { scale: 1.5, soft: 0.45, cover: 0.4, bump: 0.8, seed: 162 }), L('veins', ['#ff2040', '#ffb0b8'], { scale: 2.6, soft: 0.15, cover: 0.25, emit: 0.7, seed: 163 })],
+    light: { amb: 0.12, spec: 0.9, shin: 160, specCol: '#ffe0e6', rim: 0.45, rimCol: '#ff4060' }, atmo: { glow: 0.55, glowCol: '#ff2a44', halo: 0.35, haloCol: '#ff1a3a', haloSize: 0.5 },
+    anim: { spin: 6, pulse: 1.6, wobble: 0.2, flicker: 0.05 }, post: { bloom: 0.35, bloomCol: '#ff3050' } } },
+  { id: 'org07', price: 600, def: { name: 'Soleil sanguin', tier: 7, rar: 3, desc: 'Un soleil de chair incandescente : ses veines brûlent.',
+    layers: [L('flesh', ['#5a0a10', '#d0302a', '#ff9a5a'], { scale: 2.4, warp: 0.9, emit: 0.9, bump: 0.6, seed: 171 }), L('veins', ['#ffd06a', '#fff4c0'], { scale: 1.6, soft: 0.2, cover: 0.3, emit: 1.8, seed: 172 })],
+    light: { amb: 0.5, ambCol: '#ff7040', int: 0.8, spec: 0.3, rim: 0.6, rimCol: '#ffb060' },
+    atmo: { glow: 0.8, glowCol: '#ff5a2a', halo: 0.45, haloCol: '#ff2a1a', haloSize: 0.8, corona: 0.5, coronaCol: '#ff6a3a' },
+    fx: { flames: 0.25, flameCol: '#ff3a2a' }, anim: { spin: 10, pulse: 0.5, flicker: 0.2, wobble: 0.15 }, post: { bloom: 0.6, bloomCol: '#ff6a3a' } } },
+  { id: 'org08', price: 600, def: { name: 'Géante pourpre', tier: 8, rar: 3, desc: 'Une étoile mourante devenue organe : elle respire encore.',
+    shape: { form: 'lobes', amp: 0.06, k: 5, seed: 81 },
+    layers: [L('flesh', ['#2a0420', '#8a1650', '#ff5a8a'], { scale: 1.8, warp: 1.1, emit: 0.7, bump: 1, seed: 181 }), L('veins', ['#ff9ad0', '#fff0f6'], { scale: 1.3, soft: 0.25, cover: 0.3, emit: 1.3, seed: 182 }), L('spots', ['#ff2a7a', '#ffc0dc'], { scale: 3.5, cover: 0.15, emit: 1, seed: 183 })],
+    light: { amb: 0.4, ambCol: '#c02a70', int: 0.9, spec: 0.5, shin: 70, rim: 0.7, rimCol: '#ff7ab8' },
+    atmo: { glow: 0.75, glowCol: '#ff3a8a', halo: 0.5, haloCol: '#c0207a', haloSize: 0.9 },
+    fx: { dust: 0.4, dustCol: '#ff8ac0' }, anim: { spin: 8, pulse: 0.9, wobble: 0.35 }, post: { bloom: 0.5, bloomCol: '#ff5aa0' } } },
+  { id: 'org09', price: 1200, def: { name: 'Noyau nerveux', tier: 9, rar: 4, desc: 'Un amas de neurones : chaque éclair est une pensée.',
+    layers: [L('flesh', ['#0a0418', '#2a0f4a', '#5a2a80'], { scale: 2.4, warp: 0.8, bump: 1.1, seed: 191 }), L('veins', ['#6ae8ff', '#ffffff'], { scale: 1.5, soft: 0.12, cover: 0.3, emit: 2.2, drift: 6, seed: 192 }), L('veins', ['#d06aff', '#ffe0ff'], { scale: 2.8, soft: 0.08, cover: 0.25, emit: 1.6, seed: 193 })],
+    light: { amb: 0.15, spec: 0.8, shin: 130, rim: 0.7, rimCol: '#8ae8ff' },
+    atmo: { glow: 0.6, glowCol: '#6ad8ff', halo: 0.45, haloCol: '#8a4aff', haloSize: 0.7, spikes: 0.35, spikeCol: '#c8f4ff' },
+    fx: { sparkle: 0.5, sparkCol: '#bff4ff', storm: 0.35, stormCol: '#9ae8ff' }, anim: { spin: 10, pulse: 0.4, flicker: 0.45 }, post: { bloom: 0.6, bloomCol: '#7ad8ff' } } },
+  { id: 'org10', price: 1200, def: { name: 'Gouffre vorace', tier: 10, rar: 4, desc: 'Une gueule de chair qui avale la lumière et la digère.',
+    layers: [L('flesh', ['#050006', '#2a0016', '#6a0a34'], { scale: 2.2, warp: 1.2, bump: 1.5, seed: 201 }), L('veins', ['#ff2a8a', '#ffb0d8'], { scale: 1.4, soft: 0.2, cover: 0.3, emit: 1.6, drift: 10, seed: 202 })],
+    light: { amb: 0.05, int: 0.7, spec: 0.9, shin: 150, rim: 0.9, rimCol: '#ff3a9a', rimPow: 2 },
+    atmo: { glow: 0.3, glowCol: '#ff2a8a', halo: 0.6, haloCol: '#a0105a', haloSize: 0.7 },
+    rings: [{ on: true, style: 'disque', r0: 1.25, r1: 2.3, rot: -8, open: 14, spin: 40, op: 0.85, bands: 0.7, seed: 204, lens: true, c: [[0, '#3a0020'], [0.45, '#ff2a6a'], [0.8, '#ff9ac0'], [1, '#fff0f6']] }],
+    anim: { spin: 14, twirl: 40, pulse: 0.5, wobble: 0.25 }, post: { bloom: 0.5, bloomCol: '#ff4a9a', contrast: 1.1 } } },
+  { id: 'org11', price: 1200, def: { name: 'Synapse quasar', tier: 11, rar: 4, desc: 'Un cerveau stellaire qui projette ses pensées à travers l\'univers.',
+    layers: [L('flesh', ['#14032a', '#4a1270', '#c04aa8'], { scale: 2, warp: 1, emit: 0.3, bump: 1.2, seed: 211 }), L('veins', ['#fff4a0', '#ffffff'], { scale: 1.3, soft: 0.15, cover: 0.3, emit: 2.4, drift: 12, seed: 212 }), L('veins', ['#6af0ff', '#e0fcff'], { scale: 2.6, soft: 0.1, cover: 0.25, emit: 1.8, seed: 213 })],
+    light: { amb: 0.3, ambCol: '#a040ff', spec: 0.6, rim: 0.8, rimCol: '#ffa0e8' },
+    atmo: { glow: 0.55, glowCol: '#ff7ae0', halo: 0.55, haloCol: '#8a3aff', haloSize: 0.9, rays: 0.7, raysN: 2, rayLen: 2, rayCol: '#ffe0ff', corona: 0.35, coronaCol: '#ff8ad8' },
+    fx: { sparkle: 0.6, sparkCol: '#fff4c0' }, anim: { spin: 12, pulse: 0.6, flicker: 0.35, hue: 0.05 }, post: { bloom: 0.45, bloomCol: '#ff8ae0' } } },
+  { id: 'org12', price: 1200, def: { name: 'Matrice originelle', tier: 12, rar: 4, desc: 'La galaxie vivante d\'où naissent toutes les spores.',
+    layers: [L('swirl', ['#12021e', '#4a0c50', '#b03a80', '#ffb0d0'], { scale: 1.6, warp: 1.4, emit: 0.4, bump: 0.6, seed: 221 }), L('flesh', ['#c0407a', '#ffc0da'], { scale: 3, cover: 0.3, soft: 0.15, emit: 0.15, bump: 0.8, seed: 222 }), L('veins', ['#d6ff7a', '#ffffff'], { scale: 1.4, soft: 0.15, cover: 0.3, emit: 2, drift: 8, seed: 223 })],
+    light: { amb: 0.35, ambCol: '#c04aa0', spec: 0.5, rim: 0.8, rimCol: '#ffb0e0' },
+    atmo: { glow: 0.45, glowCol: '#ff6ac0', halo: 0.5, haloCol: '#a03aff', haloSize: 1 },
+    rings: [{ on: true, style: 'poussiere', r0: 1.25, r1: 2.4, rot: -6, open: 26, spin: 20, op: 0.85, bands: 0.6, seed: 224, lens: false, c: [[0, '#2a0430'], [0.5, '#ff6ab0'], [1, '#d6ff7a']] }],
+    fx: { dust: 0.6, dustCol: '#d6ff7a', sparkle: 0.4 }, anim: { spin: 14, twirl: 60, pulse: 0.4, hue: 0.03 }, post: { bloom: 0.4, bloomCol: '#ff7ac8' } } },
+];
+
+if (typeof process !== 'undefined' && process.argv[1] && process.argv[1].endsWith('organic.mjs')) console.log(JSON.stringify({ items: ORGANIC, pack: PACK }));

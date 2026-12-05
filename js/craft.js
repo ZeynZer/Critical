@@ -49,7 +49,7 @@ function hueMat(deg, sat) { // rotation de teinte + saturation (matrice 3×3)
 }
 
 // ---------- modèle ----------
-export const KINDS = [['solid', 'Uni'], ['fbm', 'Nuages / continents'], ['ridged', 'Montagnes'], ['bands', 'Bandes gazeuses'], ['swirl', 'Tourbillons'], ['cells', 'Cellules'], ['cracks', 'Fissures'], ['craters', 'Cratères'], ['crystal', 'Cristaux'], ['marble', 'Marbre'], ['spots', 'Taches'], ['stripes', 'Rayures'], ['grid', 'Grille néon'], ['poles', 'Calottes polaires']];
+export const KINDS = [['solid', 'Uni'], ['fbm', 'Nuages / continents'], ['ridged', 'Montagnes'], ['bands', 'Bandes gazeuses'], ['swirl', 'Tourbillons'], ['cells', 'Cellules'], ['cracks', 'Fissures'], ['craters', 'Cratères'], ['crystal', 'Cristaux'], ['marble', 'Marbre'], ['spots', 'Taches'], ['stripes', 'Rayures'], ['grid', 'Grille néon'], ['poles', 'Calottes polaires'], ['veins', 'Veines'], ['flesh', 'Chair']];
 export const FORMS = [['rond', 'Sphère'], ['bosse', 'Bosselée'], ['lobes', 'Lobes'], ['etoile', 'Étoile'], ['poly', 'Polygone'], ['goutte', 'Goutte'], ['coeur', 'Cœur']];
 export const MODES = [['normal', 'Normal'], ['add', 'Ajout'], ['mul', 'Multiplier'], ['screen', 'Écran']];
 export const RSTYLE = [['plein', 'Plein'], ['poussiere', 'Poussière'], ['disque', 'Disque brûlant'], ['neon', 'Néon']];
@@ -101,6 +101,11 @@ function layerF(l, px, py, pz, S) {
     case 'spots': return clamp(1 - worley(wx, wy, wz, S, 1).f1 * 1.5, 0, 1);
     case 'stripes': return 0.5 + 0.5 * Math.sin(Math.atan2(px, pz) * Math.round(sc * 2 + 1) + l.warp * 8 * (fbm(x, y, z, 3, S) - 0.5));
     case 'grid': { const lon = Math.atan2(px, pz) / TAU + 0.5, lat = Math.asin(clamp(py, -1, 1)) / Math.PI + 0.5, n = Math.max(2, Math.round(sc * 4)), w = 0.04 + 0.08 * l.warp, gx = Math.abs(fract(lon * n * 2) - 0.5), gy = Math.abs(fract(lat * n) - 0.5); return Math.max(sstep(0.5 - w, 0.5, gx), sstep(0.5 - w, 0.5, gy)); }
+    case 'veins': { // réseau de vaisseaux ramifiés : 1 sur les veines, 0 ailleurs (largeur réglée par « douceur »)
+      const a = Math.abs(fbm(wx, wy, wz, oc, S) - 0.5), b = Math.abs(fbm(wx * 2.3, wy * 2.3, wz * 2.3, oc, S + 7) - 0.5), w = 0.012 + 0.05 * clamp(l.soft, 0, 1);
+      return Math.max(1 - sstep(0, w, a), 0.75 * (1 - sstep(0, w * 0.6, b))); }
+    case 'flesh': { // chair : lobes bombés séparés par des plis sombres et humides
+      const w = worley(wx, wy, wz, S), e = sstep(0, 0.42, w.f2 - w.f1); return clamp(0.08 + 0.92 * Math.sqrt(e) * (0.75 + 0.5 * (fbm(x * 2, y * 2, z * 2, 3, S + 4) - 0.5)), 0, 1); }
     case 'poles': return clamp(Math.abs(py) * 1.15 + (fbm(wx, wy, wz, oc, S) - 0.5) * 0.5 * (0.4 + l.warp), 0, 1);
   }
   return 0.5;

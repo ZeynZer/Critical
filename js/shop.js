@@ -134,6 +134,19 @@ const CSS = `
 @keyframes wn-pop{from{transform:scale(.3);opacity:0}}
 @keyframes wn-up{from{transform:translateY(16px);opacity:0}}
 @keyframes wn-br{50%{opacity:.5}}
+/* packs d'astres (collections) : une carte large, une mosaïque des astres, un prix d'ensemble */
+.sh-pk{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:26px;overflow:hidden;color:#fff;text-align:left;border:1.5px solid color-mix(in srgb,var(--a) 70%,#fff);background:radial-gradient(90% 80% at 85% 10%,color-mix(in srgb,var(--a) 55%,transparent),transparent 70%),linear-gradient(150deg,#1a0618,#3a0a2a 55%,#12040f);box-shadow:0 14px 34px -16px var(--a),inset 0 1px 0 rgba(255,255,255,.25)}
+.sh-pk .k{font:900 10.5px var(--disp);letter-spacing:.22em;color:color-mix(in srgb,var(--a) 50%,#fff)}
+.sh-pk .n{font:900 24px/1.05 var(--disp)}.sh-pk .s{font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.78)}
+.sh-pk .mo{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:6px -4px 2px}.sh-pk .mo canvas{width:100%;aspect-ratio:1}.sh-pk .mo canvas.ok{opacity:.35}
+.sh-pk .ft{display:flex;align-items:center;gap:8px;white-space:nowrap}.sh-pk .ft s{font:700 11px var(--disp);opacity:.55}.sh-pk .ft .off{padding:4px 7px;border-radius:10px;background:#ff3d6e;font:900 11px var(--disp)}
+.sh-pk .ft .go{margin-left:auto;padding:10px 14px;border-radius:20px;font:900 12px var(--disp);white-space:nowrap;border:1px solid rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.7)}
+.sh-pkg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sh-pkg button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;border-radius:18px;color:#fff;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:radial-gradient(80% 70% at 50% 30%,color-mix(in srgb,var(--a) 30%,transparent),rgba(255,255,255,.03))}
+.sh-pkg canvas{width:76px;height:76px}.sh-pkg b{font:800 11px var(--disp);text-align:center}.sh-pkg small{font-size:10px;color:rgba(255,255,255,.6)}.sh-pkg em{font:800 10px var(--disp);font-style:normal;color:#7dff9a}
+.shx-win.pk .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:min(92vw,400px,52vh);margin:10px 0 16px}
+.shx-win.pk .gr canvas{width:100%;height:auto;aspect-ratio:1;animation:wn-pop .7s cubic-bezier(.2,1.3,.3,1) both}
+.shx-win.pk .big{margin-top:4px}
 `;
 let cssOn = false;
 const css = () => { if (cssOn) return; cssOn = true; const st = make('style'); st.textContent = CSS; document.head.append(st); };
@@ -236,6 +249,10 @@ export function mount(page, api) {
   const offers = () => (Array.isArray(conf.offers) && conf.offers.length ? conf.offers : ZN.OFFERS).map((o) => ({ ...o, eur: Math.min(ZN.MAX_EUR, +o.eur || 0.99) }));
   const starter = () => (conf.starter === false ? null : { ...ZN.STARTER, ...(conf.starter || {}) });
   const off = (it) => (it.was > it.price ? Math.round((1 - it.price / it.was) * 100) : 0);
+  // packs d'astres (conf.bundles) : un prix d'ensemble ; si tu as déjà certains astres, tu ne paies que la part des autres
+  const bundles = () => (Array.isArray(conf.bundles) ? conf.bundles : []).filter((b) => b && b.on !== false && Array.isArray(b.ids)).map((b) => ({ ...b, list: b.ids.map((id) => items.find((x) => x.id === id)).filter(Boolean) })).filter((b) => b.list.length >= 2);
+  const bPrice = (b) => { const tot = b.list.reduce((a, x) => a + x.price, 0), miss = b.list.filter((x) => !ZN.owns(x.id)); const mp = miss.reduce((a, x) => a + x.price, 0); return { tot, mp, n: miss.length, miss, price: miss.length ? Math.max(1, Math.min(mp, Math.round(((+b.price || tot) * mp) / tot / 10) * 10)) : 0 }; };
+  const bTint = (b) => tint(b.list[b.list.length - 1].def);
 
   function state(it) { return ZN.owns(it.id) ? (ZN.equippedOn(ZN.tierOf(it.id)) === it.id ? 'eq' : 'own') : 'buy'; }
   function buyBtn(it, after) {
@@ -251,7 +268,7 @@ export function mount(page, api) {
     render(); if (after) after();
   }
   function confirmBuy(it, after) {
-    if (ZN.balance() < it.price) { const m = sheet('Il te manque des ZN'); m.body.append(make('div', 'shx-nm', fmt(it.price - ZN.balance()) + ' ZN'), make('p', 'sh-p', `« ${esc(it.def.name)} » coûte ${fmt(it.price)} ZN, tu en as ${fmt(ZN.balance())}. Les ZN sont rares : ils se gagneront en jeu (bientôt) ou se rechargeront ici.`)); const g = make('button', 'sh-buy', 'Voir les recharges'); g.addEventListener('click', () => { m.close(); offersBox && offersBox.scrollIntoView({ behavior: 'smooth' }); }); m.body.append(g); return; }
+    if (ZN.balance() < it.price) return poor(it.def.name, it.price);
     const m = sheet('Confirmer l\'achat'), pv = make('div', 'shx-pv'), cv = make('canvas'); pv.style.setProperty('--a', tint(it.def)); pv.append(cv); m.body.append(pv, make('div', 'shx-nm', esc(it.def.name)));
     m.onClose(live(cv, it.def));
     m.body.append(make('p', 'sh-p', `Remplace ${esc(tierLabel(api, it.def.tier))} dans tes parties. Après l'achat, il te restera ${fmt(ZN.balance() - it.price)} ZN.`));
@@ -282,6 +299,51 @@ export function mount(page, api) {
     if (ZN.owns(it.id) && api.sandbox) { const t = make('button', 'shx-ghost', '🧪 Jouer avec dans le bac à sable'); t.addEventListener('click', () => { ZN.equip(it.id, true); api.equipped(ZN.tierOf(it.id)); m.close(); api.sandbox(); }); m.body.append(t); }
     const cta = make('div', 'shx-cta'); cta.dataset.tuto = 'cta'; const draw = () => { cta.textContent = ''; if (off(it) && state(it) === 'buy') cta.append(make('p', 'sh-p', `<b style="color:#ff6f8f">−${off(it)} %</b> · au lieu de ${fmt(it.was)} ZN`)); cta.append(buyBtn(it, draw)); }; draw(); m.el.append(cta);
   }
+  function poor(name, price) {
+    const m = sheet('Il te manque des ZN'); m.body.append(make('div', 'shx-nm', fmt(price - ZN.balance()) + ' ZN'), make('p', 'sh-p', `« ${esc(name)} » coûte ${fmt(price)} ZN, tu en as ${fmt(ZN.balance())}. Les ZN sont rares : ils se gagneront en jeu (bientôt) ou se rechargeront ici.`));
+    const g = make('button', 'sh-buy', 'Voir les recharges'); g.addEventListener('click', () => { m.close(); offersBox && offersBox.scrollIntoView({ behavior: 'smooth' }); }); m.body.append(g);
+  }
+  function packCard(b) {
+    const P = bPrice(b), c = make('button', 'sh-pk'); c.style.setProperty('--a', bTint(b)); c.dataset.pack = b.id;
+    c.append(make('span', 'k', `PACK · ${b.list.length} ASTRES${P.n && P.n < b.list.length ? ` · ${P.n} À DÉBLOQUER` : ''}`), make('b', 'n', esc(b.n || 'Pack')));
+    if (b.sub) c.append(make('span', 's', esc(b.sub)));
+    const mo = make('div', 'mo'); for (const it of b.list) { const cv = make('canvas', ZN.owns(it.id) ? 'ok' : ''); thumb(cv, it.def, 56); mo.append(cv); } c.append(mo);
+    const ft = make('div', 'ft');
+    if (P.n) { if (P.mp > P.price) ft.append(make('s', '', fmt(P.mp) + ' ZN')); ft.append(ZN.amount(P.price, 18)); if (P.mp > P.price) ft.append(make('span', 'off', '−' + Math.round((1 - P.price / P.mp) * 100) + ' %')); } else ft.append(make('span', '', '✓ Pack complet'));
+    ft.append(make('span', 'go', P.n ? 'Voir ›' : 'Équiper')); c.append(ft);
+    c.addEventListener('click', () => { api.sfx && api.sfx(); packSheet(b); }); return c;
+  }
+  function equipAll(list) { for (const it of list) if (ZN.owns(it.id)) { ZN.equip(it.id, true); api.equipped(ZN.tierOf(it.id)); } render(); api.toast(`${list.length} astres équipés`); api.vib && api.vib(15); }
+  function packSheet(b) {
+    const m = sheet('Pack d\'astres'), a = bTint(b), top = b.list[b.list.length - 1], pv = make('div', 'shx-pv'), cv = make('canvas'); pv.style.setProperty('--a', a); pv.append(cv); m.onClose(live(cv, top.def, { max: 360 }));
+    m.body.append(pv, make('div', 'shx-nm', esc(b.n || 'Pack'))); if (b.sub) m.body.append(make('p', 'sh-p', esc(b.sub)));
+    const g = make('div', 'sh-pkg'); const stops2 = [];
+    for (const it of b.list) { const [, rc] = rar(it.def), t = make('button'), c2 = make('canvas'); t.style.setProperty('--c', rc); t.style.setProperty('--a', tint(it.def)); thumb(c2, it.def, 76); t.append(c2, make('b', '', esc(it.def.name)), make('small', '', esc(tierLabel(api, it.def.tier)))); if (ZN.owns(it.id)) t.append(make('em', '', '✓ À TOI')); t.addEventListener('click', () => { api.sfx && api.sfx(); detail(it); }); g.append(t); }
+    m.onClose(() => stops2.forEach((f) => f()));
+    m.body.append(make('p', 'sh-p', 'Touche un astre pour le voir en grand et dans la cuve. Purement visuel : tailles, poids et points ne changent pas.'), g);
+    const cta = make('div', 'shx-cta'), draw = () => {
+      cta.textContent = ''; const P = bPrice(b);
+      if (P.n) { if (P.mp > P.price) cta.append(make('p', 'sh-p', `<b style="color:#ff6f8f">−${Math.round((1 - P.price / P.mp) * 100)} %</b> · ${P.n} astre${P.n > 1 ? 's' : ''} au lieu de ${fmt(P.mp)} ZN`)); const bb = make('button', 'sh-buy' + (ZN.balance() < P.price ? ' poor' : '')); bb.append(document.createTextNode(ZN.balance() < P.price ? 'Obtenir le pack ' : 'Acheter le pack '), ZN.amount(P.price, 18)); bb.addEventListener('click', () => buyPack(b, () => { m.close(); })); cta.append(bb); }
+      else { const bb = make('button', 'sh-buy', 'Tout équiper'); bb.addEventListener('click', () => { equipAll(b.list); m.close(); }); cta.append(bb); }
+    }; draw(); m.el.append(cta);
+  }
+  function buyPack(b, after) {
+    const P = bPrice(b); if (!P.n) return; if (ZN.balance() < P.price) return poor(b.n, P.price);
+    const m = sheet('Confirmer l\'achat'), mo = make('div', 'sh-pkg'); for (const it of P.miss) { const t = make('button'), c2 = make('canvas'); t.style.setProperty('--c', rar(it.def)[1]); t.style.setProperty('--a', tint(it.def)); thumb(c2, it.def, 76); t.append(c2, make('b', '', esc(it.def.name))); mo.append(t); }
+    m.body.append(make('div', 'shx-nm', esc(b.n)), make('p', 'sh-p', `${P.n} astre${P.n > 1 ? 's' : ''} pour ${fmt(P.price)} ZN. Après l'achat, il te restera ${fmt(ZN.balance() - P.price)} ZN.`), mo);
+    const row = make('div', 'shx-row'), no = make('button', 'shx-ghost', 'Annuler'), ok = make('button', 'sh-buy'); ok.dataset.tuto = 'paypack'; ok.append(document.createTextNode('Payer '), ZN.amount(P.price, 18));
+    no.addEventListener('click', () => m.close()); ok.addEventListener('click', () => { const r = ZN.buyMany(P.miss, P.price, b.n || 'Pack'); m.close(); if (r === 'ok') { if (after) after(); winPack(b, P.miss); render(); } else api.toast(r === 'poor' ? 'Pas assez de ZN' : 'Déjà à toi'); });
+    row.append(no, ok); m.body.append(row);
+  }
+  function winPack(b, got) { // révélation du pack : les astres apparaissent l'un après l'autre
+    api.vib && api.vib([20, 50, 30, 60, 40, 80, 60]); api.sfx && api.sfx('rare');
+    const w = make('div', 'shx-win pk'), gr = make('div', 'gr'), a = bTint(b); w.style.setProperty('--a', a); w.style.setProperty('--c', '#fff');
+    got.forEach((it, i) => { const cv = make('canvas'); cv.style.animationDelay = (0.3 + i * 0.12) + 's'; thumb(cv, it.def, 96); gr.append(cv); });
+    w.append(make('div', 'kick', 'PACK ACQUIS'), make('div', 'big', esc(b.n || 'Pack')), make('div', 'sb', `${got.length} nouvel${got.length > 1 ? 's' : ''} astre${got.length > 1 ? 's' : ''} : ${got.length > 1 ? 'ils remplacent' : 'il remplace'} les astres de base dans tes parties`), gr);
+    for (let i = 0; i < 36; i++) { const p = make('i', 'p'), an = Math.random() * Math.PI * 2, r = 140 + Math.random() * 200; p.style.setProperty('--x', Math.cos(an) * r + 'px'); p.style.setProperty('--y', Math.sin(an) * r + 'px'); p.style.animationDelay = (0.15 + Math.random() * 0.3) + 's'; w.append(p); }
+    const row = make('div', 'shx-row'); row.style.width = 'min(90vw,380px)'; const later = make('button', 'shx-ghost', 'Plus tard'), eq = make('button', 'sh-buy', 'Tout équiper'); eq.dataset.tuto = 'equippack';
+    later.addEventListener('click', () => w.remove()); eq.addEventListener('click', () => { w.remove(); equipAll(b.list); }); row.append(later, eq); w.append(row); document.body.append(w);
+  }
   function soon(o) {
     const m = sheet('Bientôt disponible'); m.body.append(ZN.amount(o.zn, 40), make('div', 'shx-nm', esc(o.n)), make('p', 'sh-p', `Le paiement n'est pas encore ouvert : aucun débit n'a été effectué. Quand il le sera, cette offre (${ZN.eur(o.eur)}) créditera ${fmt(o.zn)} ZN sur ton compte.`));
     m.body.firstChild.style.alignSelf = 'center'; const k = make('button', 'shx-ghost', 'Compris'); k.onclick = m.close; m.body.append(k);
@@ -311,7 +373,7 @@ export function mount(page, api) {
     for (const [k, n] of [['items', 'Astres'], ['conf', 'Textes et offres']]) { const b = make('button', k === tab ? 'on' : '', n); b.onclick = () => { tab = k; [...tabs.children].forEach((x) => x.classList.toggle('on', x === b)); draw(); }; tabs.append(b); }
     const inp = (lab, val, on, type = 'text', extra = {}) => { const l = make('label', '', esc(lab)), e = make(type === 'area' ? 'textarea' : 'input'); if (type !== 'area') e.type = type; Object.assign(e, extra); e.value = val ?? ''; e.addEventListener('input', () => on(e.value)); l.append(e); return l; };
     const sel = (lab, opts, val, on) => { const l = make('label', '', esc(lab)), e = make('select'); e.innerHTML = opts.map(([v, n]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${esc(n)}</option>`).join(''); e.addEventListener('change', () => on(e.value)); l.append(e); return l; };
-    const cf = { ...DEF_CONF, ...conf, offers: offers().map((o) => ({ ...o })), starter: conf.starter === false ? false : { ...starter() } };
+    const cf = { ...DEF_CONF, ...conf, offers: offers().map((o) => ({ ...o })), starter: conf.starter === false ? false : { ...starter() }, bundles: (Array.isArray(conf.bundles) ? conf.bundles : []).map((b) => ({ ...b, ids: [...(b.ids || [])] })) };
     function drawItems() {
       L.forEach((it, i) => {
         const e = make('div', 'shx-ed'), l1 = make('div', 'l'), cv = make('canvas'); thumb(cv, it.def, 54);
@@ -341,6 +403,15 @@ export function mount(page, api) {
       const s = make('div', 'shx-ed'), son = make('button', cf.starter ? 'on' : '', cf.starter ? '✓ Offre de bienvenue affichée' : 'Offre de bienvenue masquée'); son.onclick = () => { cf.starter = cf.starter ? false : { ...ZN.STARTER }; draw(); }; s.append(son);
       if (cf.starter) { const r = make('div', 'l'); r.append(inp('Nom', cf.starter.n, (v) => { cf.starter.n = v.slice(0, 30); }), inp('ZN', cf.starter.zn, (v) => { cf.starter.zn = Math.max(1, Math.round(+v) || 1); }, 'number'), inp('Prix €', cf.starter.eur, (v) => { cf.starter.eur = Math.min(ZN.MAX_EUR, Math.max(0.49, +String(v).replace(',', '.') || 0.99)); }, 'number', { step: 0.01, max: ZN.MAX_EUR }), inp('Prix barré €', cf.starter.was, (v) => { cf.starter.was = Math.max(0, +String(v).replace(',', '.') || 0); }, 'number', { step: 0.01 })); s.append(r); }
       box.append(s);
+      box.append(make('b', '', 'Packs d\'astres (un prix pour plusieurs astres ; un joueur qui en a déjà ne paie que le reste, au prorata)'));
+      cf.bundles.forEach((b, i) => {
+        const e3 = make('div', 'shx-ed'), r1 = make('div', 'l'), del = make('button', '', '🗑'), on = make('button', b.on !== false ? 'on' : '', b.on !== false ? '✓ Affiché' : 'Masqué'); del.onclick = () => { cf.bundles.splice(i, 1); draw(); }; on.onclick = () => { b.on = b.on === false; draw(); };
+        const sum = b.ids.reduce((a, id) => a + ((items.find((x) => x.id === id) || {}).price || 0), 0);
+        r1.append(inp('Nom', b.n, (v) => { b.n = v.slice(0, 32); }), inp(`Prix (ZN) · à l'unité : ${fmt(sum)}`, b.price, (v) => { b.price = Math.max(1, Math.min(1000000, Math.round(+v) || 1)); }, 'number', { min: 1 }), on, del);
+        const ch = make('div', 'sh-chips'); [...items].sort((x, y) => (x.def.tier | 0) - (y.def.tier | 0)).forEach((it) => { const k = make('button', b.ids.includes(it.id) ? 'on' : '', `${(it.def.tier | 0) + 1}. ${esc(it.def.name)}`); k.onclick = () => { const j = b.ids.indexOf(it.id); if (j < 0) b.ids.push(it.id); else b.ids.splice(j, 1); b.ids.sort((p, q) => ((items.find((x) => x.id === p) || { def: {} }).def.tier | 0) - ((items.find((x) => x.id === q) || { def: {} }).def.tier | 0)); draw(); }; ch.append(k); });
+        e3.append(r1, inp('Description', b.sub || '', (v) => { b.sub = v.slice(0, 160); }, 'area', { maxLength: 160 }), make('small', '', `${b.ids.length} astre${b.ids.length > 1 ? 's' : ''} (touche pour ajouter / retirer)`), ch); box.append(e3);
+      });
+      if (cf.bundles.length < 6) { const a = make('button', 'shx-ghost', '+ Nouveau pack d\'astres'); a.onclick = () => { cf.bundles.push({ id: 'b' + Date.now().toString(36), n: 'Nouveau pack', sub: '', price: 1000, ids: [], on: false }); draw(); }; box.append(a); }
       box.append(make('b', '', `Recharges (prix max ${ZN.eur(ZN.MAX_EUR)})`));
       cf.offers.forEach((o, i) => {
         const e2 = make('div', 'shx-ed'), r1 = make('div', 'l'), r2 = make('div', 'l'), del = make('button', '', '🗑'); del.onclick = () => { cf.offers.splice(i, 1); draw(); };
@@ -379,6 +450,8 @@ export function mount(page, api) {
       tx.append(make('span', 'x', x ? `×${String(x).replace('.', ',')} DE VALEUR · UNE SEULE FOIS` : 'UNE SEULE FOIS'), make('b', '', esc(st.n)), make('small', '', `${fmt(st.zn)} ZN pour démarrer ta collection`));
       const p = make('div', 'p'); if (st.was > st.eur) p.append(make('s', '', ZN.eur(st.was))); p.append(document.createTextNode(ZN.eur(st.eur))); b.append(ic, tx, p); b.addEventListener('click', () => soon(st)); body.append(b);
     }
+    // packs d'astres
+    for (const b of bundles()) body.append(packCard(b));
     // sélection du jour
     const D = daily(); if (D.length) {
       const hd = make('div', 'sh-h', `<b>${esc(conf.daily)}</b><i></i>`), cd = make('span', 'cd', '⏱ ' + left()); hd.append(cd); body.append(hd);
