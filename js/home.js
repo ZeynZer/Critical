@@ -149,6 +149,7 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 @media (max-width:359px){.hm-chip .hm-sbi{display:none}.hm-chip{padding:0 12px}.hm-chip .hm-t{font-size:11px}.hm-pill span{display:none}.hm-hd h2{font-size:26px}}
 .hm-lv{position:absolute;right:70px;top:calc(env(safe-area-inset-top,0px) + 12px);width:46px;height:46px;border-radius:23px;padding:0;display:grid;place-items:center;z-index:2;font:900 14px var(--disp);color:#fff}
 .hm-lvr{position:absolute;inset:4px;border-radius:50%;background:conic-gradient(var(--c,#4df3ff) calc(var(--p,0) * 1%),rgba(255,255,255,.16) 0);-webkit-mask:radial-gradient(circle,transparent 57%,#000 60%);mask:radial-gradient(circle,transparent 57%,#000 60%)}.hm-lv b{position:relative}
+.hm-lv.hm-lvd::after{content:'';position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:#d6ff6a;box-shadow:0 0 10px rgba(160,255,90,.9)}
 .hm-pf,.hm-lv,.hm-pill,#s-title.hm #b-set2{z-index:6!important} /* la barre du haut passe au-dessus des pages (sinon le toucher part dans la page) */
 .hm-pf{position:absolute;right:122px;top:calc(env(safe-area-inset-top,0px) + 12px);height:46px;max-width:128px;padding:0 14px 0 6px;border-radius:23px;display:flex;align-items:center;gap:7px;z-index:2;color:#fff}.hm-pf b{font:800 12px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px}.hm-pfa{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);overflow:hidden}.hm-pfa svg{width:18px;height:18px}.hm-pfa canvas{width:30px!important;height:30px!important}@media (max-width:370px){.hm-pf{padding:0 6px;right:122px}.hm-pf b{display:none}}
 .hm-lvb{width:100%;height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}.hm-lvb i{display:block;height:100%;border-radius:5px}.hm-lvn{font-size:13px!important;line-height:1.45;color:rgba(255,255,255,.7)!important;text-align:left}
@@ -386,7 +387,7 @@ export function init(o = {}) {
 
   // niveau : anneau de progression à gauche de la roue des réglages
   const lv = make('button', 'gl hm-lv hm-in', '<i class="hm-lvr"></i><b>1</b>'); lv.setAttribute('aria-label', 'Niveau'); lv.style.setProperty('--e', '.08s'); scr.append(lv);
-  lv.addEventListener('click', () => { opts.sfx && opts.sfx(); levelModal(); });
+  lv.addEventListener('click', () => { opts.sfx && opts.sfx(); if (opts.pass) opts.pass(); else levelModal(); });
   const pf = make('button', 'gl hm-pf hm-in', '<span class="hm-pfa"></span><b>Profil</b>'); pf.setAttribute('aria-label', 'Mon profil'); pf.style.setProperty('--e', '.12s'); scr.append(pf); pf.addEventListener('click', () => { opts.sfx && opts.sfx(); opts.openProfile && opts.openProfile(); });
   // pages
   pager = make('div', 'hm-pager'); const pg = PAGES.map(() => make('section', 'hm-pg')); pager.append(...pg);
@@ -587,7 +588,7 @@ export function update(o = {}) {
 new MutationObserver(() => { if (pendUp && !document.documentElement.classList.contains('mn-open')) update(pendUp); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 function doUpdate({ dust = 0, daily = null, codex = 0, themes = null, level = null, goals = null } = {}) {
   if (col) col.refresh(); if (shop) shop.refresh(); if (chp) { chp.refresh(); const t = qa('.hm-tab').pop(); if (t) t.classList.toggle('dot', chp.count() > 0); }
-  const lv = $('.hm-lv'); if (lv && level) { lv.style.setProperty('--p', Math.round(level.pct * 100)); lv.style.setProperty('--c', `rgb(${level.col.join(',')})`); $('b', lv).textContent = level.level; }
+  const lv = $('.hm-lv'); if (lv && level) { lv.style.setProperty('--p', Math.round(level.pct * 100)); lv.style.setProperty('--c', `rgb(${level.col.join(',')})`); $('b', lv).textContent = level.level; lv.classList.toggle('hm-lvd', !!level.pass); }
   const sub = (id, t) => { const e = $(id + ' small'); if (e && t) e.textContent = t; };
   sub('#b-codex', codex ? `${codex} découverte${codex > 1 ? 's' : ''}` : 'Fusionne pour découvrir'); if (themes) sub('#b-themes', `${themes[0]} sur ${themes[1]} possédés`); sub('#b-rank', 'Mondial et défi du jour'); sub('#b-profile', 'Ton astre, ta vitrine, ta devise');
   const p = $('#t-stars');

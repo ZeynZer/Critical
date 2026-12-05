@@ -173,7 +173,7 @@ export function tint(def) { // couleur dominante de l'astre (moyenne des pixels 
   } catch (e) { /* ignore */ }
   tints.set(k, out); return out;
 }
-function live(cv, def, opts = {}) { // aperçu animé : 30 images/s au plus, seulement s'il est visible
+export function live(cv, def, opts = {}) { // aperçu animé : 30 images/s au plus, seulement s'il est visible
   const d = C.norm(def); let raf = 0, vis = true, last = 0, dead = false; const t0 = performance.now();
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { vis = es[0].isIntersecting; if (vis && !raf && !dead) raf = requestAnimationFrame(step); }) : null; if (io) io.observe(cv);
   function step(now) {
@@ -186,28 +186,54 @@ function live(cv, def, opts = {}) { // aperçu animé : 30 images/s au plus, seu
   raf = requestAnimationFrame(step); return stop;
 }
 // Aperçu dans la cuve : le vrai moteur (bac à sable) ; deux astres du rang inférieur fusionnent et donnent l'astre de la boutique.
+const CSTEP = 1 / 120;
+// Mise en scène vérifiée d'avance : la cuve est calculée pas à pas (moteur déterministe) et on ne garde qu'une graine
+// où les deux lâchers fusionnent vraiment ; le 2e astre tombe pile sur le 1er. Le direct rejoue exactement ces pas.
+function cuvePile(T, sd) {
+  const g = F.newGame(1234, {}); g.sandbox = true; if (sd < 0) return g; // graine -1 : cuve vide (secours)
+  const r = F.mulberry32(T * 977 + 5 + sd * 7919), pool = []; for (let t = 0; t <= Math.min(F.MAX_TIER - 1, T + 2); t++) if (t !== T && t !== T - 1) pool.push(t, t);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  let area = 0; for (const t of pool) { const rad = F.TIERS[t].r; if (area + Math.PI * rad * rad > 34) continue; g.cur = { k: 'c', tier: t }; F.drop(g, 0.5 + r() * 9); for (let k = 0; k < 42; k++) F.tick(g, CSTEP * 1.0001); area += Math.PI * rad * rad; }
+  for (let k = 0; k < 240; k++) F.tick(g, CSTEP * 1.0001); g.bodies = g.bodies.filter((b) => !b.dead && !(b.k === 'c' && (b.tier === T || b.tier === T - 1))); for (let k = 0; k < 120; k++) F.tick(g, CSTEP * 1.0001); g.ev.length = 0; g.cool = 0;
+  return g;
+}
+export function cuveScene(T, sd) {
+  const g = cuvePile(T, sd), sn = new Set(); for (const b of g.bodies) if (b.k === 'c' && b.tier === T) sn.add(b.id);
+  const plan = T >= 1 ? [{ at: g.n + 72, t: T - 1, x: 4.3 }, { at: g.n + 174, t: T - 1, x: 'on' }] : [{ at: g.n + 72, t: 0, x: 5 }];
+  return { G: g, plan, first: null, seen: sn };
+}
+export function cuveStep(T, s) {
+  const g = s.G, p = s.plan[0];
+  if (p && g.n >= p.at && g.cool <= 0) { s.plan.shift(); g.cur = { k: 'c', tier: p.t }; const x = p.x === 'on' ? (s.first && !s.first.dead ? s.first.x : 5) : p.x; if (F.drop(g, x) && !s.first) s.first = g.bodies[g.bodies.length - 1]; }
+  F.tick(g, CSTEP * 1.0001);
+  for (const b of g.bodies) if (!b.dead && b.k === 'c' && b.tier === T && !s.seen.has(b.id)) return b;
+  return null;
+}
+const SEEDS = new Map();
+export function cuveSeed(T) { // 1re graine où la fusion a bien lieu (sinon cuve vide : -1), calculée une fois par rang
+  if (SEEDS.has(T)) return SEEDS.get(T); const sd = findSeed(T); SEEDS.set(T, sd); return sd;
+}
+function findSeed(T) {
+  for (let sd = 0; sd < 10; sd++) { const s = cuveScene(T, sd); for (let i = 0; i < 120 * 3; i++) if (cuveStep(T, s)) return sd; } // fusion visible dans les 1,5 s après le 2e lâcher
+  return -1;
+}
+
 export function cuve(cv, def, paint) {
-  const d = C.norm(def), T = Math.max(0, Math.min(F.MAX_TIER, d.tier | 0)); let G = null, raf = 0, dead = false, last = 0, plan = [], wait = 0, flash = [], seen = new Set(), end = 0; const t0 = performance.now();
+  const d = C.norm(def), T = Math.max(0, Math.min(F.MAX_TIER, d.tier | 0)); let G = null, raf = 0, dead = false, last = 0, flash = [], seen = new Set(), end = 0; const t0 = performance.now();
   const spr = new Map();
   const sprite = (t, r) => { const k = t + ':' + Math.round(r); let c = spr.get(k); if (!c) { c = document.createElement('canvas'); try { paint(c, t + ':0', Math.max(8, Math.round(r / 0.36)), false, true); } catch (e) { /* ignore */ } spr.set(k, c); } return c; };
-  function reset() { // la cuve se remplit d'abord hors écran (calcul seul), puis on regarde les deux derniers lâchers fusionner
-    G = F.newGame(1234, {}); G.sandbox = true; flash = []; seen = new Set(); end = 0; wait = 0.6;
-    // pile : des astres de tailles variées, sauf le rang de l'astre (T) et celui qui le crée (T-1)
-    const r = F.mulberry32(T * 977 + 5), pool = []; for (let t = 0; t <= Math.min(F.MAX_TIER - 1, T + 2); t++) if (t !== T && t !== T - 1) pool.push(t, t);
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    let area = 0; for (const t of pool) { const rad = F.TIERS[t].r; if (area + Math.PI * rad * rad > 34) continue; G.cur = { k: 'c', tier: t }; F.drop(G, 0.5 + r() * 9); for (let k = 0; k < 42; k++) F.tick(G, 1 / 120 * 1.0001); area += Math.PI * rad * rad; }
-    for (let k = 0; k < 240; k++) F.tick(G, 1 / 120 * 1.0001); G.bodies = G.bodies.filter((b) => !b.dead && !(b.k === 'c' && (b.tier === T || b.tier === T - 1))); for (let k = 0; k < 120; k++) F.tick(G, 1 / 120 * 1.0001); G.ev.length = 0; G.cool = 0;
-    for (const b of G.bodies) if (b.k === 'c' && b.tier === T) seen.add(b.id);
-    plan = T >= 1 ? [{ t: T - 1, x: 4.3, dt: 0.85 }, { t: T - 1, x: 5.7, dt: 0.5 }] : [{ t: 0, x: 5, dt: 0.6 }];
+  let S = null, acc = 0, seed = -2; const STEP = CSTEP;
+  function reset() {
+    if (seed === -2) seed = cuveSeed(T);
+    S = cuveScene(T, seed); G = S.G; seen = S.seen; flash = []; end = 0; acc = 0;
   }
   reset();
   function step(now) {
     raf = 0; if (dead || !cv.isConnected) return stop(); raf = requestAnimationFrame(step); if (now - last < 30) return; const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
     if (document.hidden) return;
-    wait -= dt; if (plan.length && wait <= 0 && G.cool <= 0) { const p = plan.shift(); G.cur = { k: 'c', tier: p.t }; F.drop(G, p.x); wait = p.dt; }
-    F.tick(G, dt); G.ev.length = 0;
+    acc += dt; while (acc >= STEP) { acc -= STEP; cuveStep(T, S); } G.ev.length = 0;
     for (const b of G.bodies) if (b.k === 'c' && b.tier === T && !seen.has(b.id)) { seen.add(b.id); flash.push({ x: b.x, y: b.y, r: b.r, t: 0 }); if (!end) end = 4.2; }
-    if (!plan.length && !end) end = 5; if (end) { end -= dt; if (end <= 0) reset(); }
+    if (!S.plan.length && !end) end = 6; if (end) { end -= dt; if (end <= 0) reset(); }
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w) return; if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
     const pad = 8, u = (w - pad * 2) / F.W, y0 = G.ht - (h - pad) / u, X = (v) => pad + v * u, Y = (v) => (v - y0) * u;
@@ -432,6 +458,7 @@ export function mount(page, api) {
     for (const f of stops) f(); stops = []; clearInterval(tick); const sc = body.scrollTop; for (const ch of [...body.children]) if (ch !== packsBox) ch.remove();
     // portefeuille : solde + « + » (recharger), Voidium à droite
     if (api.isAdmin()) { const a = make('div', 'sh-adm'), e = make('button', '', 'Modifier la boutique'), g = make('button', '', '+1 000 ZN (admin)'); e.onclick = editor; g.onclick = () => { ZN.add(1000, 'Admin'); render(); }; if (api.tuto) { const t = make('button', '', 'Rejouer le tuto boutique'); t.onclick = () => api.tuto(); a.append(e, g, t); } else a.append(e, g); body.append(a); }
+    if (api.passCard) body.append(api.passCard()); // Pass astral : la façon de gagner des ZN en jouant
     // vitrine
     const feat = items.find((x) => x.featured) || items[0];
     if (feat) {
@@ -482,9 +509,10 @@ export function mount(page, api) {
   reload().catch(() => { loaded = true; });
   ZN.onChange(() => { if (visible()) render(); });
   window.addEventListener('critical:admin', () => render()); // le statut admin arrive du serveur après l'ouverture
-  let lastZ = -1, lastD = -1;
+  let lastZ = -1, lastD = -1, lastP = '';
   return {
     refresh() { // appelé souvent par l'accueil : on ne redessine que si un solde a changé
+      const ps = api.passSig ? api.passSig() : ''; if (ps !== lastP) { lastP = ps; const old = body.querySelector('.ps-card'); if (old && api.passCard) old.replaceWith(api.passCard()); }
       const z = ZN.balance(), d = api.dust(); if (z === lastZ && d === lastD) return; lastZ = z; lastD = d;
       const w = body.querySelector('.sh-wal'); if (!w) return; w.querySelector('.zn-n').textContent = fmt(z); w.querySelector('.vd').innerHTML = `${fmt(d)}<small>Voidium</small>`;
     },

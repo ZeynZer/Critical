@@ -25,6 +25,12 @@ alter table public.players add column if not exists seen_at timestamptz;
 alter table public.players add column if not exists no_duel boolean not null default false;
 -- niveau affiché sur le profil (déclaré par l'appareil, borné de 1 à 999)
 alter table public.players add column if not exists level integer not null default 1;
+-- Pass astral (déc. 2026) : le niveau d'avant est gardé (« ancien niveau ») puis tout le monde repart du niveau 0.
+-- Une seule fois : old_level n'est vide que pour les joueurs d'avant la saison (les nouveaux ont 0 par défaut).
+alter table public.players add column if not exists old_level integer;
+update public.players set old_level = level, level = 0 where old_level is null;
+alter table public.players alter column old_level set default 0;
+alter table public.players alter column level set default 0;
 -- administration : un seul compte (le tien) reçoit is_admin, à la main : update players set is_admin = true where lower(name) = 'zeyn';
 alter table public.players add column if not exists is_admin boolean not null default false;
 alter table public.players add column if not exists banned boolean not null default false;
@@ -178,7 +184,7 @@ begin
   if p_codex is null or p_codex < 0 or p_codex > 100 then raise exception 'invalid_codex'; end if;
   if coalesce(p_accent, 0) not between 0 and 11 or coalesce(p_frame, 0) not between 0 and 5 then raise exception 'invalid_style'; end if;
   if v_title !~ '^[a-z0-9_]{0,24}$' or (v_title = 'createur' and not v_adm) then raise exception 'invalid_title'; end if;
-  update players set featured = v_feat, motto = v_motto, codex = p_codex, level = least(greatest(coalesce(p_level, 1), 1), 999), accent = coalesce(p_accent, 0), frame = coalesce(p_frame, 0), title = v_title, profile_at = now() where id = v_id;
+  update players set featured = v_feat, motto = v_motto, codex = p_codex, level = least(greatest(coalesce(p_level, 0), 0), 999), accent = coalesce(p_accent, 0), frame = coalesce(p_frame, 0), title = v_title, profile_at = now() where id = v_id;
   return json_build_object('ok', true);
 end $$;
 
@@ -194,7 +200,7 @@ language sql stable security definer set search_path = public as $$
     'wins', (select count(*) from scores d where d.player_id = p.id and d.board like 'day:%'),
     'likes', (select count(*) from likes l where l.to_id = p.id),
     'liked', exists (select 1 from likes l join players me on me.id = l.from_id where l.to_id = p.id and me.secret_hash = critical_hash(p_secret)),
-    'online', coalesce(p.seen_at > now() - interval '100 seconds', false), 'duel', not p.no_duel, 'level', p.level, 'admin', p.is_admin, 'accent', p.accent, 'frame', p.frame, 'title', p.title, 'elo', p.elo, 'elo_games', p.elo_games)
+    'online', coalesce(p.seen_at > now() - interval '100 seconds', false), 'duel', not p.no_duel, 'level', p.level, 'old_level', coalesce(p.old_level, 0), 'admin', p.is_admin, 'accent', p.accent, 'frame', p.frame, 'title', p.title, 'elo', p.elo, 'elo_games', p.elo_games)
   from players p left join scores s on s.player_id = p.id and s.board = 'all'
   where lower(p.name) = lower(btrim(p_name))
 $$;
