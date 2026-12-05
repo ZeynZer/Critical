@@ -18,6 +18,8 @@ import { channel } from './realtime.js';
 const KEY = 'critical.forage.v2', TAU = Math.PI * 2;
 const sv = { best: 0, depth: 0, chain: 0, tier: 0, runs: 0, tut: 0, cx: {}, xp: 0, inv: {}, skin: {}, power: {}, ledger: [], pk: { etoile: 0, nebuleuse: 0, galaxie: 0 }, pity: {}, pkDay: '', pkN: 0, dust: 0, themes: { base: 1 }, theme: 'base', time: 0, daily: { day: '', done: false, best: 0 } };
 try { Object.assign(sv, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ }
+// Pass astral (déc. 2026) : saison 1. Les niveaux d'avant sont gardés (« ancien niveau », sv.oldXp / sv.oldLv) puis tout le monde repart du niveau 0.
+if (!sv.season) { const ox = Math.max(0, sv.xp | 0); let l = 1, x = ox; while (x >= 100 + 40 * (l - 1)) { x -= 100 + 40 * (l - 1); l++; } sv.oldXp = ox; sv.oldLv = ox > 0 ? l : 0; sv.xp = 0; sv.season = 1; try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { /* ignore */ } }
 if (!Object.keys(sv.inv).length) for (const k of Object.keys(sv.cx)) if (/^\d+:[1-8]$/.test(k) && !k.startsWith('12:')) sv.inv[k] = 1; // les variantes déjà découvertes comptent pour un exemplaire chacune
 if (!sv.eco) { sv.eco = 1; sv.dust = Math.round((sv.dust || 0) * 10); } // l'économie est passée à l'échelle ×10 (Voidium) : on convertit l'ancien solde une seule fois
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { /* ignore */ } };
@@ -109,7 +111,7 @@ function onEvents() {
       shake = Math.max(shake, 1.5 + e.tier * 0.9); if (e.tier >= 6) { hitstop = 0.05; flash = 0.14; flashC = col; }
       A.setMood(Math.min(1, G.maxTier / F.MAX_TIER * 0.8 + G.depth * 0.04));
       if (e.tier === F.HOLE && !G.holeSeen) { G.holeSeen = true; slow = 1.1; ring(x, y, W * 0.7, r, 0.9, col, 5); ring(x, y, W * 0.45, r, 0.7, [255, 255, 255], 3); A.rumble(); }
-      if (!G.nop) { addXp(Math.ceil((e.tier + 1) / 2)); H.goal('merge', { tier: e.tier, chain: e.chain }); }
+      if (!G.nop) { addXp(e.tier + 1); H.goal('merge', { tier: e.tier, chain: e.chain }); }
       if (G.nop) { /* rien ne se débloque ici */ }
       else if (!sv.cx[e.tier]) { sv.cx[e.tier] = 1; save(); addXp(20); if (e.tier >= 4) G.bonus += 10; if (e.tier >= 3 && !reveal) { say(BODIES[e.tier][0].toUpperCase(), 'NOUVEL ASTRE · CODEX', col); A.star(2); } }
       else if (e.chain >= 2) say('×' + Math.min(8, e.chain), e.chain >= 3 ? 'CHAÎNE' : '', e.chain >= 5 ? AM : [255, 255, 255]);
@@ -916,17 +918,18 @@ export const spend = (n, label) => { if (sv.dust < n) return false; sv.dust -= n
 export const ledger = () => (sv.ledger || []).slice(); // poussière d'étoile : la monnaie des thèmes
 /* ============================== niveaux, expérience, fusion de collection ============================== */
 const LV_COL = [[77, 243, 255], [93, 255, 192], [180, 255, 90], [255, 226, 90], [255, 160, 60], [255, 96, 96], [255, 79, 216], [170, 110, 255], [255, 255, 255]]; // la fissure du débris change de couleur tous les 5 niveaux
-const xpNeed = (l) => 100 + 40 * (l - 1); // expérience pour passer du niveau l au suivant
-function levelOf(xp) { let l = 1; while (xp >= xpNeed(l)) { xp -= xpNeed(l); l++; } return { level: l, cur: xp, need: xpNeed(l) }; }
-const colIdx = () => Math.min(LV_COL.length - 1, Math.floor((levelOf(sv.xp).level - 1) / 5));
+export const PASS_MAX = 100;
+const xpNeed = (l) => 400 + 16 * l; // expérience pour passer du niveau l au suivant (niveau 100 ≈ 119 000 XP ≈ 55 parties Univers d'un joueur moyen, ≈ 9 h)
+function levelOf(xp) { let l = 0; while (xp >= xpNeed(l)) { xp -= xpNeed(l); l++; } return { level: l, cur: xp, need: xpNeed(l) }; }
+const colIdx = () => Math.min(LV_COL.length - 1, Math.floor(levelOf(sv.xp).level / 12));
 const lvCol = () => LV_COL[colIdx()];
 function lvStyle() { return colIdx(); }
-export const levelInfo = () => { const L = levelOf(sv.xp); return { ...L, pct: L.cur / L.need, col: LV_COL[colIdx()], next: colIdx() < LV_COL.length - 1 ? (colIdx() + 1) * 5 + 1 : 0 }; };
+export const levelInfo = () => { const L = levelOf(sv.xp); return { ...L, pct: L.cur / L.need, col: LV_COL[colIdx()], next: colIdx() < LV_COL.length - 1 ? (colIdx() + 1) * 12 : 0, xp: sv.xp, oldLv: sv.oldLv | 0, total: sv.xp + (sv.oldXp | 0) }; };
 function addXp(n, force) { // aucune expérience dans le bac à sable, les rediffusions ni les duels (sauf récompense de défi : force)
   if (!(n > 0) || (G && G.nop && !force)) return;
   if (tut >= 0 && !force) { tutXp += n; return; } // partie guidée : l'annonce de niveau attend la fin (elle recouvrait la carte d'aide)
   const before = levelOf(sv.xp).level; sv.xp += Math.round(n); if (G) G.xpGain = (G.xpGain || 0) + Math.round(n);
-  const now = levelOf(sv.xp).level; for (let l = before + 1; l <= now; l++) { grant(100 + 50 * l, 'Niveau ' + l); if (l % 5 === 0) { sv.pk.nebuleuse = (sv.pk.nebuleuse | 0) + 1; H.toast(`Niveau ${l} : un Pack Nébuleuse offert !`); } if (isOpen && G && !ended) { say('NIVEAU ' + l, '+' + fmt(100 + 50 * l) + ' VOIDIUM', LV_COL[colIdx()]); A.win(); H.vib([20, 40, 20]); } }
+  const now = levelOf(sv.xp).level; for (let l = before + 1; l <= now; l++) { if (isOpen && G && !ended) { say('NIVEAU ' + l, l <= PASS_MAX ? 'PASS ASTRAL · RÉCOMPENSE' : 'PASS ASTRAL TERMINÉ', LV_COL[colIdx()]); A.win(); H.vib([20, 40, 20]); } } // les récompenses se récupèrent dans le Pass astral (js/pass.js)
   save(); H.refresh(); H.goal('xp');
 }
 export const giveXp = (n) => addXp(n, true);
@@ -1033,7 +1036,7 @@ function onMotion(e) { // le téléphone accélère d'un côté : les astres par
 function endShaker() { // fin d'un Shaker : record propre au mode, récompenses comme une partie normale (pas de classement en ligne)
   teleRun('shaker'); const rec = G.score > (sv.shaker | 0), lv0 = levelOf(sv.xp).level; sv.shakerRuns = (sv.shakerRuns | 0) + 1; if (rec) sv.shaker = G.score; save();
   H.track('runs', 1); petGain(); H.goal('run', { score: G.score, sector: G.depth + 1, over: G.over, drops: G.drops, chain: G.maxChain, tier: G.maxTier });
-  addXp(Math.min(300, Math.round(G.depth * 25 + G.score / 400))); const gain = Math.min(800, Math.round(G.depth * 50 + G.score / 200)) + G.bonus * 10 + (rec && sv.shakerRuns > 1 ? 200 : 0); if (G.over) A.fail();
+  addXp(Math.min(500, Math.round(G.depth * 40 + G.score / 250))); const gain = Math.min(800, Math.round(G.depth * 50 + G.score / 200)) + G.bonus * 10 + (rec && sv.shakerRuns > 1 ? 200 : 0); if (G.over) A.fail();
   setTimeout(() => {
     grant(gain, rec && sv.shakerRuns > 1 ? 'dont 200 : record Shaker' : ''); const L = levelInfo(); $('#mn-xp').innerHTML = `<span>NIVEAU ${L.level}${L.level > lv0 ? ' · NIVEAU SUPÉRIEUR !' : ''}</span><i><b style="width:${Math.round(L.pct * 100)}%;background:${rgba(L.col, 1)}"></b></i><small>+${fmt(G.xpGain | 0)} XP · ${fmt(L.cur)} / ${fmt(L.need)}</small>`;
     $('#mn-ot').textContent = rec && sv.shakerRuns > 1 ? 'Nouveau record Shaker !' : 'Effondrement'; $('#mn-share').hidden = true; $('#mn-again').textContent = 'Rejouer au Shaker';
@@ -1188,7 +1191,7 @@ function endRun() {
   const rec = { s: G.score > sv.best, d: G.depth + 1 > sv.depth, c: G.maxChain > sv.chain };
   sv.runs++; if (rec.s) sv.best = G.score; if (rec.d) sv.depth = G.depth + 1; if (rec.c) sv.chain = G.maxChain; sv.tier = Math.max(sv.tier, G.maxTier + 1); save();
   H.track('score', G.score, true); H.track('runs', 1); petGain(); H.goal('run', { score: G.score, sector: G.depth + 1, over: G.over, drops: G.drops, chain: G.maxChain, tier: G.maxTier });
-  const gain = Math.min(800, Math.round(G.depth * 50 + G.score / 200)) + G.bonus * 10, lv0 = levelOf(sv.xp).level; addXp(Math.min(300, Math.round(G.depth * 25 + G.score / 400))); // proportionnel au jeu réel : rien à gagner à saborder une partie
+  const gain = Math.min(800, Math.round(G.depth * 50 + G.score / 200)) + G.bonus * 10, lv0 = levelOf(sv.xp).level; addXp(Math.min(800, Math.round(G.depth * 40 + G.score / 250))); // proportionnel au jeu réel : rien à gagner à saborder une partie
   if (G.over) A.fail();
   const rvTxt = rvDone ? `Tu as dépassé ${rv.name} !` : rv ? `À ${fmt(rv.score - G.score)} points de ${rv.name}.` : '';
   setTimeout(() => {
@@ -1206,7 +1209,7 @@ function endBlitz() { // fin d'un Blitz : record propre au mode, classement Blit
   teleRun('blitz');
   const B2 = G.blitz, rec = G.score > (sv.blitz | 0), lv0 = levelOf(sv.xp).level; sv.blitzRuns = (sv.blitzRuns | 0) + 1; if (rec) sv.blitz = G.score; save();
   rankLine(null); H.submit({ blitz: true, score: G.score, sector: G.depth + 1, tier: G.maxTier, seed: G.seed, log: G.log, steps: G.n }).then(rankLine, () => {});
-  H.track('runs', 1); petGain(); addXp(Math.min(200, Math.round(G.score / 300))); const gain = Math.min(500, Math.round(G.score / 150)) + (rec && sv.blitzRuns > 1 ? 200 : 0); if (G.over) A.fail(); // +200 : record Blitz battu
+  H.track('runs', 1); petGain(); addXp(Math.min(400, Math.round(G.score / 150))); const gain = Math.min(500, Math.round(G.score / 150)) + (rec && sv.blitzRuns > 1 ? 200 : 0); if (G.over) A.fail(); // +200 : record Blitz battu
   setTimeout(() => {
     grant(gain, rec && sv.blitzRuns > 1 ? 'dont 200 : record Blitz' : ''); const L = levelInfo(); $('#mn-xp').innerHTML = `<span>NIVEAU ${L.level}${L.level > lv0 ? ' · NIVEAU SUPÉRIEUR !' : ''}</span><i><b style="width:${Math.round(L.pct * 100)}%;background:${rgba(L.col, 1)}"></b></i><small>+${fmt(G.xpGain | 0)} XP · ${fmt(L.cur)} / ${fmt(L.need)}</small>`;
     $('#mn-ot').textContent = rec && sv.blitzRuns > 1 ? 'Nouveau record Blitz !' : G.timeout ? 'Temps écoulé' : 'Effondrement'; $('#mn-share').hidden = true; $('#mn-again').textContent = 'Rejouer le Blitz';
@@ -1224,7 +1227,7 @@ function endChal(c) { // fin d'un défi du jour : réussi (objectif atteint à t
   if (won) { sv.daily = { day: G.day, done: true, best: sv.daily.day === G.day ? Math.max(sv.daily.best, left) : left }; save(); A.win(); } else A.fail();
   rankLine(null); if (won) H.submit({ daily: G.day, score: Math.round(left * 100), sector: G.depth + 1, tier: G.maxTier, seed: G.seed, log: G.log, steps: G.n });
   setTimeout(() => {
-    if (first) { grant(1500, 'Défi du jour'); addXp(100); H.track('daily', 1); H.goal('daily'); }
+    if (first) { grant(1500, 'Défi du jour'); addXp(300); H.track('daily', 1); H.goal('daily'); }
     $('#mn-xp').innerHTML = '';
     $('#mn-ot').textContent = won ? 'Défi réussi !' : 'Défi manqué'; $('#mn-share').hidden = !won; $('#mn-again').textContent = won ? 'Rejouer le défi' : 'Réessayer';
     $('#mn-os').textContent = won ? `Il te restait ${left.toLocaleString('fr-FR')} s. ${first ? '' : 'Récompense déjà reçue aujourd\'hui.'}` : c[3] + '.';

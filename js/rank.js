@@ -283,7 +283,7 @@ const evTitles = () => { try { return JSON.parse(localStorage.getItem('critical.
 const myStats = () => { const l = H.local() || {}; return { ev: evTitles(), level: H.level() || 1, codex: H.codexN() || 0, sector: l.sector || 0, tier: l.tier == null ? -1 : l.tier, score: l.score || 0, playtime: l.playtime || 0, admin: !!st.admin }; };
 function renderProfile(p, me, offline) {
   const keys = (p.featured || []).filter((k) => H.astreInfo(k)), card = $('#rk-prof .card'); card.style.setProperty('--a', rgbOf(p.accent));
-  $('#pf-lvl').textContent = (p.level ? 'NIVEAU ' + p.level : '') + (p.elo_games > 0 ? ' · ELO ' + p.elo : ''); $('#pf-name').textContent = p.name; $('#pf-title').textContent = titleName(p.title); $('#pf-motto').textContent = p.motto ? '« ' + p.motto + ' »' : '';
+  $('#pf-lvl').textContent = (p.level != null ? 'NIVEAU ' + p.level : '') + (p.old_level > 1 ? ' · ANCIEN NIV. ' + p.old_level : '') + (p.elo_games > 0 ? ' · ELO ' + p.elo : ''); $('#pf-name').textContent = p.name; $('#pf-title').textContent = titleName(p.title); $('#pf-motto').textContent = p.motto ? '« ' + p.motto + ' »' : '';
   avOf($('#pf-av'), keys[0], 108, p.accent, p.frame, false);
   const show = $('#pf-show'); show.innerHTML = '';
   for (const key of keys.slice(1)) {
@@ -302,7 +302,7 @@ function renderProfile(p, me, offline) {
   $('#pf-on').innerHTML = p.online ? '<u class="on-dot" style="margin:0"></u>En ligne' : ''; $('#pf-duel').hidden = $('#pf-duel2').hidden = !!me || !!offline || !p.online || p.duel === false;
   $('#pf-edit').hidden = !me; $('#pf-replay').hidden = offline || !p.score;
 }
-const localProfile = () => ({ name: st.name, motto: st.prof.motto, featured: st.prof.featured, accent: st.prof.accent | 0, frame: st.prof.frame | 0, title: st.prof.title || '', codex: H.codexN(), level: H.level(), ...H.local() });
+const localProfile = () => ({ name: st.name, motto: st.prof.motto, featured: st.prof.featured, accent: st.prof.accent | 0, frame: st.prof.frame | 0, title: st.prof.title || '', codex: H.codexN(), level: H.level(), old_level: H.oldLv ? H.oldLv() : 0, ...H.local() });
 async function openProfile(name) {
   const m = $('#rk-prof'); pfName = name; m.classList.add('on'); clearInterval(pfTimer);
   const me = !!st.name && name.toLowerCase() === st.name.toLowerCase();
@@ -335,14 +335,14 @@ function mark() {
   renderPreview(); buildFrames();
 }
 function buildStyleChoices() {
-  const lvl = H.level() || 1, sw = $('#ed-sw'); sw.textContent = '';
+  const lvl = (H.unlockLv ? H.unlockLv() : H.level()) || 1, sw = $('#ed-sw'); sw.textContent = '';
   ACCENTS.forEach((a, i) => { const b = document.createElement('button'), ok = a.lv <= lvl; b.className = (a.rb ? 'rb ' : '') + (eds.accent === i ? 'on ' : '') + (ok ? '' : 'lk'); b.style.setProperty('--a', a.c.join(',')); b.setAttribute('aria-label', a.n); if (!ok) b.dataset.lv = 'N' + a.lv; b.addEventListener('click', () => { if (!ok) return H.toast(`${a.n} : niveau ${a.lv} requis`); eds.accent = i; H.vib(6); buildStyleChoices(); renderPreview(); buildFrames(); }); sw.append(b); });
   const ti = $('#ed-ti'), stats = myStats(); ti.textContent = '';
   for (const t of TITLES) { if (t.hidden && !stats.admin) continue; const ok = t.ok(stats), b = document.createElement('button'); b.className = (eds.title === t.k ? 'on ' : '') + (ok ? '' : 'lk'); b.innerHTML = esc(t.n) + (ok || !t.hint ? '' : `<small>${esc(t.hint)}</small>`); b.addEventListener('click', () => { if (!ok) return H.toast(t.hint || 'Pas encore débloqué'); eds.title = t.k; H.vib(6); buildStyleChoices(); renderPreview(); }); ti.append(b); }
   buildFrames();
 }
 function buildFrames() {
-  const lvl = H.level() || 1, fr = $('#ed-fr'); fr.textContent = '';
+  const lvl = (H.unlockLv ? H.unlockLv() : H.level()) || 1, fr = $('#ed-fr'); fr.textContent = '';
   FRAMES.forEach((f, i) => { const ok = f.lv <= lvl, b = document.createElement('button'), av = document.createElement('div'); b.className = (eds.frame === i ? 'on ' : '') + (ok ? '' : 'lk'); avOf(av, sel[0], 46, eds.accent, i, true); b.append(av, document.createTextNode(f.n)); b.insertAdjacentHTML('beforeend', ok ? '' : `<small>Niveau ${f.lv}</small>`); b.addEventListener('click', () => { if (!ok) return H.toast(`${f.n} : niveau ${f.lv} requis`); eds.frame = i; H.vib(6); buildFrames(); renderPreview(); }); fr.append(b); });
 }
 function openEditor() {

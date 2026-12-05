@@ -18,6 +18,9 @@ export function add(n, why = '') { n = Math.floor(n); if (!(n > 0)) return; S.zn
 export function spend(n, why = '') { n = Math.floor(n); if (!(n > 0) || S.zn < n) return false; S.zn -= n; S.hist.push([Date.now(), -n, String(why).slice(0, 40)]); S.hist = S.hist.slice(-40); save(); return true; }
 export const history = () => S.hist.slice().reverse();
 export const owns = (id) => !!S.own[id];
+export function gift(item, why = 'Cadeau') { // astre offert (Pass astral) : rejoint la collection sans rien payer
+  if (!item || !item.id || !item.def || S.own[item.id]) return false; S.own[item.id] = { def: item.def, at: Date.now(), price: 0, pack: String(why).slice(0, 40) }; save(); return true;
+}
 export const owned = () => Object.entries(S.own).map(([id, o]) => ({ id, ...o }));
 export function buy(item) {
   if (!item || !item.id) return 'none'; if (S.own[item.id]) return 'owned';
