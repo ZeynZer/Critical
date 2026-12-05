@@ -1,5 +1,6 @@
 import { tabUpdate } from './liquid.js';
 import * as VD from './voidium.js';
+import * as ZN from './zn.js';
 // Critical — écran d'accueil « Liquid Glass ».
 // Non destructif : il réorganise les boutons EXISTANTS (mêmes identifiants, mêmes actions) et ajoute des décors.
 // Il doit être lancé après CH.init() et ED.init() (qui ajoutent leurs boutons au menu).
@@ -133,6 +134,7 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 #s-title.hm .hm-pill .hm-gem{width:22px;height:22px;filter:drop-shadow(0 0 8px rgba(120,160,255,.8));animation:hm-gm 4s ease-in-out infinite}
 #s-title.hm .hm-pill b{color:#fff;text-shadow:0 0 12px rgba(120,200,255,.6);font-variant-numeric:tabular-nums}#s-title.hm .hm-pill span{font:600 10.5px var(--font);color:rgba(238,244,255,.6);letter-spacing:.04em}
 @keyframes hm-gm{50%{transform:rotate(-8deg) scale(1.08)}}
+#s-title.hm .hm-pill .hm-cv,#s-title.hm .hm-pill .hm-cz{display:flex;align-items:center;gap:6px}#s-title.hm .hm-pill .hm-sep{width:1px;height:22px;background:rgba(255,255,255,.18);margin:0 4px}#s-title.hm .hm-pill .hm-znb{background:linear-gradient(180deg,#f4ffb8,#9dff3a 50%,#3fdc4a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 6px rgba(110,255,60,.5))}
 #s-title.hm .hm-pill.pop{animation:hm-pop .7s cubic-bezier(.2,1.6,.4,1)}@keyframes hm-pop{30%{transform:scale(1.16);box-shadow:0 0 34px rgba(120,200,255,.8)}}
 @media (max-height:700px){.hm-pg{padding-top:calc(env(safe-area-inset-top,0px) + 68px);gap:10px}.hm-camp{height:72px!important}.hm-pg:nth-child(2) .tag{display:none}.hm-chips{margin-top:10px}.hm-chip,#s-title.hm #b-quests{height:56px}.hm-hd{margin-top:2px}}
 .hm-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:22px;font:600 13px var(--font);white-space:nowrap;animation:hmh 1s cubic-bezier(.2,1.4,.3,1);transition:opacity .4s}.hm-hint.out{opacity:0}.hm-hint svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:hmw 1.6s ease-in-out infinite}
@@ -343,7 +345,7 @@ export function init(o = {}) {
   pager = make('div', 'hm-pager'); const pg = PAGES.map(() => make('section', 'hm-pg')); pager.append(...pg);
   const head = (p, t, s) => p.append(make('div', 'hm-hd', `<h2>${t}</h2><p>${s}</p>`));
   head(pg[0], 'Social', 'Affronte les autres joueurs');
-  head(pg[2], 'Boutique', 'Astres uniques, packs et décors'); head(pg[3], 'Codex', 'Chaque astre, du plus commun au plus rare'); head(pg[4], 'Défis', 'Missions, objectifs, récompenses');
+  head(pg[2], 'Boutique', 'Astres uniques, aperçus dans ta cuve'); head(pg[3], 'Codex', 'Chaque astre, du plus commun au plus rare'); head(pg[4], 'Défis', 'Missions, objectifs, récompenses');
   if (opts.shop) shop = opts.shop(pg[2]); if (opts.collection) col = opts.collection(pg[3]); if (opts.challenges) chp = opts.challenges(pg[4]);
   const place = (p, id, icon, d) => { const b = $(id); if (b) { row(b, icon); b.style.setProperty('--e', d); p.append(b); } };
   place(pg[0], '#b-rank', ICONS.rank, '.15s'); place(pg[0], '#b-duel', ICONS.duel, '.22s'); place(pg[0], '#b-profile', ICONS.user, '.29s');
@@ -505,7 +507,12 @@ function doUpdate({ dust = 0, daily = null, codex = 0, themes = null, level = nu
   sub('#b-codex', codex ? `${codex} découverte${codex > 1 ? 's' : ''}` : 'Fusionne pour découvrir'); if (themes) sub('#b-themes', `${themes[0]} sur ${themes[1]} possédés`); sub('#b-rank', 'Mondial et défi du jour'); sub('#b-profile', 'Ton astre, ta vitrine, ta devise');
   const p = $('#t-stars');
   if (p) {
-    if (!p.firstChild) { p.innerHTML = GEM + '<b class="hm-eclats">0</b><span>Voidium</span>'; p.addEventListener('click', () => { opts.sfx && opts.sfx(); opts.economy && opts.economy(); }); } // un seul écouteur (avant : un de plus à chaque mise à jour)
+    if (!p.querySelector('.hm-znb')) { // deux monnaies : Voidium (toucher = « Mon Voidium ») et ZN (toucher = Boutique) ; un seul écouteur
+      p.innerHTML = '<span class="hm-cv">' + GEM + '<b class="hm-eclats">0</b></span><i class="hm-sep"></i><span class="hm-cz"><b class="hm-znb">0</b></span>'; $('.hm-cz', p).prepend(ZN.icon(22));
+      p.addEventListener('click', (ev) => { opts.sfx && opts.sfx(); if (ev.target.closest('.hm-cz')) { if (opts.goShop) opts.goShop(); } else if (opts.economy) opts.economy(); });
+      ZN.onChange(() => { const z = $('.hm-znb', p); if (z) z.textContent = ZN.balance().toLocaleString('fr-FR'); });
+    }
+    $('.hm-znb', p).textContent = ZN.balance().toLocaleString('fr-FR');
     const n = Math.round(dust), el = $('.hm-eclats', p); cancelAnimationFrame(dustRaf);
     if (shownDust === null || document.hidden) { shownDust = n; el.textContent = n.toLocaleString('fr-FR'); }
     else if (shownDust !== n) { const from = shownDust, t0 = performance.now(); p.classList.remove('pop'); void p.offsetWidth; if (n > from) p.classList.add('pop');

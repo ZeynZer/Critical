@@ -1239,7 +1239,7 @@ function newRun(seed, keep, opt) {
   if (!keep) dropRun(); fpsN = fpsT = 0; G = F.newGame(seed, opt); G.nop = !!(opt && (opt.sandbox || opt.rep || opt.duel)); G.duel = !!(opt && opt.duel); $('#mn').classList.toggle('sbx', !!G.sandbox); $('#mn').classList.toggle('rpl', !!(opt && opt.rep)); G.bonus = 0; warp = slow = 0; want = false; reveal = null; aimT = F.W / 2; A.setMood(0); ended = false; parts = []; rings = []; labels = []; pops.clear(); callout = null; shown = 0; ghosts = []; shake = flash = 0; aimX = F.W / 2; aiming = false;
   resize(); anom = null; // la hauteur de la cuve dépend du mode (Blitz : plus basse)
   $('#mn-bot').hidden = !(opt && opt.bot);
-  if (!(opt && (opt.sandbox || opt.rep || opt.duel || opt.daily || opt.bot)) && deckKeys().length) F.equip(G, deckLoad()); // l'en-tête du journal consigne le deck (cartes, étoiles) : rediffusion identique
+  // Le deck de capacités est retiré (déc. 2026) : plus aucune carte équipée en partie. Les anciennes parties gardent leur deck dans le journal et se rejouent à l'identique.
   texB = makeTex(0); texA = null; $('#mn-m-over').classList.remove('on');
   rv = null; rvDone = false; gh = null; const tok = ++runTok;
   if (!opt && H.online()) H.rival(sv.best).then((r) => {
