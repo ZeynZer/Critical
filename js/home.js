@@ -182,6 +182,17 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .hm-tabs.drag .hm-tab span{opacity:.7}
 .hm-tab:active .hm-ic{transform:scale(.86)}
 @media (prefers-reduced-motion:reduce){.hm-tab .hm-ic,.hm-tab span{transition:none}}
+/* loupe de verre clair (déc. 2026, façon iOS) : au toucher, la pastille se soulève en une lentille transparente plus grande que la barre,
+   qui grossit vraiment les onglets dessous (copie agrandie, découpée par la lentille) et suit le doigt avec un ressort.
+   Seuls transform et opacity changent à chaque image (carte graphique) ; la boucle ne tourne que pendant le geste. */
+.hm-tabs.gl:active{filter:none}#s-title.hm:not(.hm-up) .hm-tabs.gl:active{transform:none}
+.hm-lens{position:absolute;left:0;top:6px;height:calc(100% - 12px);width:20%;border-radius:28px;z-index:2;pointer-events:none;opacity:0;transform-origin:50% 50%;will-change:transform,opacity;contain:layout paint}
+.hm-lens>.hm-lc{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:radial-gradient(80% 70% at 50% 35%,rgba(255,255,255,.07),rgba(255,255,255,.02))}
+.hm-lz{position:absolute;left:0;top:0;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;box-sizing:border-box;transform-origin:0 0;will-change:transform}
+.hm-lz .hm-tab{color:rgba(238,244,255,.8)}.hm-lz .hm-tab.on{color:#fff}.hm-lz .hm-tab .hm-ic,.hm-lz .hm-tab span{transition:none}
+.hm-lens>.hm-lg{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.42),inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -1.5px 2px rgba(255,255,255,.35),inset 3px 0 5px -2px rgba(120,230,255,.45),inset -3px 0 5px -2px rgba(255,110,220,.4),inset 0 0 14px rgba(255,255,255,.12),0 10px 26px -6px rgba(0,0,0,.55),0 0 0 .5px rgba(0,0,0,.25)}
+.hm-lens>.hm-lg::before{content:'';position:absolute;left:12%;right:12%;top:2px;height:42%;border-radius:40px 40px 50% 50%/30px 30px 60% 60%;background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,0))}
+.hm-lens>.hm-lg::after{content:'';position:absolute;left:22%;right:22%;bottom:2px;height:20%;border-radius:50%;background:radial-gradient(50% 100% at 50% 100%,rgba(255,255,255,.28),transparent)}
 `;
 
 
@@ -517,14 +528,17 @@ export function init(o = {}) {
   const tth = make('div', 'hm-tth', TC.map(([a], i) => `<i style="--c:${a};--x:${10 + i * 20}%"></i>`).join('')); tabs.prepend(tth); const TL = [...tth.children];
   tb.forEach((b, i) => b.style.setProperty('--c', TC[i][0]));
   let TX = [], TW = 0; const LO = IL.map(() => -1);
-  const measure = () => { TX = tb.map((b) => b.offsetLeft); TW = tb[0].offsetWidth; if (TW) ind.style.width = TW + 'px'; };
+  const lens = make('div', 'hm-lens', '<div class="hm-lc"><div class="hm-lz"></div></div><div class="hm-lg"></div>'); lens.setAttribute('aria-hidden', 'true'); tabs.append(lens);
+  const lz = $('.hm-lz', lens), LT = tb.map((b) => { const c = b.cloneNode(true); c.tabIndex = -1; c.removeAttribute('aria-label'); lz.append(c); return c; });
+  const measure = () => { TX = tb.map((b) => b.offsetLeft); TW = tb[0].offsetWidth; if (TW) { ind.style.width = TW + 'px'; lens.style.width = TW + 'px'; } lz.style.width = tabs.clientWidth + 'px'; lz.style.height = tabs.clientHeight + 'px'; };
   const go = () => { // une seule mise à jour par image, uniquement sur le trou noir et l'indicateur (pas de variables CSS : elles recalculaient tout l'écran)
     tick = 0; const w = pager.clientWidth || 1, p = pager.scrollLeft / w, n = Math.round(p); pagePos = p; // le fond étoilé ralentit à 15 images/s hors de la page Jouer (étoiles très lentes : invisible)
     hole.style.opacity = Math.max(0, 1 - Math.abs(p - 1) * 1.5).toFixed(3); hole.style.transform = `translate3d(${((1 - p) * 34).toFixed(1)}vw,0,0) rotate(${((1 - p) * 26).toFixed(1)}deg)`;
     if (!TW) measure(); const N5 = tb.length, q = Math.max(0, Math.min(N5 - 1, p)), i0 = Math.min(N5 - 2, Math.floor(q)), f = q - i0, xi = TX.length ? TX[i0] + (TX[i0 + 1] - TX[i0]) * f : q * TW, st = Math.sin(Math.PI * f) * (reduce ? 0 : 1);
+    indX = xi; if (LN.run === 0 && LN.L > 0) lensKick();
     ind.style.transform = `translate3d(${xi.toFixed(1)}px,0,0) scale(${(1 + 0.32 * st).toFixed(3)},${(1 - 0.12 * st).toFixed(3)})`; // s'étire entre deux onglets, comme une goutte
     for (let k = 0; k < N5; k++) { const o = Math.round(Math.max(0, 1 - Math.abs(q - k)) * 100) / 100; if (o !== LO[k]) { LO[k] = o; IL[k].style.opacity = o; TL[k].style.opacity = o; } }
-    if (n !== cur) { cur = n; tb.forEach((b, i) => b.classList.toggle('on', i === n)); syncBar(); }
+    if (n !== cur) { cur = n; tb.forEach((b, i) => b.classList.toggle('on', i === n)); LT.forEach((b, i) => b.classList.toggle('on', i === n)); syncBar(); }
     const vis = pg.map((_, i) => Math.abs(p - i) < 0.999 ? 1 : 0).join(''); // pages hors de l'écran : leurs animations se mettent en pause (elles coûtaient plus que tout le reste)
     if (vis !== shown) { shown = vis; pg.forEach((el, i) => el.classList.toggle('hm-off', vis[i] === '0')); hole.classList.toggle('hm-off', vis[1] === '0'); }
   };
@@ -539,19 +553,42 @@ export function init(o = {}) {
       if (y < 30) setBar(false, y > 4); else if (d > 6) setBar(true, true); else if (d < -10) setBar(false, true); if (Math.abs(d) > 6 || y < 30) last = y; }); }, { passive: true });
   });
   const syncBar = () => { const el = pg[cur], on = !!(el && el.classList.contains('hm-scr')); scr.classList.toggle('hm-cp', on); setBar(false, on && el.scrollTop > 4); };
-  // glisser le sélecteur : le doigt pousse les pages, on lâche et l'onglet le plus proche (élan compris) s'aimante
-  let bd = null, eatClick = false;
-  tabs.addEventListener('pointerdown', (e) => { if (e.button > 0) return; bd = { id: e.pointerId, x0: e.clientX, p0: pagePos, on: false, lx: e.clientX, lt: performance.now(), v: 0, n: Math.round(pagePos) }; });
+  // ---- loupe : x suit une cible (doigt pendant le geste, sinon la pastille) par un ressort un peu souple ; L = soulèvement (0 posée, 1 loupe) ----
+  const TO = tb.map(() => 1), LN = { x: 0, v: 0, L: 0, lv: 0, run: 0, t: 0, hold: false, tx: null, init: false };
+  function lensKick() { if (!LN.run) { LN.t = 0; LN.run = requestAnimationFrame(lensStep); } }
+  function lensStep(now) {
+    LN.run = 0; const dt = LN.t ? Math.min(0.034, (now - LN.t) / 1000) : 1 / 60; LN.t = now; if (!TW) measure();
+    const pressed = !!bd, target = pressed && LN.tx != null ? LN.tx : indX; if (!LN.init) { LN.x = target; LN.init = true; }
+    const lt = reduce ? 0 : (pressed || LN.hold ? 1 : 0);
+    for (let k = 0, n = 4, h = dt / n; k < n; k++) { // petits pas : stable même si une image saute
+      LN.v += (760 * (target - LN.x) - 34 * LN.v) * h; LN.x += LN.v * h;
+      LN.lv += (420 * (lt - LN.L) - (lt ? 26 : 34) * LN.lv) * h; LN.L += LN.lv * h; }
+    if (LN.hold && !pressed && Math.abs(target - LN.x) < 1.5 && Math.abs(LN.v) < 60) LN.hold = false; // posée sur son onglet : la loupe redescend
+    const L = Math.max(0, LN.L), sp = Math.min(0.22, Math.abs(LN.v) / 4200) * Math.min(1, L * 1.5), W = TW, H = tabs.clientHeight - 12, cx = LN.x + W / 2, cy = tabs.clientHeight / 2;
+    const sx = 1 + 0.3 * L + sp, sy = 1 + 0.3 * L - sp * 0.45, M = 1 + 0.22 * L, kx = M / sx, ky = M / sy;
+    lens.style.transform = `translate3d(${LN.x.toFixed(2)}px,0,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+    lz.style.transform = `translate3d(${(W / 2 - cx * kx).toFixed(2)}px,${(H / 2 + 6 - cy * ky - 6).toFixed(2)}px,0) scale(${kx.toFixed(4)},${ky.toFixed(4)})`;
+    for (let k = 0; k < tb.length; k++) { const d = Math.abs(TX[k] + W / 2 - cx) / (W * sx * 0.62), q = Math.round((1 - Math.min(1, L * 1.4) * Math.max(0, 1 - d * d)) * 50) / 50; if (q !== TO[k]) { TO[k] = q; tb[k].style.opacity = q === 1 ? '' : q; } } // l'onglet réel s'efface sous la loupe (pas d'image doublée)
+    const o = Math.min(1, L * 2.2); lens.style.opacity = o.toFixed(3); ind.style.opacity = Math.max(0, 1 - L * 1.6).toFixed(3);
+    if (LN.hold || Math.abs(LN.L - lt) > 0.002 || Math.abs(LN.lv) > 0.01 || (L > 0.002 && (Math.abs(target - LN.x) > 0.3 || Math.abs(LN.v) > 1))) LN.run = requestAnimationFrame(lensStep);
+    else { LN.L = lt; LN.lv = 0; if (!lt) { lens.style.opacity = '0'; ind.style.opacity = ''; } }
+  }
+  const localX = (cx) => { const r = tabs.getBoundingClientRect(); return (cx - r.left) * (tabs.offsetWidth / (r.width || 1)); };
+  const fingerP = (cx) => { const step = (TX[1] - TX[0]) || TW || 60, lim = tb.length - 1; let p = (localX(cx) - (TX[0] || 6) - TW / 2) / step; if (p < 0) p *= 0.25; if (p > lim) p = lim + (p - lim) * 0.25; return p; };
+  const pToX = (p) => { const step = (TX[1] - TX[0]) || TW || 60; return (TX[0] || 6) + p * step; };
+  // glisser le sélecteur : la loupe se place sous le doigt et emmène les pages ; on lâche et l'onglet le plus proche (élan compris) s'aimante
+  let bd = null, eatClick = false, indX = 0;
+  tabs.addEventListener('pointerdown', (e) => { if (e.button > 0) return; if (!TW) measure(); bd = { id: e.pointerId, x0: e.clientX, p0: pagePos, on: false, lx: e.clientX, lt: performance.now(), v: 0, n: Math.round(pagePos) }; LN.tx = pToX(fingerP(e.clientX)); if (LN.L < 0.05) { LN.x = indX; LN.v = 0; } lensKick(); });
   const bdMove = (e) => {
-    if (!bd || e.pointerId !== bd.id) return; const dx = e.clientX - bd.x0;
+    if (!bd || e.pointerId !== bd.id) return; const dx = e.clientX - bd.x0; if (!bd.on) LN.tx = pToX(fingerP(e.clientX)); lensKick();
     if (!bd.on) { if (Math.abs(dx) < 7) return; bd.on = true; tabs.classList.add('drag'); pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; try { tabs.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
     const step = (TX[1] - TX[0]) || TW || 60, now = performance.now(), dt = Math.max(1, now - bd.lt); bd.v = bd.v * 0.6 + ((e.clientX - bd.lx) / step / dt) * 1000 * 0.4; bd.lx = e.clientX; bd.lt = now;
-    let p = bd.p0 + dx / step; const lim = tb.length - 1; if (p < 0) p = p * 0.25; if (p > lim) p = lim + (p - lim) * 0.25; // résistance aux bords
+    const lim = tb.length - 1, p = fingerP(e.clientX); LN.tx = pToX(p); // la loupe reste sous le doigt (résistance aux bords)
     pager.scrollLeft = Math.max(0, Math.min(lim, p)) * pager.clientWidth;
     const n = Math.max(0, Math.min(lim, Math.round(p))); if (n !== bd.n) { bd.n = n; try { navigator.vibrate && navigator.vibrate(5); } catch (er) { /* ignore */ } }
   };
   const bdEnd = (e) => {
-    if (!bd || e.pointerId !== bd.id) return; const was = bd.on, v = bd.v; bd = null; if (!was) return; tabs.classList.remove('drag'); eatClick = true; setTimeout(() => { eatClick = false; }, 0);
+    if (!bd || e.pointerId !== bd.id) return; const was = bd.on, v = bd.v; bd = null; LN.hold = was; lensKick(); if (!was) return; tabs.classList.remove('drag'); eatClick = true; setTimeout(() => { eatClick = false; }, 0);
     const to = Math.max(0, Math.min(tb.length - 1, Math.round(pagePos + Math.max(-0.6, Math.min(0.6, v * 0.12))))); if (opts.sfx) opts.sfx(); pgGo(to);
   };
   tabs.addEventListener('pointermove', bdMove); tabs.addEventListener('pointerup', bdEnd); tabs.addEventListener('pointercancel', bdEnd);
