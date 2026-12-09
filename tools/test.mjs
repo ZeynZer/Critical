@@ -229,14 +229,6 @@ const playF = (seed, drops) => { const g = F.newGame(seed), r = mulberry32(seed 
   const short = BOT.playGame(9, 'expert', { maxDrops: 40 }); assert.ok(short.drops >= 40 || short.over, 'partie de robot');
   console.log('robots OK (expert : ' + short.score + ' pts en 40 lâchers)');
 }
-// ---- Labo IA : la copie rapide ne modifie pas la partie, une partie d'IA se rejoue à l'identique ----
-{
-  const LAB = await import('./lab/brain.mjs');
-  const g = F.newGame(11); for (let i = 0; i < 25; i++) { F.drop(g, 1 + (i * 3.3) % 8); for (let k = 0; k < 80; k++) F.step(g); }
-  const snap = JSON.stringify(g), P = LAB.seedBrain(() => 0.5), d = LAB.decide(g, P); assert.equal(JSON.stringify(g), snap, 'IA : la réflexion ne modifie pas la partie'); assert.ok(d.x > 0 && d.x < F.W, 'IA : décision valide');
-  const r = LAB.play(21, P, { maxDrops: 40 }); assert.ok(LAB.verify(r), 'IA : partie rejouée à l\'identique');
-  console.log('labo IA OK (' + r.score + ' pts en ' + r.drops + ' lâchers, rejeu identique)');
-}
 // ---- Moteur v2 : distance identique sur tous les navigateurs (√ au lieu de Math.hypot), version consignée dans le journal ----
 {
   const g = F.newGame(606); assert.equal(g.ver, F.ENGINE, 'nouvelle partie : moteur v2'); assert.deepEqual(g.log.slice(0, 2), [0, -(7e6 + F.ENGINE)], 'version en tête du journal');
@@ -244,25 +236,4 @@ const playF = (seed, drops) => { const g = F.newGame(seed), r = mulberry32(seed 
   const rep = F.replay(g.seed, g.log, g.n); assert.equal(rep.ver, F.ENGINE); assert.equal(rep.score, g.score, 'partie v2 rejouée à l\'identique');
   const old = F.replay(606, g.log.slice(2), 10); assert.equal(old.ver, 1, 'ancien journal (sans version) : ancien moteur');
   console.log('moteur v2 OK (version consignée, rejeu identique, anciens journaux inchangés)');
-}
-// ---- IA v2 : yeux, réseau, réflexion, partie rejouable ----
-{
-  const E = await import('./ai/eyes.mjs'), NN = await import('./ai/nn.mjs'), AG = await import('./ai/agent.mjs');
-  const net = NN.create([E.NIN, 16, 8, 1], 5), g = F.newGame(77); for (let i = 0; i < 20; i++) { F.drop(g, 1 + (i * 2.9) % 8); for (let k = 0; k < 80; k++) F.step(g); }
-  const x = E.encode(g, new Float32Array(E.NIN)); assert.ok(x.every((v) => v >= 0 && v <= 1), 'entrées entre 0 et 1'); assert.ok(x.some((v) => v > 0), 'la cuve est vue');
-  const snap = JSON.stringify(g), d = AG.decide(g, net, { depth: 2 }); assert.equal(JSON.stringify(g), snap, 'IA v2 : la réflexion ne modifie pas la partie'); assert.ok(d.x > 0 && d.x < F.W && d.cands.length > 5, 'IA v2 : décision valide');
-  const r = AG.play({ seed: 31, net, maxDrops: 25 }); assert.equal(F.replay(r.G.seed, r.G.log, r.G.n).score, r.G.score, 'IA v2 : partie rejouée à l\'identique'); assert.ok(r.ex.length >= 25 && r.ex.every((e) => e.x.length === E.NIN && isFinite(e.y)), 'IA v2 : exemples d\'apprentissage');
-  const back = NN.load(NN.save(net)); assert.equal(NN.forward(back, x), NN.forward(net, x), 'réseau sauvegardé à l\'identique');
-  console.log('IA v2 OK (' + E.NIN + ' entrées, ' + d.cands.length + ' coups envisagés, ' + r.ex.length + ' exemples en 25 lâchers)');
-}
-// ---- IA v2 : règle absolue du Big Bang (galaxie + matière exotique en main ou en réserve) ----
-{
-  const AG = await import('./ai/agent.mjs');
-  for (const inHold of [false, true]) {
-    const G = F.newGame(4242); for (let i = 0; i < 12; i++) { F.drop(G, 4 + (i % 4)); for (let k = 0; k < 90; k++) F.step(G); }
-    const R = F.TIERS[12].r; G.bodies.push({ id: G.nid++, k: 'c', tier: 12, v: 0, x: G.inset + R + 0.05, y: (G.ht || F.HT) - R - 0.02, vx: 0, vy: 0, r: R, ang: 0, av: 0, age: 2, hit: true, dead: false }); for (let k = 0; k < 60; k++) F.step(G);
-    if (inHold) { G.hold = { k: 'j', tier: -1 }; G.cur = { k: 'c', tier: 1 }; } else G.cur = { k: 'j', tier: -1 };
-    const b = AG.bigBang(G); assert.ok(b && b.hold === inHold, 'Big Bang trouvé (' + (inHold ? 'réserve' : 'en main') + ')'); assert.ok(!b.c.bodies.some((o) => o.tier === 12), 'la galaxie disparaît dans le Big Bang');
-  }
-  console.log('IA v2 : Big Bang OK (matière exotique en main et en réserve)');
 }
