@@ -37,6 +37,8 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 @keyframes hm-nbp{50%{transform:scale(1.02)}}
 .hm-newt{position:absolute;top:8%;right:6%;z-index:3;font:900 10px var(--disp);letter-spacing:.08em;color:#04121a;background:#5dffc0;border-radius:8px;padding:4px 6px;box-shadow:0 0 12px #5dffc0}
 @media (prefers-reduced-motion:reduce){.hm-newb{animation:none}}
+/* page hors de l'écran : plus rien n'est dessiné ni composé (avant : 5 pages entières restaient en calques graphiques, ≈ 47 écrans de surface) */
+.hm-pg.hm-off{content-visibility:hidden;visibility:hidden}.hm-hole.hm-off{visibility:hidden}
 .hm-pg.hm-off *,.hm-pg.hm-off *::before,.hm-pg.hm-off *::after,.hm-hole.hm-off,.hm-hole.hm-off *{animation-play-state:paused!important}
 
 #s-title.hm{padding:0;overflow:hidden}
@@ -511,7 +513,7 @@ export function init(o = {}) {
 
   // barre d'onglets : l'indicateur suit le doigt (variable --p = position de la page, 0 à 2)
   const tabs = make('nav', 'gl hm-tabs hm-in', '<i class="hm-ind"></i>'); tabs.setAttribute('aria-label', 'Navigation');
-  PAGES.forEach(([n, ic], i) => { const b = make('button', 'hm-tab', ico(ic) + `<span>${n}</span>`); b.addEventListener('click', () => pgGo(i)); tabs.append(b); });
+  PAGES.forEach(([n, ic], i) => { const b = make('button', 'hm-tab', ico(ic) + `<span>${n}</span>`); b.addEventListener('click', () => tapGo(i)); tabs.append(b); });
   scr.append(tabs);
   const hole = $('.hm-hole', scr), ind = $('.hm-ind', tabs), tb = [...tabs.querySelectorAll('.hm-tab')]; let cur = 1, tick = 0, shown = ''; tb[1].classList.add('on');
   // couleur de chaque onglet : Social or, Jouer violet, Boutique vert ZN, Codex cyan, Défis rose
@@ -523,14 +525,35 @@ export function init(o = {}) {
   const lens = make('div', 'hm-lens', '<div class="hm-lc"><div class="hm-lz"></div></div><div class="hm-lg"></div>'); lens.setAttribute('aria-hidden', 'true'); tabs.append(lens);
   const lz = $('.hm-lz', lens), LT = tb.map((b) => { const c = b.cloneNode(true); c.tabIndex = -1; c.removeAttribute('aria-label'); lz.append(c); return c; });
   const measure = () => { TX = tb.map((b) => b.offsetLeft); TW = tb[0].offsetWidth; if (TW) { ind.style.width = TW + 'px'; lens.style.width = TW + 'px'; } lz.style.width = tabs.clientWidth + 'px'; lz.style.height = tabs.clientHeight + 'px'; };
+  const drawInd = (q, xi, st) => {
+    ind.style.transform = `translate3d(${xi.toFixed(1)}px,0,0) scale(${(1 + 0.32 * st).toFixed(3)},${(1 - 0.12 * st).toFixed(3)})`; // s'étire entre deux onglets, comme une goutte
+    for (let k = 0; k < tb.length; k++) { const o = Math.round(Math.max(0, 1 - Math.abs(q - k)) * 100) / 100; if (o !== LO[k]) { LO[k] = o; IL[k].style.opacity = o; TL[k].style.opacity = o; } }
+  };
+  let onIdx = 1; const setOn = (n) => { if (n === onIdx) return; onIdx = n; tb.forEach((b, i) => b.classList.toggle('on', i === n)); LT.forEach((b, i) => b.classList.toggle('on', i === n)); };
+  // toucher une icône : la pastille glisse d'elle-même jusqu'à l'onglet (ressort), indépendamment des pages ; la page arrive depuis sa voisine
+  // (jamais en traversant les pages du milieu : elles se dessinaient toutes au passage et faisaient chuter les images/s)
+  const GL = { on: false, x: 0, v: 0, to: 0, raf: 0, t: 0 };
+  const glideStep = (now) => {
+    GL.raf = 0; const dt = GL.t ? Math.min(0.034, (now - GL.t) / 1000) : 1 / 60; GL.t = now; const tx = TX[GL.to] != null ? TX[GL.to] : GL.to * TW;
+    for (let k = 0, h = dt / 4; k < 4; k++) { GL.v += (520 * (tx - GL.x) - 40 * GL.v) * h; GL.x += GL.v * h; }
+    const step = (TX[1] - TX[0]) || TW || 60, q = Math.max(0, Math.min(tb.length - 1, (GL.x - (TX[0] || 0)) / step)), st = reduce ? 0 : Math.min(1, Math.abs(GL.v) / 2600);
+    indX = GL.x; drawInd(q, GL.x, st);
+    if (Math.abs(tx - GL.x) < 0.4 && Math.abs(GL.v) < 8) { GL.on = false; GL.x = tx; go(); return; }
+    GL.raf = requestAnimationFrame(glideStep);
+  };
+  const tapGo = (to) => {
+    if (!TW) measure(); const w = pager.clientWidth || 1, from = Math.round(pagePos);
+    if (reduce) { pager.style.scrollBehavior = 'auto'; pager.scrollLeft = to * w; return; }
+    if (!GL.on) { GL.x = indX; GL.v = 0; } GL.on = true; GL.to = to; GL.t = 0; setOn(to); if (!GL.raf) GL.raf = requestAnimationFrame(glideStep);
+    if (Math.abs(to - pagePos) > 1) { pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; pager.scrollLeft = (to - Math.sign(to - from)) * w; } // on part de la page voisine
+    pgGo(to);
+  };
   const go = () => { // une seule mise à jour par image, uniquement sur le trou noir et l'indicateur (pas de variables CSS : elles recalculaient tout l'écran)
     tick = 0; const w = pager.clientWidth || 1, p = pager.scrollLeft / w, n = Math.round(p); pagePos = p; // le fond étoilé ralentit à 15 images/s hors de la page Jouer (étoiles très lentes : invisible)
     hole.style.opacity = Math.max(0, 1 - Math.abs(p - 1) * 1.5).toFixed(3); hole.style.transform = `translate3d(${((1 - p) * 34).toFixed(1)}vw,0,0) rotate(${((1 - p) * 26).toFixed(1)}deg)`;
     if (!TW) measure(); const N5 = tb.length, q = Math.max(0, Math.min(N5 - 1, p)), i0 = Math.min(N5 - 2, Math.floor(q)), f = q - i0, xi = TX.length ? TX[i0] + (TX[i0 + 1] - TX[i0]) * f : q * TW, st = Math.sin(Math.PI * f) * (reduce ? 0 : 1);
-    indX = xi; if (LN.run === 0 && LN.L > 0) lensKick();
-    ind.style.transform = `translate3d(${xi.toFixed(1)}px,0,0) scale(${(1 + 0.32 * st).toFixed(3)},${(1 - 0.12 * st).toFixed(3)})`; // s'étire entre deux onglets, comme une goutte
-    for (let k = 0; k < N5; k++) { const o = Math.round(Math.max(0, 1 - Math.abs(q - k)) * 100) / 100; if (o !== LO[k]) { LO[k] = o; IL[k].style.opacity = o; TL[k].style.opacity = o; } }
-    if (n !== cur) { cur = n; tb.forEach((b, i) => b.classList.toggle('on', i === n)); LT.forEach((b, i) => b.classList.toggle('on', i === n)); syncBar(); }
+    if (!GL.on) { indX = xi; drawInd(q, xi, st); if (LN.run === 0 && LN.L > 0) lensKick(); }
+    if (n !== cur) { cur = n; if (!GL.on) setOn(n); syncBar(); }
     const vis = pg.map((_, i) => Math.abs(p - i) < 0.999 ? 1 : 0).join(''); // pages hors de l'écran : leurs animations se mettent en pause (elles coûtaient plus que tout le reste)
     if (vis !== shown) { shown = vis; pg.forEach((el, i) => el.classList.toggle('hm-off', vis[i] === '0')); hole.classList.toggle('hm-off', vis[1] === '0'); }
   };
@@ -550,7 +573,7 @@ export function init(o = {}) {
   function lensKick() { if (!LN.run) { LN.t = 0; LN.run = requestAnimationFrame(lensStep); } }
   function lensStep(now) {
     LN.run = 0; const dt = LN.t ? Math.min(0.034, (now - LN.t) / 1000) : 1 / 60; LN.t = now; if (!TW) measure();
-    const pressed = !!bd, target = pressed && LN.tx != null ? LN.tx : indX; if (!LN.init) { LN.x = target; LN.init = true; }
+    const pressed = !!(bd && bd.on), target = pressed && LN.tx != null ? LN.tx : indX; if (!LN.init) { LN.x = target; LN.init = true; }
     const lt = reduce ? 0 : (pressed || LN.hold ? 1 : 0);
     for (let k = 0, n = 4, h = dt / n; k < n; k++) { // petits pas : stable même si une image saute
       LN.v += (760 * (target - LN.x) - 34 * LN.v) * h; LN.x += LN.v * h;
@@ -570,10 +593,10 @@ export function init(o = {}) {
   const pToX = (p) => { const step = (TX[1] - TX[0]) || TW || 60; return (TX[0] || 6) + p * step; };
   // glisser le sélecteur : la loupe se place sous le doigt et emmène les pages ; on lâche et l'onglet le plus proche (élan compris) s'aimante
   let bd = null, eatUntil = 0, indX = 0;
-  tabs.addEventListener('pointerdown', (e) => { if (e.button > 0) return; if (!TW) measure(); bd = { id: e.pointerId, x0: e.clientX, p0: pagePos, on: false, lx: e.clientX, lt: performance.now(), v: 0, n: Math.round(pagePos) }; LN.tx = pToX(fingerP(e.clientX)); if (LN.L < 0.05) { LN.x = indX; LN.v = 0; } lensKick(); });
+  tabs.addEventListener('pointerdown', (e) => { if (e.button > 0) return; if (!TW) measure(); bd = { id: e.pointerId, x0: e.clientX, p0: pagePos, on: false, lx: e.clientX, lt: performance.now(), v: 0, n: Math.round(pagePos) }; LN.tx = pToX(fingerP(e.clientX)); });
   const bdMove = (e) => {
-    if (!bd || e.pointerId !== bd.id) return; const dx = e.clientX - bd.x0; if (!bd.on) LN.tx = pToX(fingerP(e.clientX)); lensKick();
-    if (!bd.on) { if (Math.abs(dx) < 10) return; bd.on = true; tabs.classList.add('drag'); pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; try { tabs.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
+    if (!bd || e.pointerId !== bd.id) return; const dx = e.clientX - bd.x0; if (!bd.on) LN.tx = pToX(fingerP(e.clientX));
+    if (!bd.on) { if (Math.abs(dx) < 10) return; bd.on = true; tabs.classList.add('drag'); if (GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = 0; } GL.on = false; if (LN.L < 0.05) { LN.x = indX; LN.v = 0; } lensKick(); pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; try { tabs.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
     const step = (TX[1] - TX[0]) || TW || 60, now = performance.now(), dt = Math.max(1, now - bd.lt); bd.v = bd.v * 0.6 + ((e.clientX - bd.lx) / step / dt) * 1000 * 0.4; bd.lx = e.clientX; bd.lt = now;
     const lim = tb.length - 1, p = fingerP(e.clientX); LN.tx = pToX(p); // la loupe reste sous le doigt (résistance aux bords)
     pager.scrollLeft = Math.max(0, Math.min(lim, p)) * pager.clientWidth;
@@ -583,9 +606,9 @@ export function init(o = {}) {
     if (!bd || e.pointerId !== bd.id) return; const was = bd.on, v = bd.v; bd = null;
     if (!was) { // simple toucher : on change d'onglet ici, au relâchement, sans attendre le « clic » du navigateur (sur iPhone, il peut ne jamais venir
       // quand quelque chose bouge sous le doigt, comme la loupe) ; le clic qui suit éventuellement est ignoré pour ne pas compter deux fois
-      if (e.type !== 'pointerup') { lensKick(); return; }
+      if (e.type !== 'pointerup') return;
       const x = localX(e.clientX); let to = 0, bdist = 1e9; for (let k = 0; k < tb.length; k++) { const d = Math.abs(TX[k] + TW / 2 - x); if (d < bdist) { bdist = d; to = k; } }
-      eatUntil = performance.now() + 700; LN.hold = to !== cur; lensKick(); if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(6); } catch (er) { /* ignore */ } pgGo(to); return; }
+      eatUntil = performance.now() + 700; if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(6); } catch (er) { /* ignore */ } tapGo(to); return; }
     LN.hold = true; lensKick(); tabs.classList.remove('drag'); eatUntil = performance.now() + 700;
     const to = Math.max(0, Math.min(tb.length - 1, Math.round(pagePos + Math.max(-0.6, Math.min(0.6, v * 0.12))))); if (opts.sfx) opts.sfx(); pgGo(to);
   };

@@ -104,11 +104,14 @@ function css() {
 @keyframes zn-run{to{transform:translate3d(-100%,0,0)}}
 @keyframes zn-jel{0%,100%{transform:scale(1,1)}25%{transform:scale(1.05,.95)}50%{transform:scale(.97,1.04)}75%{transform:scale(1.03,.98)}}
 .zn-n{font-family:var(--disp);font-weight:900;background:linear-gradient(180deg,#f4ffb8 0%,#9dff3a 45%,#28c43a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(110,255,60,.55))}
+.zn-i.st>span,.zn-i.st img{animation:none;will-change:auto}
 @media (prefers-reduced-motion:reduce){.zn-i>span,.zn-i img{animation:none}}`;
   document.head.append(st);
 }
-export function icon(px = 22) { // élément animé (aucun dessin par le processeur après la création)
-  css(); const w = document.createElement('i'); w.className = 'zn-i'; w.style.width = w.style.height = px + 'px'; w.setAttribute('aria-hidden', 'true');
+// élément animé (aucun dessin par le processeur après la création). Les petites pièces (< 40 px : prix des cartes, listes) restent figées :
+// chacune animée coûtait 2 calques graphiques (dont une bande de 48 images) et la Boutique en affichait des dizaines.
+export function icon(px = 22, live = px >= 40) {
+  css(); const w = document.createElement('i'); w.className = 'zn-i' + (live ? '' : ' st'); w.style.width = w.style.height = px + 'px'; w.setAttribute('aria-hidden', 'true');
   const box = document.createElement('span'), img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; box.append(img); w.append(box);
   const go = () => { try { img.src = strip(px); } catch (e) { /* ignore */ } };
   if (strips.has(Math.ceil(px * Math.min(2, window.devicePixelRatio || 1) * 1.5))) go(); else setTimeout(go, 0);

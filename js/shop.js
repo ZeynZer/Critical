@@ -52,7 +52,8 @@ const CSS = `
   background:radial-gradient(85% 55% at 50% 30%,color-mix(in srgb,var(--a) 55%,transparent),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--a) 20%,#0b0b18),#07070f);
   border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 10px 24px -14px var(--a),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .14s}
 .sh-c:active{transform:scale(.96)}
-.sh-c.r4::before,.sh-c.r3::before{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-16deg);animation:sh-cs 6s ease-in-out infinite;animation-delay:var(--d,0s);z-index:2;pointer-events:none}
+.sh-c.r4::before,.sh-c.r3::before{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-16deg);z-index:2;pointer-events:none}
+.sh-c.vis.r4::before,.sh-c.vis.r3::before{animation:sh-cs 6s ease-in-out infinite;animation-delay:var(--d,0s)} /* reflet seulement sur les cartes à l'écran (sinon un calque graphique par carte, en permanence) */
 @keyframes sh-cs{0%,78%{transform:translateX(0) skewX(-16deg)}100%{transform:translateX(560%) skewX(-16deg)}}
 .sh-c .fl{position:absolute;left:22%;right:22%;top:118px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:-1}
 .sh-c canvas{width:120px;height:120px;transition:transform .3s}.sh-c b{font:800 13.5px var(--disp);margin-top:2px}.sh-c .rr{font:800 9px var(--disp);letter-spacing:.14em;color:var(--c)}.sh-c small{font-size:10.5px;color:rgba(255,255,255,.62)}
@@ -186,6 +187,8 @@ export function live(cv, def, opts = {}) { // aperçu animé : 30 images/s au pl
   raf = requestAnimationFrame(step); return stop;
 }
 // Aperçu dans la cuve : le vrai moteur (bac à sable) ; deux astres du rang inférieur fusionnent et donnent l'astre de la boutique.
+// cartes rares : la classe .vis (reflet animé) n'est posée que tant que la carte est à l'écran
+let seenIO = null; const seen = (el) => { if (!('IntersectionObserver' in window)) { el.classList.add('vis'); return; } if (!seenIO) seenIO = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('vis', e.isIntersecting); }, { rootMargin: '40px' }); seenIO.observe(el); };
 const CSTEP = 1 / 120;
 // Mise en scène vérifiée d'avance : la cuve est calculée pas à pas (moteur déterministe) et on ne garde qu'une graine
 // où les deux lâchers fusionnent vraiment ; le 2e astre tombe pile sur le 1er. Le direct rejoue exactement ces pas.
@@ -375,7 +378,7 @@ export function mount(page, api) {
   }
   // ---------- carte d'un astre ----------
   function card(it, i) {
-    const [rn, rc] = rar(it.def), c = make('button', 'sh-c r' + (it.def.rar | 0)), cv = make('canvas'); c.style.setProperty('--c', rc); c.style.setProperty('--a', tint(it.def)); c.style.setProperty('--d', (i % 4) * 1.3 + 's'); thumb(cv, it.def, 120);
+    const [rn, rc] = rar(it.def), c = make('button', 'sh-c r' + (it.def.rar | 0)); if ((it.def.rar | 0) >= 3) seen(c); const cv = make('canvas'); c.style.setProperty('--c', rc); c.style.setProperty('--a', tint(it.def)); c.style.setProperty('--d', (i % 4) * 1.3 + 's'); thumb(cv, it.def, 120);
     c.append(make('i', 'fl'), cv, make('b', '', esc(it.def.name)), make('span', 'rr', rn.toUpperCase()), make('small', '', 'Remplace ' + esc(tierLabel(api, it.def.tier))));
     const s = state(it), pr = make('div', 'pr' + (s === 'own' ? ' ok' : s === 'eq' ? ' eq' : ''));
     if (s === 'buy') { if (it.was > it.price) pr.append(make('s', '', fmt(it.was))); pr.append(ZN.amount(it.price, 16)); } else pr.textContent = s === 'eq' ? 'ÉQUIPÉ' : 'À TOI · ÉQUIPER';
