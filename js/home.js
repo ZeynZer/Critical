@@ -456,21 +456,13 @@ export function init(o = {}) {
     layout(); const m = MODES[sel]; if (m.cv && opts.paint && now - paintAt > 66 && !drag && Math.abs(target - pos) < 0.01 && scr.classList.contains('on')) { paintAt = now; opts.paint(m.cv, m.key, 200, true); }
     if (drag || Math.abs(target - pos) > 0.002 || (m.cv && scr.classList.contains('on') && !document.hidden)) anim = requestAnimationFrame(step);
   }
-  // annonce des nouveautés : plusieurs messages qui défilent (élevage, effets, cartes…) ; un toucher mène à la bonne page
+  // annonce des nouveautés : plusieurs messages qui défilent (pass, effets, boutique…) ; un toucher mène à la bonne page
   const news = (opts.news && opts.news()) || [];
   if (news.length) {
     const nb = make('button', 'hm-newb', '<i>NEW</i><span><b></b><small></small></span><em>›</em>'); let ni = 0;
     const show = () => { const n = news[ni % news.length]; nb.querySelector('b').textContent = n.t; nb.querySelector('small').textContent = n.s; nb.classList.remove('hm-nbs'); void nb.offsetWidth; nb.classList.add('hm-nbs'); };
     nb.addEventListener('click', () => { const n = news[ni % news.length]; if (n.go) n.go(); }); show(); setInterval(() => { if (!document.hidden) { ni++; show(); } }, 4200);
     setTimeout(() => { const tg = document.querySelector('#s-title .tag'); if (tg && tg.parentElement) tg.after(nb); else if (slot.parentElement) slot.before(nb); }, 0);
-  }
-  if (opts.pet) { // élevage : bouton sur le côté de la page Jouer, avec l'astre en direct
-    const pb = make('button', 'hm-pet', '<canvas></canvas><span>ÉLEVAGE</span><i></i>'); pb.setAttribute('aria-label', 'Élevage : ton astre');
-    pb.addEventListener('click', () => { if (opts.sfx) opts.sfx(); opts.pet.open(); });
-    const host = pg[1]; host.style.position = host.style.position || 'relative'; host.append(pb);
-    const pcv = pb.querySelector('canvas'); let pk = '';
-    const upd = () => { const k = opts.pet.key(); if (k !== pk && opts.paint) { pk = k; opts.paint(pcv, k, 36, false); } pb.classList.toggle('has', !!opts.pet.badge()); };
-    upd(); setInterval(upd, 3000); opts.petRefresh = () => { pk = ''; upd(); };
   }
   const launch = () => { const m = MODES[sel]; if (opts.sfx) opts.sfx(); if (m.btn) m.btn.click(); };
   cta.addEventListener('click', launch);
@@ -577,22 +569,28 @@ export function init(o = {}) {
   const fingerP = (cx) => { const step = (TX[1] - TX[0]) || TW || 60, lim = tb.length - 1; let p = (localX(cx) - (TX[0] || 6) - TW / 2) / step; if (p < 0) p *= 0.25; if (p > lim) p = lim + (p - lim) * 0.25; return p; };
   const pToX = (p) => { const step = (TX[1] - TX[0]) || TW || 60; return (TX[0] || 6) + p * step; };
   // glisser le sélecteur : la loupe se place sous le doigt et emmène les pages ; on lâche et l'onglet le plus proche (élan compris) s'aimante
-  let bd = null, eatClick = false, indX = 0;
+  let bd = null, eatUntil = 0, indX = 0;
   tabs.addEventListener('pointerdown', (e) => { if (e.button > 0) return; if (!TW) measure(); bd = { id: e.pointerId, x0: e.clientX, p0: pagePos, on: false, lx: e.clientX, lt: performance.now(), v: 0, n: Math.round(pagePos) }; LN.tx = pToX(fingerP(e.clientX)); if (LN.L < 0.05) { LN.x = indX; LN.v = 0; } lensKick(); });
   const bdMove = (e) => {
     if (!bd || e.pointerId !== bd.id) return; const dx = e.clientX - bd.x0; if (!bd.on) LN.tx = pToX(fingerP(e.clientX)); lensKick();
-    if (!bd.on) { if (Math.abs(dx) < 7) return; bd.on = true; tabs.classList.add('drag'); pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; try { tabs.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
+    if (!bd.on) { if (Math.abs(dx) < 10) return; bd.on = true; tabs.classList.add('drag'); pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; try { tabs.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } }
     const step = (TX[1] - TX[0]) || TW || 60, now = performance.now(), dt = Math.max(1, now - bd.lt); bd.v = bd.v * 0.6 + ((e.clientX - bd.lx) / step / dt) * 1000 * 0.4; bd.lx = e.clientX; bd.lt = now;
     const lim = tb.length - 1, p = fingerP(e.clientX); LN.tx = pToX(p); // la loupe reste sous le doigt (résistance aux bords)
     pager.scrollLeft = Math.max(0, Math.min(lim, p)) * pager.clientWidth;
     const n = Math.max(0, Math.min(lim, Math.round(p))); if (n !== bd.n) { bd.n = n; try { navigator.vibrate && navigator.vibrate(5); } catch (er) { /* ignore */ } }
   };
   const bdEnd = (e) => {
-    if (!bd || e.pointerId !== bd.id) return; const was = bd.on, v = bd.v; bd = null; LN.hold = was; lensKick(); if (!was) return; tabs.classList.remove('drag'); eatClick = true; setTimeout(() => { eatClick = false; }, 0);
+    if (!bd || e.pointerId !== bd.id) return; const was = bd.on, v = bd.v; bd = null;
+    if (!was) { // simple toucher : on change d'onglet ici, au relâchement, sans attendre le « clic » du navigateur (sur iPhone, il peut ne jamais venir
+      // quand quelque chose bouge sous le doigt, comme la loupe) ; le clic qui suit éventuellement est ignoré pour ne pas compter deux fois
+      if (e.type !== 'pointerup') { lensKick(); return; }
+      const x = localX(e.clientX); let to = 0, bdist = 1e9; for (let k = 0; k < tb.length; k++) { const d = Math.abs(TX[k] + TW / 2 - x); if (d < bdist) { bdist = d; to = k; } }
+      eatUntil = performance.now() + 700; LN.hold = to !== cur; lensKick(); if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(6); } catch (er) { /* ignore */ } pgGo(to); return; }
+    LN.hold = true; lensKick(); tabs.classList.remove('drag'); eatUntil = performance.now() + 700;
     const to = Math.max(0, Math.min(tb.length - 1, Math.round(pagePos + Math.max(-0.6, Math.min(0.6, v * 0.12))))); if (opts.sfx) opts.sfx(); pgGo(to);
   };
   tabs.addEventListener('pointermove', bdMove); tabs.addEventListener('pointerup', bdEnd); tabs.addEventListener('pointercancel', bdEnd);
-  tabs.addEventListener('click', (e) => { if (eatClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+  tabs.addEventListener('click', (e) => { if (e.detail !== 0 && performance.now() < eatUntil) { e.stopPropagation(); e.preventDefault(); } }, true); // clavier (detail 0) : toujours accepté
   if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); go(); }).observe(tabs);
   const park = () => { measure(); pager.style.scrollBehavior = 'auto'; pager.scrollLeft = cur * pager.clientWidth; pager.style.scrollBehavior = ''; go(); }; // garde la page courante quand la taille change (barre d'adresse du navigateur, rotation)
   window.addEventListener('resize', park); requestAnimationFrame(park);

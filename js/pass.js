@@ -71,16 +71,12 @@ function row(r) {
   b.append(node, card);
   b.addEventListener('click', () => {
     if (got) return; if (!open) { api.toast(`Atteins le niveau ${r.l} pour la débloquer`); return; }
-    const res = claim(r.l); if (!res) return; api.vib && api.vib(res.k === 'vd' ? 12 : [15, 40, 25]);
-    if (res.k === 'roll') { singularity(res.n); } else { api.sfx && api.sfx(res.k === 'zn' ? 'rare' : ''); burst(b, res.k); if (res.k === 'zn') api.toast(`+${fmt(res.n)} ZN`); if (res.astre) setTimeout(() => reveal([res.astre]), 350); }
-    refresh();
+    const z0 = znEarned(), src = (b.querySelector('.ic') || b.querySelector('.ps-as canvas') || b).getBoundingClientRect(), res = claim(r.l); if (!res) return; api.vib && api.vib(res.k === 'vd' ? 12 : [15, 40, 25]);
+    refresh(); stamp([r.l]);
+    if (res.k === 'roll') { singularity(res.n); return; }
+    collect({ zn: res.k === 'zn' ? res.n : 0, vd: res.k === 'vd' ? res.n : 0, src, z0, then: res.astre ? () => reveal([res.astre]) : null });
   });
   return b;
-}
-function burst(target, k) { // petites étincelles (transform/opacity seulement)
-  const r = target.querySelector('.ic') || target, box = r.getBoundingClientRect(), fx = make('div', 'ps-fx ' + k); fx.style.left = box.left + box.width / 2 + 'px'; fx.style.top = box.top + box.height / 2 + 'px';
-  for (let i = 0; i < 14; i++) { const p = make('i'), a = (i / 14) * Math.PI * 2, d = 34 + (i % 3) * 16; p.style.setProperty('--x', Math.cos(a) * d + 'px'); p.style.setProperty('--y', Math.sin(a) * d + 'px'); fx.append(p); }
-  document.body.append(fx); setTimeout(() => fx.remove(), 800);
 }
 let list = null, head = null;
 function header() {
@@ -90,7 +86,7 @@ function header() {
   const tx = make('div', 'ps-ht');
   tx.append(make('div', 'k', 'SAISON 1'), make('h2', '', 'PASS ASTRAL'));
   tx.append(make('p', '', done ? 'Pass terminé : bravo !' : `${fmt(I.cur)} / ${fmt(I.need)} XP pour le niveau ${L + 1}`));
-  const zb = make('div', 'ps-zn'); const zi = make('span', 'zi'); zi.append(api.zn.icon(20)); zb.append(zi, make('b', '', `${fmt(z)} <small>/ ${fmt(ZN_TOTAL)} ZN</small>`), make('div', 'zb', `<i style="width:${Math.round((z / ZN_TOTAL) * 100)}%"></i>`)); tx.append(zb);
+  const zb = make('div', 'ps-zn'); const zi = make('span', 'zi'); zi.append(api.zn.icon(20)); zb.append(zi, make('b', '', `<span class="zv">${fmt(z)}</span> <small>/ ${fmt(ZN_TOTAL)} ZN</small>`), make('div', 'zb', `<i style="width:${Math.round((z / ZN_TOTAL) * 100)}%"></i>`)); tx.append(zb);
   head.append(ring, tx);
   const all = el.querySelector('.ps-all'); all.hidden = !n; all.textContent = n > 1 ? `Tout récupérer (${n})` : 'Récupérer';
 }
@@ -108,12 +104,12 @@ export function open(focus) {
   list = make('div', 'ps-list'); for (const r of REWARDS) list.append(row(r));
   const all = make('button', 'ps-all'); all.hidden = true;
   all.addEventListener('click', () => {
-    const L = lvl(); let vd = 0, zn = 0, roll = 0; const won = []; for (let l = 1; l <= L; l++) { if (isGot(l)) continue; if (REWARDS[l - 1].k === 'roll') { roll = l; continue; } const r = claim(l, true); if (!r) continue; if (r.k === 'zn') zn += r.n; else vd += r.n; if (r.astre) won.push(r.astre); }
-    api.vib && api.vib([15, 40, 25]); api.sfx && api.sfx(zn ? 'rare' : '');
-    if (vd || zn) api.toast([zn ? `+${fmt(zn)} ZN` : '', vd ? `+${fmt(vd)} Voidium` : ''].filter(Boolean).join(' · '));
-    const rr = roll ? claim(roll) : null; // la Singularité puis les astres gagnés, l'un après l'autre
-    setTimeout(() => { if (rr) singularity(rr.n, () => won.length && reveal(won)); else if (won.length) reveal(won); }, vd || zn ? 500 : 0);
-    refresh();
+    const L = lvl(), z0 = znEarned(), src = all.getBoundingClientRect(); let vd = 0, zn = 0, roll = 0; const won = [], ls = []; for (let l = 1; l <= L; l++) { if (isGot(l)) continue; if (REWARDS[l - 1].k === 'roll') { roll = l; continue; } const r = claim(l, true); if (!r) continue; ls.push(l); if (r.k === 'zn') zn += r.n; else vd += r.n; if (r.astre) won.push(r.astre); }
+    api.vib && api.vib([15, 40, 25]);
+    const rr = roll ? claim(roll) : null; if (rr) ls.push(roll); // la Singularité puis les astres gagnés, l'un après l'autre
+    const next = () => { if (rr) singularity(rr.n, () => won.length && reveal(won)); else if (won.length) reveal(won); };
+    refresh(); stamp(ls);
+    if (vd || zn) collect({ zn, vd, src, z0, n: ls.length, then: next }); else next();
     const nx = list.querySelector(`[data-l="${Math.min(MAX, lvl() + 1)}"]`); if (nx) sc.scrollTo({ top: Math.max(0, nx.offsetTop - sc.clientHeight * 0.35), behavior: 'smooth' }); // on file vers le prochain palier
   });
   const sc = make('div', 'ps-sc'); sc.append(how, list);
@@ -124,6 +120,58 @@ export function open(focus) {
   requestAnimationFrame(() => { const b = list.querySelector(`[data-l="${t}"]`); if (b) sc.scrollTop = Math.max(0, b.offsetTop - sc.clientHeight * 0.35); });
 }
 export function close() { if (!el) return; el.classList.add('out'); const e = el; el = null; setTimeout(() => { e.remove(); api.changed && api.changed(); }, 220); }
+
+// ---------- animation de récupération ----------
+// 1) la récompense jaillit de sa case jusqu'au centre (rayons, onde de choc, montant qui défile) ; 2) elle éclate en pièces qui volent
+// jusqu'au compteur ZN de l'en-tête (Voidium : vers l'anneau de niveau), chaque arrivée fait battre le compteur qui monte ;
+// 3) la case reçoit un tampon ✓. Uniquement transform/opacity (Web Animations) ; on peut continuer à toucher pendant ce temps.
+const RM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(node, from, to, ms) { if (!node) return; const t0 = performance.now(); const f = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); node.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function stamp(ls) { // tampon ✓ sur les cases récupérées (en cascade si plusieurs)
+  if (!list) return; let i = 0;
+  for (const l of ls) { const b = list.querySelector(`[data-l="${l}"]`); if (!b) continue; const r = b.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue; b.style.setProperty('--d', (i++ * 45) + 'ms'); b.classList.add('just'); setTimeout(() => b.classList.remove('just'), 1600 + i * 45); }
+}
+function collect({ zn = 0, vd = 0, src, z0 = 0, n = 1, then }) {
+  const fin = () => { if (then) setTimeout(then, 120); };
+  if (RM()) { if (zn) api.toast(`+${fmt(zn)} ZN`); if (vd) api.toast(`+${fmt(vd)} Voidium`); fin(); return; }
+  api.sfx && api.sfx(zn ? 'rare' : '');
+  const ov = make('div', 'ps-cl'), hero = make('div', 'hero'), glow = make('i', 'gl'), rays = make('i', 'ry'), ring = make('i', 'rg'), items = make('div', 'it');
+  hero.style.setProperty('--c', zn ? '157,255,122' : '190,140,255');
+  const item = (k, v) => { const w = make('div', 'x ' + k), ic = make('span', 'ic'), nb = make('b', '', '+0'); if (k === 'zn') ic.append(api.zn.icon(64)); else ic.innerHTML = api.vd(); w.append(ic, nb, make('small', '', k === 'zn' ? 'ZN' : 'Voidium')); items.append(w); return nb; };
+  const nz = zn ? item('zn', zn) : null, nv = vd ? item('vd', vd) : null;
+  const dim = make('i', 'dm'), tt = n > 1 ? make('em', 'tt', `${n} RÉCOMPENSES`) : null; hero.append(glow, rays, ring, items); if (tt) hero.append(tt); ov.append(dim, hero); document.body.append(ov);
+  dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' });
+  // 1) jaillissement depuis la case
+  const hr = hero.getBoundingClientRect(), cx = hr.left + hr.width / 2, cy = hr.top + hr.height / 2, sx = src ? src.left + src.width / 2 - cx : 0, sy = src ? src.top + src.height / 2 - cy : 120;
+  items.animate([{ transform: `translate3d(${sx}px,${sy}px,0) scale(.35)`, opacity: 0.2 }, { transform: 'translate3d(0,-10px,0) scale(1.14)', opacity: 1, offset: 0.62 }, { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'both' });
+  glow.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 420, delay: 160, easing: 'ease-out', fill: 'both' });
+  rays.animate([{ opacity: 0, transform: 'rotate(0deg) scale(.5)' }, { opacity: 0.9, transform: 'rotate(40deg) scale(1)', offset: 0.3 }, { opacity: 0.9, transform: 'rotate(110deg) scale(1.05)' }], { duration: 1500, delay: 200, fill: 'both' });
+  ring.animate([{ opacity: 0.9, transform: 'scale(.2)' }, { opacity: 0, transform: 'scale(2.6)' }], { duration: 700, delay: 380, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
+  const plus = (nb, v) => { if (!nb) return; const t0 = performance.now() + 380; const f = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / 520)), e = 1 - Math.pow(1 - k, 3); nb.textContent = '+' + fmt(v * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  plus(nz, zn); plus(nv, vd);
+  // 2) éclatement en pièces vers les compteurs
+  setTimeout(() => {
+    dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 150, fill: 'forwards' });
+    for (const a of [items, glow, rays, tt].filter(Boolean)) a.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.6)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    const zt = el && el.querySelector('.ps-zn .zi'), vt = el && el.querySelector('.ps-ring'), zv = el && el.querySelector('.ps-zn .zv'), bar = el && el.querySelector('.ps-zn .zb i');
+    if (zv && zn) zv.textContent = fmt(z0); if (bar && zn) { const w = bar.style.width; bar.style.transition = 'none'; bar.style.width = Math.round((z0 / ZN_TOTAL) * 100) + '%'; void bar.offsetWidth; bar.style.transition = 'width .9s cubic-bezier(.2,.8,.2,1) .25s'; bar.style.width = w; }
+    let last = 0;
+    const shoot = (k, target, count) => {
+      const tr = target ? target.getBoundingClientRect() : { left: innerWidth / 2, top: -40, width: 0, height: 0 }, tx = tr.left + tr.width / 2 - cx, ty = tr.top + tr.height / 2 - cy;
+      for (let i = 0; i < count; i++) {
+        const c = make('span', 'cn ' + k); if (k === 'zn') c.append(api.zn.icon(26)); else c.innerHTML = api.vd(); ov.append(c);
+        const a = (i / count) * Math.PI * 2 + Math.random() * 0.5, d = 60 + Math.random() * 70, mx = Math.cos(a) * d, my = Math.sin(a) * d * 0.8, dl = i * 38, du = 620 + Math.random() * 160;
+        c.animate([{ transform: 'translate3d(0,0,0) scale(.4)', opacity: 0 }, { transform: `translate3d(${mx}px,${my}px,0) scale(1.15)`, opacity: 1, offset: 0.32 }, { transform: `translate3d(${(mx + tx) * 0.5}px,${Math.min(my, ty) - 40}px,0) scale(.9)`, opacity: 1, offset: 0.66 }, { transform: `translate3d(${tx}px,${ty}px,0) scale(.45)`, opacity: 0.4 }],
+          { duration: du, delay: dl, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'both' });
+        const at = dl + du; last = Math.max(last, at);
+        setTimeout(() => { c.remove(); if (target) target.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' }); if (i % 2 === 0) api.sfx && api.sfx('tick'); if (i === count - 1) api.vib && api.vib(8); }, at);
+      }
+    };
+    if (zn) { shoot('zn', zt, Math.min(16, 6 + Math.round(zn / 25))); if (zv) { const t0 = 380; setTimeout(() => countUp(zv, z0, z0 + zn, 900), t0); } }
+    if (vd) shoot('vd', vt, Math.min(14, 5 + Math.round(vd / 300)));
+    setTimeout(() => { ov.remove(); fin(); }, last + 80);
+  }, 1250);
+}
 
 // Singularité : une bande de valeurs défile puis ralentit sur le tirage (déjà enregistré), puis révélation plein écran
 function singularity(v, after) {
@@ -221,6 +269,27 @@ function css() {
 .ps-all{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);z-index:2;height:56px;padding:0 30px;border-radius:28px;border:0;font:900 15px var(--disp);letter-spacing:.04em;color:#0b0820;background:linear-gradient(135deg,#d6ff6a,#3fdc4a);box-shadow:0 10px 34px -8px rgba(110,255,60,.75);white-space:nowrap}
 .ps-all:active{transform:translateX(-50%) scale(.96)}.ps-all[hidden]{display:none}
 .ps-fx{position:fixed;z-index:95;width:0;height:0;pointer-events:none}
+.ps-cl{position:fixed;inset:0;z-index:95;pointer-events:none}
+.ps-cl .dm{position:absolute;inset:0;background:radial-gradient(circle at 50% 44%,rgba(10,4,30,.82),rgba(4,2,14,.6) 60%,rgba(4,2,14,.35))}
+.ps-cl .hero{position:absolute;left:50%;top:44%;width:0;height:0}
+.ps-cl .gl{position:absolute;left:-130px;top:-130px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(var(--c),.55),rgba(var(--c),.16) 45%,transparent 70%)}
+.ps-cl .ry{position:absolute;left:-170px;top:-170px;width:340px;height:340px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(var(--c),.34) 0 7deg,transparent 7deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%)}
+.ps-cl .rg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:3px solid rgba(var(--c),.9);box-shadow:0 0 24px rgba(var(--c),.8),inset 0 0 18px rgba(var(--c),.6)}
+.ps-cl .it{position:absolute;left:0;top:0;display:flex;gap:26px;transform-origin:0 0;translate:-50% -50%}
+.ps-cl .x{display:flex;flex-direction:column;align-items:center;gap:4px;filter:drop-shadow(0 6px 20px rgba(0,0,0,.6))}
+.ps-cl .x .ic{width:84px;height:84px;display:grid;place-items:center}.ps-cl .x .ic svg{width:78px;height:78px}.ps-cl .x .ic>*{max-width:84px;max-height:84px}
+.ps-cl .x b{font:900 30px var(--disp);letter-spacing:.01em;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(var(--c),.9),0 2px 0 rgba(0,0,0,.4)}
+.ps-cl .x.zn b{color:#c8ff8a}.ps-cl .x.vd b{color:#e2d0ff}
+.ps-cl .x small{font:800 11px var(--disp);letter-spacing:.14em;opacity:.8}
+.ps-cl .tt{position:absolute;left:0;top:96px;translate:-50% 0;white-space:nowrap;font:800 12px var(--disp);letter-spacing:.2em;color:rgba(255,255,255,.75);font-style:normal;animation:ps-in .4s .4s both}
+.ps-cl .cn{position:absolute;left:50%;top:44%;width:26px;height:26px;margin:-13px 0 0 -13px;display:grid;place-items:center;filter:drop-shadow(0 0 8px rgba(160,255,110,.8))}
+.ps-cl .cn.vd{filter:drop-shadow(0 0 8px rgba(190,140,255,.9))}.ps-cl .cn svg{width:24px;height:24px}
+.ps-row.just .cd{opacity:1!important;animation:ps-jc .9s var(--d,0ms) cubic-bezier(.2,.9,.3,1) both}
+.ps-row.just .st svg{animation:ps-js .55s calc(var(--d,0ms) + 120ms) cubic-bezier(.2,1.7,.4,1) both}
+.ps-row.just .nd{animation:ps-jn .6s var(--d,0ms) ease-out both}
+@keyframes ps-jc{0%{transform:scale(1)}25%{transform:scale(.95)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes ps-js{0%{transform:scale(2.6) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes ps-jn{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
 .ps-fx i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#d9c6ff;box-shadow:0 0 10px #b06bff;animation:ps-p .7s ease-out forwards}
 .ps-fx.zn i{background:#d6ff6a;box-shadow:0 0 10px #3fdc4a}
 @keyframes ps-p{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
