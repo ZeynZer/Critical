@@ -16,7 +16,7 @@ try {
     for (const [k,v] of Object.entries(initial)) localStorage.setItem('critical.' + k, JSON.stringify(v));
   });
   await page.goto(origin);
-  await page.locator('#splash.ready').tap();
+  await page.locator('#splash').waitFor({ state: 'detached', timeout: 8000 });
   const tabs = page.locator('.hm-tabs .hm-tab');
   const pager = page.locator('.hm-pager');
   await tabs.nth(1).waitFor();

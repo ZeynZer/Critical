@@ -176,7 +176,8 @@ const CSS = `
 .hm-slot{width:min(86vw,400px,44vh)!important;height:min(86vw,400px,44vh)!important}.hm-chips{margin-top:auto!important}.hm-pg:nth-child(2){gap:0}.hm-core-btn .hm-t{text-shadow:0 0 6px rgba(0,0,0,.9),0 0 14px rgba(255,190,110,.9),0 0 30px rgba(255,120,60,.55)}.hm-camp .hm-tx small{white-space:normal}
 /* onglets */
 .hm-tabs{position:absolute;left:18px;right:18px;max-width:400px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);height:68px;border-radius:34px;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;z-index:3}
-.hm-ind{position:absolute;will-change:transform}
+.hm-ind{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px) / 5);border-radius:28px;background:linear-gradient(135deg,rgba(77,243,255,.34),rgba(255,79,216,.3));box-shadow:0 0 22px rgba(77,243,255,.3),inset 0 1px 0 rgba(255,255,255,.5);will-change:transform}
+
 .hm-tab{position:relative;z-index:1;border:0;background:none;color:rgba(238,244,255,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;cursor:pointer;transition:color .25s}.hm-tab.on{color:#fff}
 .hm-tab .hm-ic{width:22px;height:22px;stroke-width:1.9}.hm-tab span{font:700 10.5px/1 var(--font);letter-spacing:.3px}
 /* monnaie */
@@ -221,19 +222,39 @@ const CSS = `
 #s-title.hm.hm-up .hm-tb{transform:translate3d(0,-86px,0);opacity:0;pointer-events:none}
 .hm-fade{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 92px);z-index:5;pointer-events:none;background:linear-gradient(rgba(3,5,14,.94) 35%,rgba(3,5,14,0));opacity:0;transition:opacity .3s,transform .38s cubic-bezier(.2,.9,.2,1);will-change:transform}
 #s-title.hm>.hm-fade{z-index:5}.hm-fade.b{top:auto;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 120px);background:linear-gradient(rgba(3,5,14,0),rgba(3,5,14,.9) 62%);transition:opacity .3s}#s-title.hm>.hm-fade.b{z-index:1}#s-title.hm.hm-cp .hm-fade.b{opacity:1}#s-title.hm.hm-up .hm-fade.b{transform:none}#s-title.hm.hm-sc .hm-fade{opacity:1}#s-title.hm.hm-up .hm-fade{transform:translate3d(0,-62px,0)}
-/* Barre fixée au bas de l'écran, sans seconde copie des icônes. */
-#s-title.hm .hm-tabs{touch-action:none;user-select:none;transform:none;transition:none;overflow:hidden;padding:0 6px;border-radius:34px;background:linear-gradient(175deg,#202943e8,#10122ae8);box-shadow:inset 0 1px 0 #e8faff30,0 6px 24px #0204156b;border:1px solid #a9c5e144;height:66px}
-#s-title.hm .hm-tabs::before,#s-title.hm .hm-tabs::after{display:none}
-#s-title.hm .hm-tabs:active{transform:none;filter:none}
-.hm-tabs .hm-tab{gap:5px;color:#bec6df;border-radius:28px}
-.hm-tabs .hm-tab.on,.hm-tabs .hm-tab.on span{color:#fff;opacity:1}
-.hm-tabs .hm-tab .hm-ic{stroke:currentColor;transition:transform .18s ease-out}
-.hm-tabs .hm-tab:active .hm-ic{transform:scale(.91)}
-.hm-tabs .hm-ind{inset:0 auto 0 0;pointer-events:none;background:none;box-shadow:none;border-radius:0;transition:transform .23s cubic-bezier(.2,.8,.2,1)}
-.hm-ind::before{content:'';position:absolute;inset:5px 0;border-radius:28px;border:1px solid #b2d8ff6e;background:linear-gradient(145deg,#53ceff58,#a084ff55);box-shadow:inset 0 1px #fffa,0 0 20px #679aff1f}
+#s-title.hm .hm-tabs{background-color:#101124bf;border-color:#cbcaff40;box-shadow:inset 0 1px 0 #ffffff2b,0 6px 26px #0005}
+#s-title.hm .hm-tabs::before{opacity:.26}
+.hm-tab.dot::after{content:'';position:absolute;top:9px;right:calc(50% - 22px);width:9px;height:9px;border-radius:50%;background:#5dffc0;box-shadow:0 0 9px #5dffc0}
+/* barre d'onglets v2 (déc. 2026) : le sélecteur suit la position réelle des onglets (mesurée, ResizeObserver), se glisse au doigt, s'étire
+   en passant d'un onglet à l'autre ; chaque onglet a sa couleur, fondue en continu (seulement des opacités et un transform : carte graphique) */
+.hm-tabs{touch-action:none;-webkit-user-select:none;user-select:none}
+.hm-ind{left:0!important;width:20%;background:none!important;box-shadow:none!important;transform-origin:50% 50%}
+.hm-ind i{position:absolute;inset:0;border-radius:inherit;opacity:0;background:linear-gradient(135deg,rgba(var(--c),.55),rgba(var(--c2),.3));box-shadow:0 0 22px rgba(var(--c),.42),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(var(--c),.6)}
+.hm-tth{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}
+.hm-tth i{position:absolute;inset:0;opacity:0;background:radial-gradient(42% 120% at var(--x) 115%,rgba(var(--c),.34),transparent 72%),linear-gradient(90deg,transparent,rgba(var(--c),.1),transparent)}
+.hm-tab .hm-ic{transition:transform .5s cubic-bezier(.2,1.7,.35,1),stroke .35s}
+.hm-tab span{transition:transform .4s cubic-bezier(.2,1.5,.35,1),opacity .3s}
+.hm-tab.on .hm-ic{transform:translateY(-2px) scale(1.16);stroke:rgb(var(--c))!important}
+.hm-tab.on span{transform:translateY(1px)}
+.hm-tabs.drag .hm-tab span{opacity:.7}
+.hm-tab:active .hm-ic{transform:scale(.86)}
+@media (prefers-reduced-motion:reduce){.hm-tab .hm-ic,.hm-tab span{transition:none}}
+/* loupe de verre clair (déc. 2026, façon iOS) : au toucher, la pastille se soulève en une lentille transparente plus grande que la barre,
+   qui grossit vraiment les onglets dessous (copie agrandie, découpée par la lentille) et suit le doigt avec un ressort.
+   Seuls transform et opacity changent à chaque image (carte graphique) ; la boucle ne tourne que pendant le geste. */
+.hm-tabs.gl:active{filter:none}#s-title.hm:not(.hm-up) .hm-tabs.gl:active{transform:none}
+.hm-lens{position:absolute;left:0;top:6px;height:calc(100% - 12px);width:20%;border-radius:28px;z-index:2;pointer-events:none;opacity:0;transform-origin:50% 50%;will-change:transform,opacity;contain:layout paint}
+.hm-lens>.hm-lc{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:radial-gradient(80% 70% at 50% 35%,rgba(255,255,255,.07),rgba(255,255,255,.02))}
+.hm-lz{position:absolute;left:0;top:0;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;box-sizing:border-box;transform-origin:0 0;will-change:transform}
+.hm-lz .hm-tab{color:rgba(238,244,255,.8)}.hm-lz .hm-tab.on{color:#fff}.hm-lz .hm-tab .hm-ic,.hm-lz .hm-tab span{transition:none}
+.hm-lens>.hm-lg{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.42),inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -1.5px 2px rgba(255,255,255,.35),inset 3px 0 5px -2px rgba(120,230,255,.45),inset -3px 0 5px -2px rgba(255,110,220,.4),inset 0 0 14px rgba(255,255,255,.12),0 10px 26px -6px rgba(0,0,0,.55),0 0 0 .5px rgba(0,0,0,.25)}
+.hm-lens>.hm-lg::before{content:'';position:absolute;left:12%;right:12%;top:2px;height:42%;border-radius:40px 40px 50% 50%/30px 30px 60% 60%;background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,0))}
+.hm-lens>.hm-lg::after{content:'';position:absolute;left:22%;right:22%;bottom:2px;height:20%;border-radius:50%;background:radial-gradient(50% 100% at 50% 100%,rgba(255,255,255,.28),transparent)}
+.hm-tabs .hm-ind{pointer-events:none;transition:transform .23s cubic-bezier(.2,.8,.2,1)}
 .hm-tabs.drag .hm-ind{transition:none}
-.hm-tabs .hm-tab.dot::after{content:'';position:absolute;border-radius:50%;width:7px;height:7px;top:11px;right:calc(50% - 19px);background:#72ffca;box-shadow:0 0 7px #57ffce}
-@media(prefers-reduced-motion:reduce){.hm-tabs .hm-ind,.hm-tabs .hm-ic{transition:none!important}}
+.hm-ind i,.hm-tth i{transition:opacity .2s}
+.hm-tabs.drag i{transition:none}
+@media(prefers-reduced-motion:reduce){.hm-tabs .hm-ind,.hm-tabs i{transition:none}}
 `;
 
 
@@ -635,13 +656,27 @@ export function init(o = {}) {
   wrap.remove(); menu.remove(); scr.append(pager);
 
   // L’indicateur de la barre d’onglets suit le doigt.
-  const tabs = make('nav', 'hm-tabs hm-in', '<i class="hm-ind"></i>'); tabs.setAttribute('aria-label', 'Navigation');
+  const tabs = make('nav', 'gl hm-tabs hm-in', '<i class="hm-ind"></i>'); tabs.setAttribute('aria-label', 'Navigation');
   PAGES.forEach(([n, ic], i) => { const b = make('button', 'hm-tab', ico(ic) + `<span>${n}</span>`); b.addEventListener('click', () => tapGo(i)); tabs.append(b); });
   scr.append(tabs);
   const ind = $('.hm-ind', tabs), tb = [...tabs.querySelectorAll('.hm-tab')]; let cur = 1, tick = 0, shown = ''; tb[1].classList.add('on'); tb[1].setAttribute('aria-current', 'page');
   let bd = null, arrival = null;
-  const measure = () => { ind.style.width = tb[0].offsetWidth + 'px'; };
+  // couleur de chaque onglet : Social or, Jouer violet, Boutique vert ZN, Codex cyan, Défis rose
+  const TC = [['255,194,71', '255,120,60'], ['190,110,255', '255,79,216'], ['120,255,90', '30,200,140'], ['77,243,255', '90,120,255'], ['255,106,170', '255,170,80']];
+  ind.innerHTML = TC.map(([a, b]) => `<i style="--c:${a};--c2:${b}"></i>`).join(''); const IL = [...ind.children];
+  const tth = make('div', 'hm-tth', TC.map(([a], i) => `<i style="--c:${a};--x:${10 + i * 20}%"></i>`).join('')); tabs.prepend(tth); const TL = [...tth.children];
+  tb.forEach((b, i) => b.style.setProperty('--c', TC[i][0]));
+  let TX = [], TW = 0; const LO = IL.map(() => -1);
+  const lens = make('div', 'hm-lens', '<div class="hm-lc"><div class="hm-lz"></div></div><div class="hm-lg"></div>'); lens.setAttribute('aria-hidden', 'true'); tabs.append(lens);
+  const lz = $('.hm-lz', lens), LT = tb.map((b) => { const c = b.cloneNode(true); c.tabIndex = -1; c.removeAttribute('aria-current'); c.removeAttribute('aria-label'); lz.append(c); return c; });
+  const measure = () => { TX = tb.map((b) => b.offsetLeft); TW = tb[0].offsetWidth; if (TW) { ind.style.width = TW + 'px'; lens.style.width = TW + 'px'; } lz.style.width = tabs.clientWidth + 'px'; lz.style.height = tabs.clientHeight + 'px'; };
+  const drawInd = (q, xi, st) => {
+    ind.style.transform = `translate3d(${xi.toFixed(1)}px,0,0) scale(${(1 + 0.32 * st).toFixed(3)},${(1 - 0.12 * st).toFixed(3)})`; // s'étire entre deux onglets, comme une goutte
+    for (let k = 0; k < tb.length; k++) { const o = Math.round(Math.max(0, 1 - Math.abs(q - k)) * 100) / 100; if (o !== LO[k]) { LO[k] = o; IL[k].style.opacity = o; TL[k].style.opacity = o; } }
+  };
+  let indX = 0;
   const setOn = n => {
+    LT.forEach((b, i) => b.classList.toggle('on', i === n));
     scr.dataset.sky = n === 0 ? 'social' : n === 4 ? 'challenges' : 'play';
     tb.forEach((b, i) => {
       b.classList.toggle('on', i === n);
@@ -655,7 +690,9 @@ export function init(o = {}) {
     const n = Math.round(p);
     const i = Math.min(tb.length - 2, Math.floor(p));
     const x = tb[i].offsetLeft + (tb[i+1].offsetLeft - tb[i].offsetLeft) * (p - i);
-    ind.style.transform = 'translate3d(' + x + 'px,0,0)';
+    indX = x;
+    drawInd(p, x, reduce ? 0 : Math.sin((p - i) * Math.PI));
+    if (bd?.drag || LN.L > 0) lensKick();
     if (n !== cur) { cur = n; setOn(n); syncBar(); }
     const vis = pg.map((_, j) => Math.abs(p - j) < 0.999 ? 1 : 0).join('');
     if (vis !== shown) {
@@ -688,6 +725,26 @@ export function init(o = {}) {
       if (y < 30) setBar(false, y > 4); else if (d > 6) setBar(true, true); else if (d < -10) setBar(false, true); if (Math.abs(d) > 6 || y < 30) last = y; }); }, { passive: true });
   });
   const syncBar = () => { const el = pg[cur], on = !!(el && el.classList.contains('hm-scr')); scr.classList.toggle('hm-cp', on); setBar(false, on && el.scrollTop > 4); };
+  // ---- loupe : x suit une cible (doigt pendant le geste, sinon la pastille) par un ressort un peu souple ; L = soulèvement (0 posée, 1 loupe) ----
+  const TO = tb.map(() => 1), LN = { x: 0, v: 0, L: 0, lv: 0, run: 0, t: 0, hold: false, tx: null, init: false };
+  function lensKick() { if (!LN.run) { LN.t = 0; LN.run = requestAnimationFrame(lensStep); } }
+  function lensStep(now) {
+    LN.run = 0; const dt = LN.t ? Math.min(0.034, (now - LN.t) / 1000) : 1 / 60; LN.t = now; if (!TW) measure();
+    const pressed = !!(bd && bd.drag), target = pressed && LN.tx != null ? LN.tx : indX; if (!LN.init) { LN.x = target; LN.init = true; }
+    const lt = reduce ? 0 : (pressed || LN.hold ? 1 : 0);
+    for (let k = 0, n = 4, h = dt / n; k < n; k++) { // petits pas : stable même si une image saute
+      LN.v += (760 * (target - LN.x) - 34 * LN.v) * h; LN.x += LN.v * h;
+      LN.lv += (420 * (lt - LN.L) - (lt ? 26 : 34) * LN.lv) * h; LN.L += LN.lv * h; }
+    if (LN.hold && !pressed && Math.abs(target - LN.x) < 1.5 && Math.abs(LN.v) < 60) LN.hold = false; // posée sur son onglet : la loupe redescend
+    const L = Math.max(0, LN.L), sp = Math.min(0.22, Math.abs(LN.v) / 4200) * Math.min(1, L * 1.5), W = TW, H = tabs.clientHeight - 12, cx = LN.x + W / 2, cy = tabs.clientHeight / 2;
+    const sx = 1 + 0.3 * L + sp, sy = 1 + 0.3 * L - sp * 0.45, M = 1 + 0.22 * L, kx = M / sx, ky = M / sy;
+    lens.style.transform = `translate3d(${LN.x.toFixed(2)}px,0,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+    lz.style.transform = `translate3d(${(W / 2 - cx * kx).toFixed(2)}px,${(H / 2 + 6 - cy * ky - 6).toFixed(2)}px,0) scale(${kx.toFixed(4)},${ky.toFixed(4)})`;
+    for (let k = 0; k < tb.length; k++) { const d = Math.abs(TX[k] + W / 2 - cx) / (W * sx * 0.62), q = Math.round((1 - Math.min(1, L * 1.4) * Math.max(0, 1 - d * d)) * 50) / 50; if (q !== TO[k]) { TO[k] = q; tb[k].style.opacity = q === 1 ? '' : q; } } // l'onglet réel s'efface sous la loupe (pas d'image doublée)
+    const o = Math.min(1, L * 2.2); lens.style.opacity = o.toFixed(3); ind.style.opacity = Math.max(0, 1 - L * 1.6).toFixed(3);
+    if (LN.hold || Math.abs(LN.L - lt) > 0.002 || Math.abs(LN.lv) > 0.01 || (L > 0.002 && (Math.abs(target - LN.x) > 0.3 || Math.abs(LN.v) > 1))) LN.run = requestAnimationFrame(lensStep);
+    else { LN.L = lt; LN.lv = 0; if (!lt) { lens.style.opacity = '0'; ind.style.opacity = ''; } }
+  }
   // Le même indicateur suit aussi le doigt quand on parcourt la barre.
   const fingerP = x => {
     const r = tabs.getBoundingClientRect();
@@ -710,12 +767,16 @@ export function init(o = {}) {
       tabs.classList.add('drag');
       pager.style.scrollSnapType = 'none';
     }
-    pager.scrollLeft = fingerP(e.clientX) * pager.clientWidth;
+    const pos = fingerP(e.clientX);
+    LN.tx = TX[0] + pos * (TX[1] - TX[0]);
+    lensKick();
+    pager.scrollLeft = pos * pager.clientWidth;
   });
   const endTab = e => {
     if (!bd || e.pointerId !== bd.id) return;
     const gesture = bd; bd = null;
     tabs.classList.remove('drag');
+    if (gesture.drag) lensKick();
     if (e.type !== 'pointerup') { if (gesture.drag) tapGo(gesture.start); return; }
     const to = Math.round(fingerP(gesture.drag ? e.clientX : gesture.x));
     ignoreClickUntil = performance.now() + 500;

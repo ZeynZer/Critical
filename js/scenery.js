@@ -2,6 +2,7 @@
 const TAU = Math.PI * 2;
 const dust = new Image();
 dust.src = 'assets/nebula.webp';
+export const skyDecoded = () => dust.decode?.();
 export const skyReady = fn => dust.addEventListener('load', fn, { once: true });
 export const hasDust = () => dust.naturalWidth > 0;
 const tint = (hue, light, opacity = 1) => 'hsla(' + hue + ',92%,' + light + '%,' + opacity + ')';

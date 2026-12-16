@@ -128,7 +128,7 @@ function onEvents() {
     else if (e.t === 'pierce') {
       // saut : l'espace se contracte (implosion), bang, puis le nouveau secteur se déploie — voir draw() et bang()
       texA = texB; texB = makeTex(e.depth); warp = 1; shake = 6; callout = null;
-      { const fk = Object.keys(FX_SECT).find((k) => FX_SECT[k] === e.depth + 1); if (fk && !G.duel && !G.sandbox) { anom = { fx: fk, t0: T + 1.2 }; sv.fxU = sv.fxU || {}; if (!sv.fxU[fk]) { sv.fxU[fk] = 1; save(); setTimeout(() => H.toast(`Effet débloqué : ${FX_NAMES[fk][0]} · équipe-le dans Codex › Effets`), 2600); } } }
+      { const fk = Object.keys(FX_SECT).find((k) => FX_SECT[k] === e.depth + 1); if (fk && !G.duel && !G.sandbox) { sv.fxU = sv.fxU || {}; if (!sv.fxU[fk]) { sv.fxU[fk] = 1; save(); setTimeout(() => H.toast(`Effet débloqué : ${FX_NAMES[fk][0]} · équipe-le dans Codex › Effets`), 2600); } } }
       warpMsg = ['SECTEUR ' + (e.depth + 1), (G.mod.n || sectorName(e.depth)).toUpperCase() + ' · +' + fmt(e.pts), e.depth];
       A.chestRise(0.75); H.vib(20);
       H.track('depth', e.depth + 1, true); if (!G.nop) H.goal('sector', { n: e.depth + 1 });
@@ -522,17 +522,14 @@ function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x 
 function txt(s, x, y, size, col, align = 'center', font = 'Orbitron', weight = 900) { ctx.font = `${weight} ${size}px ${font},system-ui,sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = col; ctx.fillText(s, x, y); }
 /* ============================== banc d'effets visuels (console admin › Shaders ; visuels seulement, la physique ne change pas) ============================== */
 // L'administrateur choisit un effet : il s'applique partout (tous les modes, bac à sable compris) jusqu'à ce qu'il en change.
-// « Selon le secteur » : ambiance de la règle du secteur + anomalies Grand Vide / Horizon (30 s). Les joueurs n'ont aucun effet pour l'instant.
 export const FX_LIST = [['vide', 'Grand Vide', 'La cuve est noire : chaque astre n\'éclaire qu\'autour de lui.'],
   ['horizon', 'Horizon', 'La lumière se courbe autour des trous noirs et quasars (vraie lentille). Lâche un trou noir pour le voir.']];
-let testFx = '', secLens = false, anom = null; const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let testFx = '', secLens = false; const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 export function setTestFx(name, admin) { testFx = admin ? String(name || '') : ''; secLens = !!admin; }
 export const testFxName = () => testFx;
-// Effets pour tous : chacun se révèle dans « son » secteur (anomalie de 25 s), puis se débloque et s'équipe dans Collection › Effets.
 export const FX_SECT = { eau: 2, onde: 3, aurore: 4, vide: 5, horizon: 6 }; // numéro de secteur (1 = départ)
 const FX_NAMES = { eau: ['Sous l\'eau', 'Tout ondule doucement, comme vu à travers l\'eau.'], onde: ['Onde de choc', 'Des ondes partent du bas de la cuve et déforment tout sur leur passage.'], aurore: ['Aurore', 'Des voiles de couleur ondulent au-dessus de la cuve.'], vide: ['Grand Vide', 'La cuve est noire : chaque astre n\'éclaire qu\'autour de lui.'], horizon: ['Horizon', 'La lumière se courbe autour des trous noirs et des quasars.'] };
-const anomFx = () => (anom && T >= anom.t0 && T - anom.t0 < 25 ? anom.fx : '');
-const curFx = () => (!G || G.duel ? '' : testFx || anomFx() || sv.fx || '');
+const curFx = () => (!G || G.duel ? '' : testFx || sv.fx || '');
 export function fxInfo() { sv.fxU = sv.fxU || {}; return Object.keys(FX_SECT).map((k) => ({ k, n: FX_NAMES[k][0], d: FX_NAMES[k][1], sector: FX_SECT[k], own: !!sv.fxU[k], on: sv.fx === k, shader: !!LQ.POST[k] || k === 'horizon', ok: LQ.supported() || k === 'vide' })); }
 export function fxEquip(k) { sv.fxU = sv.fxU || {}; if (k && !sv.fxU[k]) return 'locked'; sv.fx = k || ''; save(); H.refresh(); return 'ok'; }
 const darkOn = () => (curFx() === 'vide' ? 1 : 0);
@@ -1280,7 +1277,7 @@ function endChal(c) { // fin d'un défi du jour : réussi (objectif atteint à t
 }
 function newRun(seed, keep, opt) {
   if (!keep) dropRun(); fpsN = fpsT = 0; G = F.newGame(seed, opt); G.nop = !!(opt && (opt.sandbox || opt.rep || opt.duel)); G.duel = !!(opt && opt.duel); $('#mn').classList.toggle('sbx', !!G.sandbox); $('#mn').classList.toggle('rpl', !!(opt && opt.rep)); G.bonus = 0; warp = slow = 0; want = false; reveal = null; aimT = F.W / 2; A.setMood(0); ended = false; parts = []; rings = []; labels = []; mergeFX.clear(); callout = null; shown = 0; ghosts = []; shake = flash = 0; aimX = F.W / 2; aiming = false;
-  resize(); anom = null; // la hauteur de la cuve dépend du mode (Blitz : plus basse)
+  resize(); // la hauteur de la cuve dépend du mode (Blitz : plus basse)
   $('#mn-bot').hidden = !(opt && opt.bot);
   // Le deck de capacités est retiré (déc. 2026) : plus aucune carte équipée en partie. Les anciennes parties gardent leur deck dans le journal et se rejouent à l'identique.
   texB = makeTex(0); texA = null; $('#mn-m-over').classList.remove('on');

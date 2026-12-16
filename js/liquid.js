@@ -102,11 +102,14 @@ export function glass(canvas, params = {}, max = MAX) {
   return { render, params: P, destroy() { gl.deleteProgram(prog); gl.deleteTexture(tx); gl.deleteBuffer(buf); } };
 }
 
+// Barre d'onglets de l'accueil en verre liquide : un calque WebGL sous les boutons, qui réfracte le fond étoilé (toile .hm-space).
+// update() est appelé par le fond étoilé après chaque image (30 i/s sur la page Jouer, 15 ailleurs).
+let tab = null;
 // Style « glace » (saison du Givre) : verre glacé, plus dépoli, facettes, givre, éclats
 export const ICE = { ior: 1.31, bezel: 22, depth: 28, disp: 0.02, blur: 2.4, tint: 0.14, spec: 1.25, ice: 1 };
 let ice = false;
 export const iceOn = () => ice;
-export function setIce(v) { v = !!v; if (v === ice) return; ice = v; if (full) { setFull(false); setFull(true); } }
+export function setIce(v) { v = !!v; if (v === ice) return; ice = v; if (tab) { tab.cv.remove(); tab.g.destroy(); tab = null; } if (full) { setFull(false); setFull(true); } }
 // Habillage « glace » SANS calcul (saison du Givre) : les mêmes éléments que le Full Glass reçoivent un style CSS de glace
 // (dégradés, liseré givré, motif de fissures en image fixe) : aucun rendu WebGL, aucun coût par image.
 const CRACK = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='90'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.42' stroke-width='1'%3E%3Cpath d='M0 30 L22 26 L38 34 L61 22 L80 29'/%3E%3Cpath d='M38 34 L44 55 L35 78'/%3E%3Cpath d='M95 0 L101 18 L124 27 L140 22'/%3E%3Cpath d='M101 18 L92 44 L110 63 L104 90'/%3E%3Cpath d='M61 22 L66 6'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='70' cy='60' r='.9' fill-opacity='.7'/%3E%3Ccircle cx='18' cy='70' r='.6' fill-opacity='.5'/%3E%3Ccircle cx='120' cy='48' r='.7' fill-opacity='.6'/%3E%3C/g%3E%3C/svg%3E\")";
@@ -122,7 +125,21 @@ export function setIceSkin(on) {
     for (const e of iceSkin.els) if (!outer.includes(e)) e.classList.remove('ice-skin'); for (const e of outer) e.classList.add('ice-skin'); iceSkin.els = outer; };
   collect(); iceSkin.iv = setInterval(collect, 2000);
 }
-export const backgroundUpdate = () => { if (full) full.dirty = true; }; // appelé par le fond étoilé après chaque image
+export function tabBar(on) {
+  const nav = document.querySelector('.hm-tabs'), space = document.querySelector('.hm-space');
+  if (!on || !supported() || !nav || !space) { if (tab) { tab.cv.remove(); tab.g.destroy(); tab = null; } if (nav) nav.classList.remove('lq'); return null; }
+  if (tab) return tab;
+  const cv = document.createElement('canvas'); cv.className = 'lq-cv'; const g = glass(cv, { ior: 1.5, bezel: 22, depth: 30, disp: 0.045, blur: 2.2, tint: 0.07, fuse: 40, spec: 1, shadow: 0.35, ...(ice ? ICE : {}) });
+  if (!g) return null;
+  nav.prepend(cv); nav.classList.add('lq');
+  if (!document.getElementById('lq-css')) { const st = document.createElement('style'); st.id = 'lq-css'; st.textContent = '.hm-tabs.lq{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-color:transparent!important}.hm-tabs.lq::before,.hm-tabs.lq::after{display:none!important}.lq-cv{position:absolute;left:-14px;top:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none;z-index:0}.hm-tabs.lq>button{position:relative;z-index:1}.hm-tabs.lq>.hm-ind{z-index:1}'; document.head.append(st); }
+  tab = { cv, g, update() {
+    const r = nav.getBoundingClientRect(); if (!r.width) return; const W = r.width + 28, H = r.height + 28, k = space.width / (space.clientWidth || 1), sr = space.getBoundingClientRect();
+    g.render(space, (r.left - 14 - sr.left) * k, (r.top - 14 - sr.top) * k, W * k, H * k, [{ x: W / 2, y: H / 2, w: r.width / 2, h: r.height / 2, r: r.height / 2 }], W, H, Math.min(devicePixelRatio || 1, 2));
+  } };
+  tab.update(); return tab;
+}
+export const backgroundUpdate = () => { if (tab) tab.update(); if (full) full.dirty = true; }; // appelé par le fond étoilé après chaque image
 
 // ============ Astres en verre liquide (privé, réservé à l'administrateur) ============
 // Chaque astre devient une sphère de verre qui réfracte la cuve (dispersion RVB), teintée de la couleur de son rang, avec un cœur lumineux

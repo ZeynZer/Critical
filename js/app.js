@@ -1,3 +1,4 @@
+import { skyDecoded } from './scenery.js';
 // Critical — coquille de l'application : écran de démarrage, réglages, messages, et branchement des modules.
 import * as A from './audio.js';
 import * as MINE from './mine.js';
@@ -58,7 +59,7 @@ const lqApply = () => { // verre liquide : réservé à l'administrateur ; Full 
   const ad = RANK.isAdmin() && LQ.supported(), fu = ad && !!S.lqf, v = LQ.supported() && (S.lq2 !== false || fu); // verre liquide (cases Réserve et Suivant) : pour tous, activé par défaut
   MINE.setReal(RANK.isAdmin() && S.real !== false); // astres réalistes (js/real.js) : administrateur seulement, désactivables dans la console
   MINE.setTestFx(S.fx, RANK.isAdmin()); // banc d'effets (console admin › Shaders) : jamais chez les joueurs
-  LQ.setOn(v); LQ.setFull(fu); LQ.setOrbs(ad && !!S.lqa); LQ.setPane(ad && (!!S.lqp || !!S.lqf));
+  LQ.setOn(v); LQ.tabBar(v && !fu); LQ.setFull(fu); LQ.setOrbs(ad && !!S.lqa); LQ.setPane(ad && (!!S.lqp || !!S.lqf));
 }; // verre liquide : réservé à l'administrateur pour l'instant
 $('#o-lqp').onchange = (e) => { S.lqp = e.target.checked; save(); lqApply(); toast(S.lqp ? 'Cuve en verre liquide activée' : 'Cuve en verre liquide désactivée'); };
 $('#o-lqa').onchange = (e) => { S.lqa = e.target.checked; save(); lqApply(); toast(S.lqa ? 'Astres en verre liquide activés' : 'Astres en verre liquide désactivés'); };
@@ -125,18 +126,40 @@ refresh();
 setTimeout(lqApply, 0); // une fois l'accueil monté
 window.addEventListener('critical:admin', () => lqApply()); // le statut admin arrive du serveur après le démarrage
 
-// démarrage : « Zeyn's Games » en fondu, puis un appui pour entrer (c'est aussi lui qui débloque le son)
+// Le rendu est autonome. Son et plein écran attendent un vrai geste.
+A.init();
+MINE.warmUp();
 const sp = $('#splash');
-setTimeout(() => sp.classList.add('ready'), 1700); MINE.warmUp();
-// Application Android (Google Play) : vrai plein écran, sans la barre d'état (heure, batterie). Le navigateur n'accepte de passer
-// en plein écran qu'après un appui : au premier appui (« Appuie pour jouer »), puis de nouveau si on l'a quitté (retour d'arrière-plan…).
 const inApp = (() => { try { if (document.referrer.startsWith('android-app://')) sessionStorage.setItem('critical.twa', '1'); return sessionStorage.getItem('critical.twa') === '1' || (/Android/i.test(navigator.userAgent) && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches); } catch (e) { return false; } })();
 const goFull = () => { const d = document.documentElement; if (!inApp || document.fullscreenElement || !d.requestFullscreen) return; d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* refusé : on réessaiera au prochain appui */ }); };
 document.addEventListener('pointerup', goFull, true);
-sp.addEventListener('pointerup', () => { if (!sp.classList.contains('ready')) return; A.init(); A.resume(); A.ui(); sp.classList.add('out'); setTimeout(() => sp.remove(), 700);
+async function enterHome() {
+  const logo = sp.querySelector('img');
+  const ready = [logo.decode?.(), skyDecoded(), document.fonts?.ready];
+  // Une police indisponible ne doit jamais bloquer le démarrage.
+  await Promise.race([Promise.allSettled(ready), new Promise(resolve => setTimeout(resolve, 2200))]);
+  await new Promise(requestAnimationFrame);
+  const target = document.querySelector('.hm-deck .bh img');
+  if (target && sp.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const r = target.getBoundingClientRect();
+    const x = r.left + r.width / 2 - innerWidth / 2;
+    const y = r.top + r.height / 2 - innerHeight / 2;
+    const size = r.width / logo.offsetWidth || 1;
+    const timing = { duration: 1050, easing: 'cubic-bezier(.22,.7,.21,1)', fill: 'both' };
+    sp.classList.add('launch');
+    logo.animate([
+      { transform: 'scale(.12) rotate(-95deg)', opacity: 0 },
+      { transform: 'scale(.86) rotate(-16deg)', opacity: 1, offset: .36 },
+      { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + size + ')', opacity: 1 }
+    ], timing);
+    sp.querySelector('i').animate([{transform:'scale(.14)',opacity:0},{opacity:1,offset:.46},{transform:'scale(2.4)',opacity:0}],timing);
+    await sp.animate([{opacity:1},{opacity:1,offset:.55},{opacity:0}],{...timing,easing:'linear'}).finished.catch(() => {});
+  }
+  sp.remove();
   // premier lancement : présentation animée puis partie guidée ; sinon, simple indice de glissement dans le menu
   INSTALL.maybe(() => { if (MINE.isNew() && !INTRO.seen()) INTRO.show({ paint: MINE.paintAstre, sfx: A.ui, onPlay: () => MINE.open(), onSkip: () => setTimeout(HOME.hint, 600) }); else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400); }); // d'abord le guide d'installation (téléphone, app non installée), puis la présentation
-});
+}
+enterHome();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { /* hors-ligne indisponible */ });
 
