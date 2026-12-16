@@ -1,0 +1,64 @@
+// Avec un serveur local sur le port 8000 et Playwright dans le chemin de Node.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block'
+  });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const origin = 'http://127.0.0.1:8000';
+  await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+  await page.addInitScript(() => {
+    const initial = { 'forage.v2': { tut: 1 }, 'intro.v1': 1, 'hint.v1': 1, 'shoptuto.v1': { done: 1 }, 'install.v1': { never: true } };
+    for (const [k,v] of Object.entries(initial)) localStorage.setItem('critical.' + k, JSON.stringify(v));
+  });
+  await page.goto(origin);
+  await page.locator('#splash.ready').tap();
+  const tabs = page.locator('.hm-tabs .hm-tab');
+  const pager = page.locator('.hm-pager');
+  await tabs.nth(1).waitFor();
+  await pager.evaluate(el => {
+    window.positions = [];
+    el.addEventListener('scroll', () => window.positions.push(el.scrollLeft / el.clientWidth));
+  });
+  async function check(n) {
+    await page.waitForFunction(i => {
+      const el = document.querySelector('.hm-pager');
+      return el.scrollLeft === el.clientWidth * i && document.querySelectorAll('.hm-tab')[i].ariaCurrent === 'page';
+    }, n, { timeout: 5000 });
+    assert.equal(await page.locator('.hm-tab[aria-current]').count(), 1);
+  }
+  for (const n of [4, 0]) {
+    await page.evaluate(() => { window.positions.length = 0; });
+    await tabs.nth(n).tap();
+    await check(n);
+    await pager.evaluate(el => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const positions = await page.evaluate(() => window.positions);
+    assert.ok(positions.length && positions.every(x => x === n), 'Page intermédiaire visible : ' + positions);
+  }
+  for (const n of [3,0,4,1]) await tabs.nth(n).tap();
+  await check(1);
+  const a = await tabs.nth(1).boundingBox(), b = await tabs.nth(4).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + 20, { steps: 12 });
+  await page.mouse.up();
+  await check(4);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await tabs.nth(1).press('Enter');
+  await check(1);
+  for (let i = 0; i < 6; i++) {
+    await page.locator('.hm-modes').tap();
+    await page.locator('.hm-choice').nth(i).tap();
+    await page.locator('.hm-modes').tap();
+    assert.equal(await page.locator('.hm-choice').nth(i).getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('Escape');
+  }
+  assert.deepEqual(errors, []);
+  console.log('Navigation OK · sauts directs, appuis rapides, glissement, clavier et six modes');
+} finally {
+  await browser.close();
+}
