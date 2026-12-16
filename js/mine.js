@@ -648,7 +648,6 @@ function draw() {
     if (!orbsDone) {
       const scale = mergeFX.scale(b.id);
       if (scale) drawItem(b, sx(b.x), sy(b.y), scale, b.ang);
-      else mergeFX.converge(ctx, b, sx(b.x), sy(b.y), B.u, drawItem);
     }
     if (G.shared && b.o != null) { ctx.strokeStyle = rgba(b.o ? MG : CY, 0.75); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * B.u * 1.04, 0, TAU); ctx.stroke(); } // couleur du joueur : cyan (créateur du salon) ou magenta
   }
@@ -664,7 +663,7 @@ function draw() {
   }
   const og = gh && !G.nop ? gh.G : G.duel && duel && duel.op ? duel.op.G : null;
   if (og) { ctx.lineWidth = 1.4; ctx.strokeStyle = G.duel ? 'rgba(255,170,90,.42)' : 'rgba(160,190,255,.34)'; ctx.beginPath(); for (const b of og.bodies) { const gx = sx(b.x), gy = sy(b.y), gr = b.r * B.u; ctx.moveTo(gx + gr, gy); ctx.arc(gx, gy, gr, 0, TAU); } ctx.stroke(); } // fantôme : contours des astres du rival
-  mergeFX.draw(ctx, B);
+  mergeFX.draw(ctx, B, drawItem);
   sectorFront();
   if (WINTER) frostEdges();
   lqPane(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); // vitre de verre liquide devant les astres (si activée)
@@ -737,7 +736,7 @@ const miniU = (it) => Math.min(B.u, 20 / (it.k === 'c' ? F.TIERS[it.tier].r : F.
 function update(dt) {
   T += dt;
   if (hitstop > 0) hitstop -= dt; else if (!ended && !paused) { if (G.rep) driveReplay(dt); else if (G.duel) duelTick(dt); else if (G.bot) botTick(dt); else { F.tick(G, slow > 0 ? dt * 0.3 : dt); if (gh) stepGhost(); } onEvents(); }
-  mergeFX.tick(T);
+  mergeFX.tick(T, G.bodies);
   if (slow > 0) slow -= dt;
   if (warp > 0) { const w0 = warp; warp = Math.max(0, warp - dt / 1.8); if (w0 > 1 - BANG && warp <= 1 - BANG) bang(); }
   if (G.danger > 0 && !ended && !paused && T - beatT > 0.62 - 0.3 * G.danger) { beatT = T; A.chestBeat(G.danger); H.vib(6); } // le cœur s'emballe près de la ligne

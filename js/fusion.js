@@ -192,7 +192,7 @@ function fuse(G, a, b) {
   kick(G, x, y, n.r * 2.1, 2.2 + tier * 0.35);
   // Deux instantanés pour le raccord visuel. Aucun état de rendu dans la simulation ni dans le journal.
   G.ev.push({ t: 'merge', x, y, tier: tier + 1, chain: G.chain, pts, id: n.id,
-    parents: [a, b].map(({ x, y, ang, r, v, ns }) => ({ k: 'c', tier, x, y, ang, r, v, ns })) });
+    parents: [a, b].map(({ id, x, y, ang, r, v, ns }) => ({ id, k: 'c', tier, x, y, ang, r, v, ns })) });
   if (G.sandbox) return;
   charge(G, tier + 1 + (G.chain - 1) + (L && L.k === 'elan' ? Math.round(1.5 * L.m) : 0));
   if (G.chain === 5) gift(G, 'b'); // belle chaîne : une charge explosive offerte
