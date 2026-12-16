@@ -1,3 +1,4 @@
+import { dive } from './motion.js';
 import { paintSky, hasDust, skyReady } from './scenery.js';
 import { backgroundUpdate } from './liquid.js';
 import * as VD from './voidium.js';
@@ -92,11 +93,17 @@ const CSS = `
 .hm-di{position:relative;flex:none;text-align:center;display:flex;flex-direction:column;align-items:center}
 .hm-dn{margin:0;font:900 clamp(20px,6.1vw,26px)/1.2 var(--disp);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 24px rgba(var(--c),.38)}
 .hm-ds{margin:7px 0 0;color:#cbcee4;font:500 14px/1.32 var(--font)}
-.hm-actions{display:grid;grid-template-columns:1fr 34%;gap:10px;width:100%;margin-top:clamp(16px,3.2vh,30px)}
+.hm-actions{display:grid;grid-template-columns:1fr;gap:10px;width:min(54%,200px);margin-top:clamp(16px,3.2vh,30px)}
 .hm-actions button{height:56px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:19px;transition:transform .16s}
 .hm-actions button:active,.hm-choice:active{transform:scale(.96)}
-.hm-cta{font:900 clamp(12px,3.6vw,15px)/1.15 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:#210e24;background:linear-gradient(110deg,#ffcb91,#ff9a94 46%,#ff87d5);box-shadow:inset 0 1px 0 #ffffff9e,0 6px 26px #ff749941}
-.hm-cta svg{width:16px;height:16px;fill:currentColor}
+.hm-deck{display:block;border-radius:50%;transition:transform .32s cubic-bezier(.16,1.52,.38,1)}
+.hm-deck.pressed{transform:scale(.92);transition:transform .115s ease-out}
+.hm-cta{z-index:25;pointer-events:none;position:absolute;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:8px;font:800 clamp(11px,3.3vw,15px) var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:12px 20px;border-radius:40px;color:#fff;background:#0a0926de;border:1px solid rgba(var(--c),.58)}
+.hm-cta svg{width:13px;height:13px;fill:currentColor}
+.hm-deck.core .hm-cta{bottom:54%;transform:translate(-50%,50%);flex-direction:column;gap:7px;padding:0;border:0;background:none;text-shadow:0 0 14px #ff96eb;font-size:clamp(10px,min(3.2vw,1.65vh),15px)}
+.hm-deck.core .hm-cta svg{width:clamp(15px,3vh,26px);height:auto;filter:drop-shadow(0 0 8px #f7a4fe)}
+.hm-deck.pressed .hm-orbits circle{stroke:#ffe6ff;stroke-width:1.6}
+@media(prefers-reduced-motion:reduce){.hm-deck.pressed,.hm-deck{transition:none;transform:none}}
 .hm-modes{background:#24233cc4;border:1px solid #c9caff42;color:#f5f4ff;font:700 15px var(--font);box-shadow:inset 0 1px 0 #ffffff14}
 .hm-modes .hm-ic{width:19px;height:19px;stroke:#eadaff}
 .hm-picker{background:linear-gradient(160deg,#152240,#0b0d24 62%);color:#fff;border:1px solid #dcd7ff36;border-radius:28px;width:min(92vw,420px);max-width:none;max-height:calc(100% - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:16px;overscroll-behavior:contain}
@@ -119,7 +126,7 @@ const CSS = `
  .hm-actions{margin-top:14px}.hm-actions button{height:48px;border-radius:17px}
  .hm-ds{font-size:13px;margin-top:4px}.hm-dn{font-size:20px}
 }
-@media(max-width:359px){.hm-actions button{gap:6px}.hm-modes{font-size:14px}.hm-actions .hm-cta svg{width:13px}.hm-dots{right:-6px}}
+@media(max-width:359px){.hm-actions button{gap:6px}.hm-modes{font-size:14px}.hm-dots{right:-6px}}
 @media(prefers-reduced-motion:reduce){.hm-it.on .hm-ib,.hm-live{animation:none!important}.hm-dots i,.hm-actions button{transition:none}}
 .hm-dg{position:absolute;left:50%;top:50%;width:92%;height:92%;margin:-46% 0 0 -46%;border-radius:50%;pointer-events:none;will-change:opacity}
 .hm-it{position:absolute;left:50%;top:50%;width:70%;height:70%;margin:-35% 0 0 -35%;display:grid;grid-template:100% / 100%;place-items:center;cursor:pointer;will-change:transform,opacity}
@@ -312,7 +319,7 @@ const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return 
 // en s'approchant : la lumière est courbée). Un seul canvas, 30 images/s, à l'arrêt dès que l'écran n'est pas visible.
 // Saison du Givre : ciel glacé, aurore qui ondule, planète de glace à l'horizon, cristaux hexagonaux qui dérivent
 const WCSS = `html.winter img[src$="hole.webp"]{filter:grayscale(1) brightness(1.1) sepia(1) hue-rotate(165deg) saturate(2.4) drop-shadow(0 0 22px rgba(150,215,255,.45))}
-html.winter .hm-cta{background:linear-gradient(135deg,#bfe9ff,#6fb8ef 55%,#9a8cff)!important;color:#08213d!important;box-shadow:0 8px 28px rgba(110,190,255,.45),inset 0 2px 0 rgba(255,255,255,.7)!important;text-shadow:none!important}
+html.winter .hm-deck:not(.core) .hm-cta{background:linear-gradient(135deg,#bfe9ff,#6fb8ef 55%,#9a8cff)!important;color:#08213d!important;box-shadow:0 8px 28px rgba(110,190,255,.45),inset 0 2px 0 rgba(255,255,255,.7)!important;text-shadow:none!important}
 html.winter .glass,html.winter .gl,html.winter .modal .card,html.winter .modal>div>.box{background:linear-gradient(160deg,rgba(225,242,255,.17),rgba(140,190,235,.07) 60%,rgba(200,230,255,.12))!important;border-color:rgba(205,236,255,.38)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -8px 18px rgba(170,220,255,.08),0 6px 22px rgba(0,10,30,.35)!important}
 html.winter h1,html.winter h2,html.winter .hm-t{text-shadow:0 0 14px rgba(170,225,255,.45)}
 html.winter #mn{--acc:#9fdcff}`;
@@ -510,7 +517,7 @@ export function init(o = {}) {
     { id: 'duel', n: 'Duel 1v1', col: [255, 106, 138], btn: pager.querySelector('#b-duel') || $('#b-duel'), cta: 'Choisir le duel', sub: 'Choisis un duel classique ou classé', hint: 'Classique ou classé', key: '11' },
     { id: 'sandbox', n: 'Bac à sable', col: [110, 170, 255], btn: $('#b-sandbox'), cta: 'Explorer', sub: 'Essaie tes astres sans score ni défaite', hint: 'Création libre', key: '12:2' },
   ].filter((m) => m.btn);
-  const slot = make('div', 'hm-deck'), items = [], glows = [], N = MODES.length; let pos = 0, target = 0, sel = 0, anim = 0, paintAt = 0;
+  const slot = make('button', 'hm-deck'), items = [], glows = [], N = MODES.length; let pos = 0, target = 0, sel = 0, anim = 0, paintAt = 0;
   const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   MODES.forEach((m, i) => {
     const g = make('div', 'hm-dg'); g.style.background = `radial-gradient(circle,rgba(${m.col.join(',')},.34),transparent 66%)`; glows.push(g); slot.append(g);
@@ -521,18 +528,18 @@ export function init(o = {}) {
   });
   const stage = make('div', 'hm-stage'), info = make('div', 'hm-di');
   const nm = make('p', 'hm-dn'), ds = make('p', 'hm-ds'), actions = make('div', 'hm-actions');
-  const cta = make('button', 'hm-cta', '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2.8Q2 .4 4.3 1.6l9.2 5q2.3 1.4 0 2.8l-9.2 5Q2 15.6 2 13.2Z"/></svg><span></span>');
+  const cta = make('span', 'hm-cta', '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2.8Q2 .4 4.3 1.6l9.2 5q2.3 1.4 0 2.8l-9.2 5Q2 15.6 2 13.2Z"/></svg><span></span>');
   const modes = make('button', 'hm-modes', ico('<ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="7"/>') + 'Modes');
   modes.setAttribute('aria-haspopup', 'dialog');
   nm.setAttribute('aria-live', 'polite');
   const dots = make('div', 'hm-dots'); dots.append(...MODES.map(() => make('i')));
-  slot.tabIndex = 0; slot.setAttribute('role', 'button');
+  slot.type = 'button';
   slot.insertAdjacentHTML('afterbegin', `<svg class="hm-orbits" aria-hidden="true" viewBox="0 0 360 360">
     <circle cx="180" cy="180" r="169" stroke-dasharray="1 6" stroke-linecap="round"/>
     <circle cx="180" cy="180" r="155" stroke-dasharray="201 46 12 230" transform="rotate(-23 180 180)"/>
     <path class="hm-nodes" d="M85 34l1.5 6L92 42l-5.5 1.5L85 50l-1.5-6.5L78 42l5.5-2zM301 269l1.5 6 6 2-6 1.5-1.5 6-1.5-6-6-1.5 6-2z"/>
   </svg>`);
-  stage.append(slot, dots); actions.append(cta, modes); info.append(nm, ds, actions);
+  stage.append(slot, dots); slot.append(cta); actions.append(modes); info.append(nm, ds, actions);
   let laid = null; window.addEventListener('resize', () => { laid = null; });
   const layout = () => { if (laid === pos) return; laid = pos; // (immobile : rien à recalculer) pile verticale en profondeur : o = écart à l'astre central (fractionnaire pendant le glissé)
     const S = slot.clientHeight || 300;
@@ -546,6 +553,7 @@ export function init(o = {}) {
   const texts = () => {
     const m = MODES[sel], resume = m.id === 'play' && rec?.dataset.resume === '1';
     nm.textContent = m.n; ds.textContent = typeof m.sub === 'function' ? m.sub() : m.sub;
+    slot.classList.toggle('core', m.id === 'play');
     $('span', cta).textContent = resume ? 'Reprendre' : m.cta;
     slot.setAttribute('aria-label', (resume ? 'Reprendre ' : 'Lancer ') + m.n);
     for (const el of [info, dots, slot]) el.style.setProperty('--c', m.col.join(','));
@@ -590,7 +598,7 @@ export function init(o = {}) {
       if (m.art === 'hole') { art.alt = ''; art.src = 'assets/hole.webp'; }
       else if (opts.paint) opts.paint(art, m.key, 100, false);
       choice.append(art, make('b', '', m.n), make('small', '', m.hint));
-      choice.onclick = () => { picker.close(); pos = i; select(i); layout(); cta.focus({ preventScroll: true }); };
+      choice.onclick = () => { picker.close(); pos = i; select(i); layout(); slot.focus({ preventScroll: true }); };
       grid.append(choice);
     });
     [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === sel)));
@@ -598,11 +606,14 @@ export function init(o = {}) {
     scr.classList.add('hm-selecting');
     grid.children[sel].scrollIntoView({ block: 'nearest' });
   };
-  const launch = () => { const m = MODES[sel]; if (opts.sfx) opts.sfx(); if (m.btn) m.btn.click(); };
-  cta.addEventListener('click', launch);
+  let suppressClick = false;
+  slot.addEventListener('click', e => {
+    if (e.detail && suppressClick) return;
+    dive(slot, MODES[sel]);
+  });
   slot.addEventListener('keydown', e => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') select(sel + (e.key === 'ArrowUp' ? -1 : 1));
-    else if (e.key === 'Enter' || e.key === ' ') launch();
+    else if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
     else return;
     e.preventDefault();
   });
@@ -626,10 +637,14 @@ export function init(o = {}) {
     pgRaf = requestAnimationFrame(settle);
   };
   pager.addEventListener('pointerdown', (e) => { if (pgRaf && !slot.contains(e.target)) { pgStop(); pager.style.scrollSnapType = ''; } }, true); // un doigt posé ailleurs reprend le défilement natif
-  slot.addEventListener('pointerdown', (e) => { drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: pos, s0: 0, axis: null, moved: false, y: e.clientY, x: e.clientX, tm: performance.now(), v: 0 }; try { slot.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } if (!anim) anim = requestAnimationFrame(step); });
+  slot.addEventListener('pointerdown', (e) => {
+    if (drag || e.button !== 0 || !e.isPrimary) return;
+    suppressClick = false;
+    slot.classList.add('pressed');
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: pos, s0: 0, axis: null, moved: false, y: e.clientY, x: e.clientX, tm: performance.now(), v: 0 }; try { slot.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } if (!anim) anim = requestAnimationFrame(step); });
   slot.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
-    if (!drag.axis) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return; drag.axis = Math.abs(dy) > Math.abs(dx) * 0.75 ? 'v' : 'h'; drag.moved = true; if (drag.axis === 'h') { pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; drag.s0 = pager.scrollLeft + dx; drag.p0pg = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); } }
+    if (!drag.axis) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return; drag.axis = Math.abs(dy) > Math.abs(dx) * 0.75 ? 'v' : 'h'; drag.moved = true; suppressClick = true; slot.classList.remove('pressed'); if (drag.axis === 'h') { pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; drag.s0 = pager.scrollLeft + dx; drag.p0pg = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); } }
     const now = performance.now(), dt = Math.max(1, now - drag.tm);
     if (drag.axis === 'h') { drag.v = 0.6 * ((e.clientX - drag.x) / dt) + 0.4 * drag.v; drag.x = e.clientX; drag.tm = now; pager.scrollLeft = drag.s0 - dx; return; } // la page suit le doigt, d'où qu'elle parte
     drag.v = 0.6 * ((e.clientY - drag.y) / dt) + 0.4 * drag.v; drag.y = e.clientY; drag.tm = now;
@@ -637,13 +652,13 @@ export function init(o = {}) {
     const ns = Math.max(0, Math.min(N - 1, Math.round(nt))); if (ns !== sel) { sel = ns; texts(); if (opts.sfx) opts.sfx(); }
   });
   const end = (e) => {
-    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; const w = pager.clientWidth || 1;
+    if (!drag || e.pointerId !== drag.id) return; slot.classList.remove('pressed'); const d = drag; drag = null; const w = pager.clientWidth || 1;
     if (d.axis === 'h') { // page visée : là où la page va avec son élan, au plus une page plus loin ; plus de 20 % tirés suffisent
       const cur = pager.scrollLeft / w, p0 = d.p0pg, last = Math.max(0, Math.round(pager.scrollWidth / w) - 1); let to = Math.round(cur - (d.v * 170) / w); if (Math.abs(cur - p0) > 0.2 && to === p0) to = p0 + Math.sign(cur - p0); to = Math.max(0, Math.min(last, Math.max(p0 - 1, Math.min(p0 + 1, to))));
       if (e.type === 'pointercancel') to = Math.max(0, Math.min(last, Math.round(cur))); pgGo(to); return;
     }
     if (e.type === 'pointercancel') { select(sel); return; }
-    if (!d.moved) { launch(); return; }
+    if (!d.moved) { suppressClick = Math.hypot(e.clientX-d.x0,e.clientY-d.y0) >= 10; return; }
     const fling = Math.max(-3, Math.min(3, (-d.v * 240) / STEP())); select(Math.round((d.pt != null ? d.pt : pos) + (Math.abs(d.v) > 0.25 ? fling + Math.sign(fling) * 0.35 : 0))); // élan : plus le geste est rapide, plus on va loin (jusqu'à 3 modes)
   };
   slot.addEventListener('pointerup', end); slot.addEventListener('pointercancel', end);
@@ -790,6 +805,8 @@ export function init(o = {}) {
   }, true);
   if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); go(); }).observe(tabs);
   const park = () => { pgStop(); pager.style.scrollSnapType = ''; measure(); pager.style.scrollBehavior = 'auto'; pager.scrollLeft = cur * pager.clientWidth; pager.style.scrollBehavior = ''; go(); }; // garde la page courante quand la taille change (barre d'adresse du navigateur, rotation)
+  // Placer Jouer avant la première notification de taille, y compris au démarrage lent.
+  park();
   window.addEventListener('resize', park); requestAnimationFrame(park);
 }
 

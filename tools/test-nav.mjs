@@ -31,6 +31,16 @@ try {
     }, n, { timeout: 5000 });
     assert.equal(await page.locator('.hm-tab[aria-current]').count(), 1);
   }
+  await check(1);
+  const deck = page.locator('button.hm-deck');
+  const bounds = await deck.boundingBox();
+  const x = bounds.x + bounds.width/2, y = bounds.y + bounds.height/2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 100, { steps: 10 });
+  await page.mouse.up();
+  await page.locator('.finger-light').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.flight, #mn.on').count(), 0, 'Un glissement ne lance pas la partie');
   for (const n of [4, 0]) {
     await page.evaluate(() => { window.positions.length = 0; });
     await tabs.nth(n).tap();
@@ -68,8 +78,9 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('.hm-modes').tap();
   await page.locator('.hm-choice').first().tap();
-  await page.locator('.hm-cta').tap();
+  await page.locator('button.hm-deck').tap();
   await page.locator('#mn-cv').waitFor();
+  await page.locator('.flight').waitFor({ state: 'detached' });
   await page.locator('.hm-bg.hm-paused').waitFor({ state: 'attached' });
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
   assert.deepEqual(errors, []);

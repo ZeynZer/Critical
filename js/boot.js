@@ -1,3 +1,6 @@
+import { beginLoading, installTrace } from './motion.js';
+beginLoading();
+installTrace();
 // Critical — démarrage. Si une sauvegarde cloud attend d'être appliquée (restauration par code, ou progression plus avancée venue
 // d'un autre appareil), elle est recopiée dans le stockage AVANT que les modules ne le lisent, puis l'application démarre.
 try {

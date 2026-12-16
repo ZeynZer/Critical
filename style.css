@@ -133,13 +133,13 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 
 /* ---------- démarrage : sobre, un fondu, un appui ---------- */
 #splash{position:fixed;inset:0;z-index:100;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at center,#28114b,#08091d 47%,#02030a 85%)}
-#splash::before{content:'';position:absolute;width:44px;aspect-ratio:1;border:2px solid #9777ff42;border-top-color:#ffb5ea;border-radius:50%;box-shadow:0 0 22px #966dff61;animation:loading-orbit .85s linear infinite}
-#splash.launch::before{display:none}
-@keyframes loading-orbit{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#splash::before{animation:none}}
+.infall,.flight,.finger-light{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}
+.infall{z-index:1}
+.flight{z-index:99997;pointer-events:auto;touch-action:none}
+.finger-light{z-index:99999}
+@media(prefers-reduced-motion:reduce){#splash img{opacity:1!important}}
 #splash img{opacity:0;position:absolute;width:min(64vw,34vh,320px);aspect-ratio:1;object-fit:contain}
 #splash b{position:absolute;bottom:15%;font:600 14px var(--font);letter-spacing:.33em;color:#e4defb}
-#splash i{position:absolute;width:110vmax;aspect-ratio:1;background:repeating-conic-gradient(#cfdfff80 0deg,transparent .25deg 9deg, #fc9fff82 9.2deg,transparent 9.5deg 24deg);mask-image:radial-gradient(transparent 17%,#000 29%,transparent 48%);opacity:0}
 .credits{font-size:11px!important;line-height:1.6;color:rgba(238,244,255,.38)!important;margin-top:4px!important}.credits a{color:inherit;text-decoration:none}
 /* portrait uniquement : en paysage (téléphone), tout est masqué derrière une consigne */
 #rot{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#05060f;color:#fff;text-align:center}

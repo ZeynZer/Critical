@@ -1,3 +1,4 @@
+import { reveal } from './motion.js';
 import { skyDecoded } from './scenery.js';
 // Critical — coquille de l'application : écran de démarrage, réglages, messages, et branchement des modules.
 import * as A from './audio.js';
@@ -139,22 +140,7 @@ async function enterHome() {
   // Une police indisponible ne doit jamais bloquer le démarrage.
   await Promise.race([Promise.allSettled(ready), new Promise(resolve => setTimeout(resolve, 2200))]);
   await new Promise(requestAnimationFrame);
-  const target = document.querySelector('.hm-deck .bh img');
-  if (target && sp.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const r = target.getBoundingClientRect();
-    const x = r.left + r.width / 2 - innerWidth / 2;
-    const y = r.top + r.height / 2 - innerHeight / 2;
-    const size = r.width / logo.offsetWidth || 1;
-    const timing = { duration: 1050, easing: 'cubic-bezier(.22,.7,.21,1)', fill: 'both' };
-    sp.classList.add('launch');
-    logo.animate([
-      { transform: 'scale(.12) rotate(-95deg)', opacity: 0 },
-      { transform: 'scale(.86) rotate(-16deg)', opacity: 1, offset: .36 },
-      { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + size + ')', opacity: 1 }
-    ], timing);
-    sp.querySelector('i').animate([{transform:'scale(.14)',opacity:0},{opacity:1,offset:.46},{transform:'scale(2.4)',opacity:0}],timing);
-    await sp.animate([{opacity:1},{opacity:1,offset:.55},{opacity:0}],{...timing,easing:'linear'}).finished.catch(() => {});
-  }
+  await reveal(document.querySelector('.hm-deck .bh img'));
   sp.remove();
   // premier lancement : présentation animée puis partie guidée ; sinon, simple indice de glissement dans le menu
   INSTALL.maybe(() => { if (MINE.isNew() && !INTRO.seen()) INTRO.show({ paint: MINE.paintAstre, sfx: A.ui, onPlay: () => MINE.open(), onSkip: () => setTimeout(HOME.hint, 600) }); else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400); }); // d'abord le guide d'installation (téléphone, app non installée), puis la présentation

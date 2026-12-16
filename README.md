@@ -18,7 +18,11 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Démarrage · v141
+## Entrée en jeu · v142
+
+Le trou noir attire des poussières qui forment le logo Critical. Sur la page Jouer, l’astre est le bouton de lancement et de reprise. Un appui ouvre le passage vers la cuve. Un glissement vertical sélectionne un mode et un glissement horizontal change de page.
+
+Le sillage lumineux suit chaque doigt puis s’efface en 255 ms. Le rendu s’arrête après le dernier point. La réduction des animations du système désactive le sillage, la formation du logo et la traversée des anneaux.
 
 Après le chargement, le trou noir rejoint automatiquement sa position sur la page Jouer. Le premier geste active le son et peut demander le plein écran sur Android. La barre en verre retrouve sa loupe au glissement et ses cinq couleurs. Un appui direct ne traverse aucune page intermédiaire.
 
