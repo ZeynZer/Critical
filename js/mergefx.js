@@ -137,7 +137,7 @@ export function createMergeFX() {
       const r = fx.radius * box.u;
       for (const link of fx.links) stream(ctx, fx, link, box.u);
       if (fx.secondary) {
-        if (!fx.reduced && dt >= 0) glint(ctx, Math.min(20, r) * 0.76, fx.color, 0.85 * (1 - dt / 0.18));
+        if (!fx.reduced && dt >= 0) bloom(ctx, Math.min(20, r) * 0.76, fx.color, 0.85 * (1 - dt / 0.18));
       } else if (fx.reduced) {
         ctx.globalAlpha = 0.5 * (1 - fx.age / fx.duration);
         ctx.strokeStyle = fx.accent;
@@ -148,7 +148,7 @@ export function createMergeFX() {
         if (t < 0) {
           const k = unit(1 + dt / fx.pull);
           if (!fx.light) inhale(ctx, fx, r, k);
-          glint(ctx, Math.min(32, r * 0.7 + 4) * (0.52 + 0.48 * k), fx.color, k * k);
+          bloom(ctx, Math.min(32, r * 0.7 + 4) * (0.52 + 0.48 * k), fx.color, k * k);
         } else {
           shock(ctx, fx, r, t);
         }
@@ -156,6 +156,32 @@ export function createMergeFX() {
       ctx.restore();
     }
     ctx.restore();
+  }
+
+  // Un reflet sur la paroi la plus proche, derrière les astres. La lumière
+  // reste dans le verre et n'atteint jamais la jauge ou les commandes.
+  function reflect(ctx, box) {
+    for (const fx of active.values()) {
+      if (fx.secondary || fx.light || fx.reduced) continue;
+      const t = (fx.age - fx.join) / 0.36;
+      if (t <= 0 || t >= 1) continue;
+      const x = fx.x * box.u, y = fx.y * box.u;
+      const distance = Math.min(x, box.w - x, box.h - y);
+      const reach = 58 + fx.radius * box.u * 1.7;
+      if (distance >= reach) continue;
+      const bottom = distance === box.h - y;
+      const px = box.x + (bottom ? x : x < box.w / 2 ? -2 : box.w + 2);
+      const py = box.y + (bottom ? box.h + 2 : y);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(box.x - 4, box.y, box.w + 8, box.h + 4); ctx.clip();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.translate(px, py);
+      if (bottom) ctx.rotate(Math.PI / 2);
+      ctx.scale(0.28, 1);
+      const pulse = 0.8 * (1 - distance / reach) * unit(t * 7) * (1 - t) ** 2;
+      bloom(ctx, 48 + 48 * t + 6 * fx.level, fx.color, pulse);
+      ctx.restore();
+    }
   }
 
   function drawScore(ctx, box, line) {
@@ -191,25 +217,19 @@ export function createMergeFX() {
     }
     ctx.restore();
   }
-  return { start, tick, scale, draw, drawScore, clear() { active.clear(); tally = null; } };
+  return { start, tick, scale, draw, reflect, drawScore, clear() { active.clear(); tally = null; } };
 }
 
-// Éclat ponctuel, sans éclair de plein écran. Les branches sont effilées aux extrémités.
-function glint(ctx, r, color, strength) {
+// Lumière diffuse autour du contact, sans motif par-dessus les astres.
+function bloom(ctx, r, color, strength) {
   const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  halo.addColorStop(0, white); halo.addColorStop(0.35, color); halo.addColorStop(1, 'transparent');
-  ctx.globalAlpha = 0.48 * strength;
+  halo.addColorStop(0, white);
+  halo.addColorStop(0.13, white);
+  halo.addColorStop(0.34, color);
+  halo.addColorStop(1, 'transparent');
+  ctx.globalAlpha = 0.83 * strength;
   ctx.fillStyle = halo;
   ctx.fillRect(-r, -r, 2 * r, 2 * r);
-  ctx.globalAlpha = 0.9 * strength;
-  ctx.fillStyle = white;
-  ctx.beginPath();
-  ctx.moveTo(-1.3 * r, 0);
-  ctx.quadraticCurveTo(0, -0.02 * r, 0, -0.58 * r);
-  ctx.quadraticCurveTo(0, -0.02 * r, 1.3 * r, 0);
-  ctx.quadraticCurveTo(0, 0.02 * r, 0, 0.58 * r);
-  ctx.quadraticCurveTo(0, 0.02 * r, -1.3 * r, 0);
-  ctx.fill();
 }
 
 // Seule une filiation réelle produit un sillage. La tête passe d'un
@@ -238,7 +258,7 @@ function stream(ctx, fx, link, u) {
   ctx.stroke();
   if (head < 1) {
     ctx.save(); ctx.translate(posX(head), posY(head));
-    glint(ctx, 10, fx.accent, alpha);
+    bloom(ctx, 10, fx.accent, alpha);
     ctx.restore();
   }
 }
@@ -288,7 +308,7 @@ function orbit(ctx, fx, r, t) {
     if (py >= 0 || Math.abs(px) > r * 0.94) {
       ctx.save();
       ctx.translate(px, py);
-      glint(ctx, 5 + fx.level, c, alpha);
+      bloom(ctx, 5 + fx.level, c, alpha);
       ctx.restore();
     }
   }
@@ -304,8 +324,8 @@ function shock(ctx, fx, r, t) {
   if (t < 0.25) {
     ctx.save();
     ctx.rotate(fx.axis + Math.PI / 2);
-    ctx.scale(1.38, 0.64);
-    glint(ctx, Math.min(48, r + 10) * (1 + t), color, (1 - t / 0.25) ** 2);
+    ctx.scale(1.24, 0.82);
+    bloom(ctx, Math.min(48, r + 10) * (1 + t), color, (1 - t / 0.25) ** 2);
     ctx.restore();
   }
   if (fade > 0) {
@@ -343,8 +363,8 @@ function shock(ctx, fx, r, t) {
     if (!light && i % 3 === 0) {
       const twinkle = 1 - Math.abs(q - 0.27 - 0.32 * (1 - s.length)) * 5;
       if (twinkle > 0) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(-0.24);
-        glint(ctx, (3 + level * 0.64) * s.length, accent, twinkle);
+        ctx.save(); ctx.translate(x, y);
+        bloom(ctx, (3 + level * 0.64) * s.length, accent, twinkle);
         ctx.restore();
       }
     }

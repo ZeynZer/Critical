@@ -4,6 +4,7 @@
 import * as A from './audio.js';
 import * as F from './fusion.js';
 import { createMergeFX } from './mergefx.js';
+import { paintSky, skyReady, hasDust, makeVessel, drawLimit } from './scenery.js';
 import { CAT, RAR, POOL, equipable } from './catalog.js';
 import { PACKS, draw as drawPack } from './packs.js';
 import * as SK from './skills.js';
@@ -169,16 +170,20 @@ function onEvents() {
 }
 
 /* ============================== fond et astres (pré-rendus) ============================== */
-function makeTex(depth, th = theme(), w = Math.max(64, Math.round(W / 2)), h = Math.max(64, Math.round(Hh / 2))) {
-  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h;
-  const hue = th.h[depth % th.h.length], s0 = depth * 31.7;
-  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `hsl(${hue} ${th.s}% 13%)`); g.addColorStop(1, `hsl(${hue + 40} ${th.s}% 5%)`); // fond nettement teinté : le décor se voit x.fillStyle = g; x.fillRect(0, 0, w, h);
-  x.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 8; i++) { // nuages de nébuleuse
-    const px = rnd(s0 + i) * w, py = rnd(s0 + i * 2.7) * h, r = (0.3 + rnd(s0 + i * 4.1) * 0.45) * w;
-    const n = x.createRadialGradient(px, py, 0, px, py, r); n.addColorStop(0, `hsla(${hue + (i % 3 - 1) * th.sp},90%,58%,${Math.min(0.62, th.a * 2.5).toFixed(2)})`); n.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = n; x.fillRect(px - r, py - r, r * 2, r * 2);
+let skyKey = '', skyCache = null;
+skyReady(() => { if (isOpen && G) texB = makeTex(G.depth); });
+function makeTex(depth, th = theme(), w, h) {
+  const full = w == null, scale = Math.min(lowFx ? 1 : 1.5, DPR, 720 / W);
+  if (full) {
+    w = Math.max(64, Math.round(W * scale));
+    h = Math.max(64, Math.round(Hh * scale));
   }
-  for (let i = 0; i < 150; i++) { x.fillStyle = `rgba(255,255,255,${0.15 + rnd(s0 + i * 1.7) * 0.6})`; const s = rnd(i * 3.3) > 0.9 ? 1.6 : 0.8; x.fillRect(rnd(s0 + i) * w, rnd(s0 + i * 2.1) * h, s, s); }
+  const key = [th.id, depth, w, h, hasDust()].join('/');
+  if (full && skyKey === key) return skyCache;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h;
+  const s0 = depth * 31.7;
+  paintSky(x, w, h, th, depth);
+  if (full) { skyKey = key; skyCache = c; }
   if (th.id === 'givre') { x.globalCompositeOperation = 'source-over'; for (let i = 0; i < 16; i++) iceFlake(x, rnd(s0 + i * 4.3) * w, rnd(s0 + i * 6.1) * h, 2 + rnd(i * 2.9) * 5, rnd(i) * TAU, 0.18 + rnd(i * 7.7) * 0.25);
     x.globalCompositeOperation = 'lighter'; const ab = x.createLinearGradient(0, h * 0.05, 0, h * 0.4); ab.addColorStop(0, 'rgba(90,255,200,0)'); ab.addColorStop(0.5, 'rgba(90,240,210,.10)'); ab.addColorStop(1, 'rgba(120,140,255,0)'); x.fillStyle = ab; x.fillRect(0, 0, w, h * 0.45); } // cristaux et voile d'aurore
   return c;
@@ -486,6 +491,7 @@ function drawReveal() { // 1re obtention d'une variante rare : l'énergie conver
   if (t > 1.6) { ctx.globalAlpha = (0.35 + 0.25 * Math.sin(T * 3)) * env; ctx.font = '600 10px system-ui,sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('touche pour continuer', cx, Hh - SAB - 40); }
   ctx.globalAlpha = 1;
 }
+let vessel, vesselKey, vesselTop;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, lowFx ? 1.5 : 2); W = window.innerWidth; Hh = window.innerHeight;
   cv.width = Math.ceil(W * DPR); cv.height = Math.ceil(Hh * DPR);
@@ -493,6 +499,13 @@ function resize() {
   const top = SAT + 104, bar = 86, availH = Hh - top - bar - SAB - 30;
   const ht = (G && G.ht) || F.HT, u = Math.min((W - 28) / F.W, availH / ht, 60);
   B = { u, w: u * F.W, h: u * ht, x: (W - u * F.W) / 2, y: top + (availH - u * ht) / 2 };
+  // Le bord supérieur du décor laisse le score dégagé sur écran court.
+  vesselTop = Math.max(B.y - 40, SAT + 88);
+  const height = B.y + B.h + 4 - vesselTop, key = [B.w, height, DPR].join('/');
+  if (height > 44 && B.w > 44 && key !== vesselKey) {
+    vessel = makeVessel(B.w + 8, height, DPR);
+    vesselKey = key;
+  }
   holdR = { x: B.x, y: B.y + B.h + 36, w: 78, h: 60 };
   texB = makeTex(G ? G.depth : 0); texA = null; hud = null;
 }
@@ -618,11 +631,11 @@ function draw() {
   }
   ctx.save(); ctx.translate(ox, oy);
   if (q >= 0) { const z = im ? 1 - 0.12 * p * p : 1 + 0.1 * (1 - p) ** 3; ctx.translate(mx, my); ctx.scale(z, z); ctx.translate(-mx, -my); } // la cuve est aspirée puis rebondit
-  // puits de gravité : une cuve de verre
-  ctx.fillStyle = 'rgba(4,6,20,.42)'; rr(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); ctx.fill();
-  if (!LQ.paneOn()) glassBox(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22, 0.26); // (cuve en verre liquide : la vitre est posée après les astres)
-  const sheen = ctx.createLinearGradient(B.x, 0, B.x + B.w, 0); sheen.addColorStop(0, 'rgba(255,255,255,.1)'); sheen.addColorStop(0.07, 'rgba(255,255,255,0)'); sheen.addColorStop(0.95, 'rgba(255,255,255,0)'); sheen.addColorStop(1, 'rgba(255,255,255,.07)'); ctx.fillStyle = sheen; ctx.fillRect(B.x, B.y - 30, B.w, B.h + 20);
+  if (LQ.paneOn()) {
+    ctx.fillStyle = 'rgba(4,6,20,.42)'; rr(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); ctx.fill();
+  } else if (vessel) vessel(ctx, B.x - 4, vesselTop);
   if (G.inset > 0.02) { const iw = G.inset * B.u; ctx.fillStyle = 'rgba(255,79,216,.16)'; ctx.fillRect(B.x, B.y - 30, iw, B.h + 30); ctx.fillRect(B.x + B.w - iw, B.y - 30, iw, B.h + 30); } // parois resserrées
+  mergeFX.reflect(ctx, B);
   // ligne de danger
   const dg = G.danger, ly = sy(F.LINE);
   if (dg > 0) { const g = ctx.createLinearGradient(0, B.y - 40, 0, ly + B.u * 2); g.addColorStop(0, rgba([255, 50, 90], 0.36 * dg)); g.addColorStop(1, 'rgba(255,50,90,0)'); ctx.fillStyle = g; ctx.fillRect(B.x, B.y - 36, B.w, ly + B.u * 2 - B.y + 36); }
@@ -668,10 +681,7 @@ function draw() {
   if (WINTER) frostEdges();
   lqPane(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); // vitre de verre liquide devant les astres (si activée)
   // ligne de défaite, PAR-DESSUS les astres : la pile peut la dépasser (on ne perd que si un astre est entièrement au-dessus), elle doit rester visible
-  if (!G.sandbox) {
-  ctx.lineCap = 'round'; ctx.strokeStyle = dg > 0 ? rgba([255, 80, 110], 0.8 + 0.2 * Math.sin(T * 14)) : G.near ? rgba([255, 194, 71], 0.75 + 0.25 * Math.sin(T * 6)) : 'rgba(255,255,255,.55)';
-  ctx.lineWidth = dg > 0 ? 3 : G.near ? 2.4 : 1.8; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(B.x + 6, ly); ctx.lineTo(B.x + B.w - 6, ly); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
-  }
+  if (!G.sandbox) drawLimit(ctx, B, ly, dg, G.near, RM ? 0 : T);
   if (!G.sandbox && !G.shared && !reveal) mergeFX.drawScore(ctx, B, ly);
   // jauge de saut, sous la cuve
   const fy = B.y + B.h + 10, dp = clamp(G.drill / F.need(G.depth), 0, 1), gw = B.w - 8;

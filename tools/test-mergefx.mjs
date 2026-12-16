@@ -106,5 +106,34 @@ for (const mode of [{ light: true }, { fast: true }, { reduced: true }]) {
   assert.equal(fx.scale(e.id + 2), 1);
   fx.clear();
 }
+// Au contact, la lumière est un dégradé diffus. Aucune étoile dessinée
+// au centre. Les reflets restent réservés aux chocs proches d'une paroi.
+let gradients = 0, curves = 0;
+const lightProbe = {
+  ...ctx,
+  createRadialGradient() { gradients++; return { addColorStop() {} }; },
+  quadraticCurveTo() { curves++; }
+};
+fx.start(e, 8, col, r, {});
+fx.tick(8.15);
+fx.draw(lightProbe, box, () => {});
+assert.ok(gradients > 0);
+assert.equal(curves, 0);
+for (const [mode, x, y, expected] of [
+  [{}, 1, 7, 1], [{}, 9, 7, 1], [{}, 5, 13, 1], [{}, 5, 7, 0],
+  [{ light: true }, 1, 7, 0], [{ reduced: true }, 1, 7, 0], [{ fast: true }, 1, 7, 0]
+]) {
+  fx.clear();
+  gradients = 0;
+  fx.start({ ...e, x, y }, 9, col, r, mode);
+  fx.reflect(lightProbe, box);
+  assert.equal(gradients, 0);
+  fx.tick(9.18);
+  fx.reflect(lightProbe, box);
+  assert.equal(gradients, expected);
+  fx.tick(9.5);
+  fx.reflect(lightProbe, box);
+  assert.equal(gradients, expected);
+}
 assert.equal(JSON.stringify(g), original);
-console.log('Animations de fusion OK · contact, rebond, cascades, point d’impact, réinitialisation, mouvement réduit et mode rapide');
+console.log('Animations de fusion OK · contact, rebond, cascades, point d’impact, halos, reflets, réinitialisation, mouvement réduit et mode rapide');
