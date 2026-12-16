@@ -4,7 +4,7 @@
 import * as A from './audio.js';
 import * as F from './fusion.js';
 import { createMergeFX } from './mergefx.js';
-import { paintSky, skyReady, hasDust, makeVessel, drawLimit } from './scenery.js';
+import { drawSky, makeAtmosphere, paintSky, skyReady, hasDust, makeVessel, drawLimit } from './scenery.js';
 import { CAT, RAR, POOL, equipable } from './catalog.js';
 import { PACKS, draw as drawPack } from './packs.js';
 import * as SK from './skills.js';
@@ -68,7 +68,7 @@ function frostEdges() { // givre qui gagne les coins et les bords de la cuve (un
     c.w = w; c.h = h; frostC = c; }
   ctx.drawImage(frostC, B.x, B.y, B.w, B.h);
 }
-const theme = () => (WINTER ? WTH : THEMES.find((t) => t.id === sv.theme) || THEMES[0]);
+export const theme = () => (WINTER ? WTH : THEMES.find((t) => t.id === sv.theme) || THEMES[0]);
 // Défis du jour : [objectif, valeur, secondes, texte]. Durées réglées sur un joueur simulé rapide (tools/test.mjs ne les couvre pas).
 const CHAL = [['tier', 7, 75, 'Crée un Soleil en moins de 1 min 15'], ['tier', 8, 120, 'Crée une Géante rouge en moins de 2 min'], ['tier', 9, 180, 'Crée une Étoile à neutrons en moins de 3 min'],
   ['chain', 5, 90, 'Déclenche une chaîne ×5 en moins de 1 min 30'], ['depth', 2, 60, 'Atteins le secteur 3 en moins de 1 min'], ['score', 6000, 60, 'Marque 6 000 points en moins de 1 min']];
@@ -170,7 +170,8 @@ function onEvents() {
 }
 
 /* ============================== fond et astres (pré-rendus) ============================== */
-let skyKey = '', skyCache = null;
+let skyKey = '', skyCache = null, skyTime = 0;
+const atmospheres = new WeakMap();
 skyReady(() => { if (isOpen && G) texB = makeTex(G.depth); });
 function makeTex(depth, th = theme(), w, h) {
   const full = w == null, scale = Math.min(lowFx ? 1 : 1.5, DPR, 720 / W);
@@ -178,11 +179,19 @@ function makeTex(depth, th = theme(), w, h) {
     w = Math.max(64, Math.round(W * scale));
     h = Math.max(64, Math.round(Hh * scale));
   }
-  const key = [th.id, depth, w, h, hasDust()].join('/');
+  // À taille de mobile, préparer le ciel aux dimensions exactes du canvas
+  // évite de filtrer tous ses pixels à chaque image. Plafond sur grand écran.
+  const native = full && cv.width * cv.height <= (lowFx ? 950000 : 1650000);
+  const tw = native ? cv.width : w, sh = native ? cv.height : h;
+  const key = [th.id, depth, w, h, tw, sh, hasDust(), lowFx].join('/');
   if (full && skyKey === key) return skyCache;
-  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h;
+  const c = document.createElement('canvas');
+  c.width = tw; c.height = sh;
+  const x = c.getContext('2d', { alpha: false });
+  x.scale(tw / w, sh / h);
   const s0 = depth * 31.7;
-  paintSky(x, w, h, th, depth);
+  const sun = paintSky(x, w, h, th, depth);
+  if (full && !RM) atmospheres.set(c, makeAtmosphere(sun, lowFx));
   if (full) { skyKey = key; skyCache = c; }
   if (th.id === 'givre') { x.globalCompositeOperation = 'source-over'; for (let i = 0; i < 16; i++) iceFlake(x, rnd(s0 + i * 4.3) * w, rnd(s0 + i * 6.1) * h, 2 + rnd(i * 2.9) * 5, rnd(i) * TAU, 0.18 + rnd(i * 7.7) * 0.25);
     x.globalCompositeOperation = 'lighter'; const ab = x.createLinearGradient(0, h * 0.05, 0, h * 0.4); ab.addColorStop(0, 'rgba(90,255,200,0)'); ab.addColorStop(0.5, 'rgba(90,240,210,.10)'); ab.addColorStop(1, 'rgba(120,140,255,0)'); x.fillStyle = ab; x.fillRect(0, 0, w, h * 0.45); } // cristaux et voile d'aurore
@@ -616,10 +625,21 @@ function draw() {
   const sh = shake > 0.3 ? shake : 0, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
   // espace : en changeant de secteur, l'ancien ciel file vers le haut
   const q = warp > 0 ? 1 - warp : -1, im = q >= 0 && q < BANG, p = q < 0 ? 1 : im ? q / BANG : (q - BANG) / (1 - BANG), mx = W / 2, my = B.y + B.h * 0.5;
-  const zoomBg = (tex, z, a) => { ctx.globalAlpha = a; ctx.drawImage(tex, mx - mx * z, my - my * z, W * z, Hh * z); ctx.globalAlpha = 1; };
-  ctx.fillStyle = '#02030a'; ctx.fillRect(0, 0, W, Hh);
-  if (im && texA) zoomBg(texA, 1 + p * p * 2.2, 1 - p * 0.8); else zoomBg(texB, 1 + (1 - p) ** 3 * 1.5, 1);
-  if (q < 0) { ctx.fillStyle = '#fff'; for (const s of stars) { ctx.globalAlpha = (0.2 + 0.6 * Math.abs(Math.sin(T * s.z + s.p))) * s.z; ctx.fillRect(s.x * W, ((s.y + T * 0.006 * s.z) % 1) * Hh, 1.6, 1.6); } ctx.globalAlpha = 1; }
+  const leaving = im && texA, tex = leaving ? texA : texB;
+  const zoom = leaving ? 1 + p * p * 2.2 : 1 + (1 - p) ** 3 * 1.5;
+  drawSky(ctx, tex, atmospheres.get(tex), W, Hh, my, zoom, leaving ? 1 - p * 0.8 : 1, skyTime);
+  if (q < 0) {
+    // Quelques poussières plus proches que le fond donnent la parallaxe.
+    ctx.fillStyle = '#fff';
+    const count = lowFx ? 14 : 32;
+    for (let i = 0; i < count; i++) {
+      const s = stars[i], t = skyTime * s.z;
+      ctx.globalAlpha = (0.42 + 0.39 * Math.sin(t * 1.7 + s.p)) * s.z;
+      const size = 0.7 + 1.25 * s.z;
+      ctx.fillRect(((s.x + t * 0.012) % 1) * W, ((s.y + t * 0.014) % 1) * Hh, size, size);
+    }
+    ctx.globalAlpha = 1;
+  }
   else { // les étoiles filent vers le centre, puis jaillissent ; la grille d'espace-temps se creuse puis une onde la traverse
     const maxR = Math.hypot(W, Hh) * 0.6, env = im ? p : 1 - p; ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
     for (const s of stars) { const a = s.p * 7.3, rad = ((((s.x + (im ? -1 : 1) * p * (0.5 + s.z)) % 1) + 1) % 1) * maxR, len = 3 + env * 110 * s.z, c = Math.cos(a), sn = Math.sin(a); ctx.strokeStyle = `rgba(210,235,255,${0.25 + 0.6 * env * s.z})`; ctx.beginPath(); ctx.moveTo(mx + c * rad, my + sn * rad); ctx.lineTo(mx + c * (rad + len), my + sn * (rad + len)); ctx.stroke(); }
@@ -745,10 +765,11 @@ const miniU = (it) => Math.min(B.u, 20 / (it.k === 'c' ? F.TIERS[it.tier].r : F.
 /* ============================== boucle ============================== */
 function update(dt) {
   T += dt;
+  if (!RM && !paused && !ended && !document.hidden) skyTime += dt;
   if (hitstop > 0) hitstop -= dt; else if (!ended && !paused) { if (G.rep) driveReplay(dt); else if (G.duel) duelTick(dt); else if (G.bot) botTick(dt); else { F.tick(G, slow > 0 ? dt * 0.3 : dt); if (gh) stepGhost(); } onEvents(); }
   mergeFX.tick(T, G.bodies);
   if (slow > 0) slow -= dt;
-  if (warp > 0) { const w0 = warp; warp = Math.max(0, warp - dt / 1.8); if (w0 > 1 - BANG && warp <= 1 - BANG) bang(); }
+  if (warp > 0) { const w0 = warp; warp = Math.max(0, warp - dt / 1.8); if (w0 > 1 - BANG && warp <= 1 - BANG) { texA = null; bang(); } }
   if (G.danger > 0 && !ended && !paused && T - beatT > 0.62 - 0.3 * G.danger) { beatT = T; A.chestBeat(G.danger); H.vib(6); } // le cœur s'emballe près de la ligne
   shake *= Math.exp(-dt * 9); flash *= Math.exp(-dt * 7);
   shown += (G.score - shown) * Math.min(1, dt * 10); if (G.score - shown < 1) shown = G.score;

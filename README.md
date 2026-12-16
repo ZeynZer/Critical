@@ -18,11 +18,13 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Atlas solaire · v139
+## Ciels de secteur · v140
 
-Les illustrations des menus sont dessinées dans `js/atlas.js`. Les radiotélescopes de **Social** et l’éclipse de **Défis** utilisent les mêmes couleurs que les six vignettes du sélecteur. Les dessins des astres jouables restent indépendants. Social regroupe la communauté, les duels, le profil et trois statistiques locales. Défis affiche le défi du jour, les récompenses disponibles et trois onglets pour les missions, la fidélité et les objectifs.
+**Social** présente la communauté et les duels sous le bouton Profil. **Défis** regroupe sur une page déroulante les récompenses, le défi du jour, les missions, la fidélité et les objectifs. Le bouton **Modes** affiche les six astres du jeu en deux colonnes.
 
-En partie, `js/scenery.js` prépare le ciel et les parois de la cuve. La texture `assets/nebula.webp` provient de `tools/make-nebula.mjs`. Les fusions suivent les deux trajectoires jusqu’au contact et se terminent par un halo diffus. Le mode à mouvement réduit conserve le repère d’impact.
+Les menus et la cuve partagent le rendu des secteurs de `js/scenery.js` et la texture `assets/nebula.webp` produite par `tools/make-nebula.mjs`. Les menus préparent trois ciels selon le thème et la taille de l’écran. Seul le ciel affiché est animé en CSS. Pendant une partie, les animations du menu sont suspendues.
+
+En partie, le jeu prépare le fond opaque aux dimensions du canvas dans la limite de 1,65 million de pixels, ou de 950 000 sur les petits processeurs. La lumière se déplace le long de la planète. Un voile de gaz et des poussières évoluent indépendamment de la visée. Le mode léger réduit les poussières et retire le voile. Le réglage système de réduction des animations fige ces décors. Les trajectoires des fusions et les astres jouables restent indépendants du ciel.
 
 ## Le jeu
 On lâche des astres dans une cuve ; deux identiques fusionnent en un plus gros : poussière → débris → astéroïde → lune → planète → géante gazeuse → naine orange → soleil → géante rouge → étoile à neutrons → trou noir → quasar → galaxie. Deux galaxies déclenchent un Big Bang.

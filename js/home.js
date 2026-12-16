@@ -1,4 +1,4 @@
-import { printArt, atlasCSS } from './atlas.js';
+import { paintSky, hasDust, skyReady } from './scenery.js';
 import { backgroundUpdate } from './liquid.js';
 import * as VD from './voidium.js';
 import * as ZN from './zn.js';
@@ -75,7 +75,7 @@ const CSS = `
 
 /* Le titre et les actions gardent leur place, le disque prend l'espace restant. */
 #s-title.hm .hm-play{padding:calc(env(safe-area-inset-top,0px) + clamp(76px,11vh,116px)) 18px calc(env(safe-area-inset-bottom,0px) + clamp(100px,13.8vh,138px));gap:0}
-#s-title.hm .hm-play .logo{display:block;color:#fff3dc;text-align:center;flex:none;margin:0;font:900 min(12.5vw,52px)/1.12 var(--disp);letter-spacing:.065em;background:none;filter:none;animation:none}
+#s-title.hm .hm-play .logo{display:block;color:transparent;text-align:center;flex:none;margin:0;font:900 min(12.5vw,52px)/1.12 var(--disp);letter-spacing:.065em;background:linear-gradient(112deg,#ffbfab,#ffc7f4 31%,#f8f6ff 55%,#a7eeff 88%);background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 0 17px #e489ff40);animation:none}
 #s-title.hm .hm-play .tag{text-align:center;margin:8px 0 0;flex:none;color:#c1c3de;font:500 14px/1.3 var(--font);letter-spacing:.12px}
 .hm-pg>.hm-ev{flex:none;width:auto;max-width:96%;height:44px;display:flex;align-items:center;text-align:left;gap:10px;margin:10px 0 0;padding:0 16px;border:1px solid #ffc79760;background:#291c36;color:#fff4ea}
 .hm-evi{color:#ffcb98}.hm-evt{min-width:0}.hm-evt b,.hm-evt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -95,10 +95,24 @@ const CSS = `
 .hm-actions{display:grid;grid-template-columns:1fr 34%;gap:10px;width:100%;margin-top:clamp(16px,3.2vh,30px)}
 .hm-actions button{height:56px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:19px;transition:transform .16s}
 .hm-actions button:active,.hm-choice:active{transform:scale(.96)}
-.hm-cta{font:900 clamp(12px,3.6vw,15px)/1.15 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:#251329;background:#ffb27b;box-shadow:0 3px 0 #af5643}
+.hm-cta{font:900 clamp(12px,3.6vw,15px)/1.15 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:#210e24;background:linear-gradient(110deg,#ffcb91,#ff9a94 46%,#ff87d5);box-shadow:inset 0 1px 0 #ffffff9e,0 6px 26px #ff749941}
 .hm-cta svg{width:16px;height:16px;fill:currentColor}
 .hm-modes{background:#24233cc4;border:1px solid #c9caff42;color:#f5f4ff;font:700 15px var(--font);box-shadow:inset 0 1px 0 #ffffff14}
 .hm-modes .hm-ic{width:19px;height:19px;stroke:#eadaff}
+.hm-picker{background:linear-gradient(160deg,#152240,#0b0d24 62%);color:#fff;border:1px solid #dcd7ff36;border-radius:28px;width:min(92vw,420px);max-width:none;max-height:calc(100% - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:16px;overscroll-behavior:contain}
+.hm-picker::backdrop{background:#030414dc}
+.hm-picker header{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px 5px}
+.hm-picker h2{margin:0;font:800 clamp(16px,4.7vw,21px) var(--disp)}
+.hm-dismiss{width:44px;height:44px;border-radius:50%;background:#ffffff0d;display:grid;place-items:center}
+.hm-dismiss .hm-ic{width:22px;height:22px}
+.hm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hm-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:22px;padding:12px 3px 15px;border:1px solid rgba(var(--c),.24);background:radial-gradient(ellipse at 50% 34%,rgba(var(--c),.18),transparent 72%),linear-gradient(165deg,#adcaff0d,#11183275)}
+.hm-choice[aria-pressed=true]{border-color:rgb(var(--c));box-shadow:inset 0 0 28px rgba(var(--c),.24),0 0 14px rgba(var(--c),.11)}
+.hm-choice .hm-ic{position:absolute;right:9px;top:9px;stroke:rgb(var(--c));width:20px;height:20px}
+.hm-choice[aria-pressed=false] .hm-ic{display:none}
+.hm-choice canvas,.hm-choice img{width:clamp(50px,11vh,98px)!important;height:clamp(50px,11vh,98px)!important;object-fit:contain}
+.hm-choice b{font:800 clamp(12px,3.5vw,15px)/1.25 var(--disp)}
+.hm-choice small{font:500 12px/1.25 var(--font);color:#cccde3}
 @media(max-height:700px){
  #s-title.hm .hm-play{padding-top:calc(env(safe-area-inset-top,0px) + 71px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
  #s-title.hm .hm-play .logo{font-size:min(11vw,38px)}
@@ -124,7 +138,7 @@ const CSS = `
 .hm-pager::-webkit-scrollbar{display:none}
 .hm-pg{flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 76px) 20px calc(env(safe-area-inset-bottom,0px) + 112px);overflow:hidden;contain:layout paint;max-width:100vw}
 .hm-pg>*{width:100%;max-width:400px}
-.hm-hd{text-align:left;margin:10px 4px 6px}.hm-hd h2{margin:0;font:900 30px/1 var(--disp);letter-spacing:.04em;text-transform:uppercase;text-shadow:0 0 24px rgba(77,243,255,.4)}.hm-hd p{margin:8px 0 0;color:rgba(238,244,255,.6);font-size:14px}
+.hm-hd{text-align:left;margin:10px 0 6px}.hm-hd h2{margin:0;font:900 30px/1 var(--disp);letter-spacing:.04em;text-transform:uppercase;text-shadow:0 0 24px rgba(77,243,255,.4)}.hm-hd p{margin:8px 0 0;color:rgba(238,244,255,.6);font-size:14px}
 .hm-pg:nth-child(2){justify-content:flex-start;gap:0}
 .hm-pg:nth-child(3){overflow-y:auto;scrollbar-width:none;justify-content:flex-start}.hm-pg:nth-child(3)::-webkit-scrollbar{display:none}
 .hm-slot{position:relative;flex:none;width:min(80vw,340px,40vh);height:min(80vw,340px,40vh);margin:2px 0 0}
@@ -138,7 +152,24 @@ const CSS = `
 .hm-chip .hm-sbi{width:40px;height:40px}.hm-chip .hm-sbi .hm-ic{width:20px;height:20px}
 .hm-chip .hm-t{font:800 12px/1.1 var(--disp);letter-spacing:.04em;text-transform:uppercase}.hm-chip small{display:block;margin-top:4px;font:500 11.5px/1.2 var(--font);color:rgba(238,244,255,.7)}
 #s-title.hm #b-quests{height:64px;border-radius:24px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:0 16px;font:800 12px/1.1 var(--disp)}#s-title.hm #b-quests em{font:500 11.5px/1.2 var(--font);font-style:normal;letter-spacing:0;text-transform:none;color:rgba(238,244,255,.7)}#s-title.hm #b-quests u{color:#5dffc0;text-decoration:none;font-weight:700}
-.hm-camp{height:92px}.hm-av{width:44px;height:44px;border-radius:50%;display:block}
+.hm-hd h2{color:#f5fbff;text-shadow:0 0 20px #739bff65}
+.hm-hd p{color:#c3cee2}
+.hm-camp{
+ --edge:114,218,255;text-align:left;height:92px;border-radius:24px;
+ background:linear-gradient(110deg,rgba(var(--edge),.19),transparent 65%),linear-gradient(165deg,#203457bf,#09122bbf);
+ box-shadow:inset 0 1px #edfcff38,inset 0 -1px #02051077,0 10px 20px #02051730;
+ border:1px solid rgba(var(--edge),.39);transition:transform .16s
+}
+#b-duel.hm-camp{--edge:193,149,255}
+.hm-camp:active{transform:scale(.97)}
+.hm-camp .hm-sbi{border:1px solid rgba(var(--edge),.38);background:radial-gradient(circle,rgba(var(--edge),.15),transparent)}
+.hm-camp .hm-sbi .hm-ic{width:29px;height:29px;stroke:rgb(var(--edge));stroke-width:1.75}
+.hm-camp .hm-chev{stroke:rgb(var(--edge));width:18px}
+.hm-camp .hm-tx small{white-space:normal;color:#d4def2;line-height:1.32}
+.hm-choice:focus-visible,.hm-camp:focus-visible,.chp button:focus-visible{outline:2px solid #94eeff;outline-offset:-2px}
+@media(max-width:365px){.hm-camp{padding:0 12px;gap:10px}.hm-camp .hm-sbi{width:43px;height:43px}.hm-camp .hm-tx .hm-t{font-size:14px}.hm-camp .hm-tx small{font-size:12px}.hm-choice small{font-size:11px}}
+@media(max-height:650px){.hm-picker{padding:10px}.hm-picker header{margin-bottom:6px}.hm-choice{padding:6px 3px 10px}.hm-grid{gap:7px}}
+.hm-av{width:44px;height:44px;border-radius:50%;display:block}
 .set-h{align-self:flex-start;margin:12px 2px 0!important;font:700 11px var(--disp);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.5)!important}
 .sw small{display:block;margin-top:3px;font-size:12px;font-weight:500;line-height:1.3;color:rgba(255,255,255,.55);max-width:220px}
 .set-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;font:600 16px var(--font)}.set-row small{color:rgba(255,255,255,.6);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.set-row:active{transform:scale(.97)}
@@ -191,18 +222,17 @@ const CSS = `
 .hm-fade{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 92px);z-index:5;pointer-events:none;background:linear-gradient(rgba(3,5,14,.94) 35%,rgba(3,5,14,0));opacity:0;transition:opacity .3s,transform .38s cubic-bezier(.2,.9,.2,1);will-change:transform}
 #s-title.hm>.hm-fade{z-index:5}.hm-fade.b{top:auto;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 120px);background:linear-gradient(rgba(3,5,14,0),rgba(3,5,14,.9) 62%);transition:opacity .3s}#s-title.hm>.hm-fade.b{z-index:1}#s-title.hm.hm-cp .hm-fade.b{opacity:1}#s-title.hm.hm-up .hm-fade.b{transform:none}#s-title.hm.hm-sc .hm-fade{opacity:1}#s-title.hm.hm-up .hm-fade{transform:translate3d(0,-62px,0)}
 /* Barre fixée au bas de l'écran, sans seconde copie des icônes. */
-#s-title.hm .hm-tabs{touch-action:none;user-select:none;transform:none;transition:none;overflow:hidden;padding:0 6px;border-radius:22px;background:#0b1223f5;box-shadow:0 6px 24px #0204156b;border:1px solid #a9c5e137;height:66px}
+#s-title.hm .hm-tabs{touch-action:none;user-select:none;transform:none;transition:none;overflow:hidden;padding:0 6px;border-radius:34px;background:linear-gradient(175deg,#202943e8,#10122ae8);box-shadow:inset 0 1px 0 #e8faff30,0 6px 24px #0204156b;border:1px solid #a9c5e144;height:66px}
 #s-title.hm .hm-tabs::before,#s-title.hm .hm-tabs::after{display:none}
 #s-title.hm .hm-tabs:active{transform:none;filter:none}
-.hm-tabs .hm-tab{gap:6px;color:#a6aec2;border-radius:13px}
-.hm-tabs .hm-tab.on,.hm-tabs .hm-tab.on span{color:#ffb987;opacity:1}
+.hm-tabs .hm-tab{gap:5px;color:#bec6df;border-radius:28px}
+.hm-tabs .hm-tab.on,.hm-tabs .hm-tab.on span{color:#fff;opacity:1}
 .hm-tabs .hm-tab .hm-ic{stroke:currentColor;transition:transform .18s ease-out}
 .hm-tabs .hm-tab:active .hm-ic{transform:scale(.91)}
 .hm-tabs .hm-ind{inset:0 auto 0 0;pointer-events:none;background:none;box-shadow:none;border-radius:0;transition:transform .23s cubic-bezier(.2,.8,.2,1)}
-.hm-ind::before{content:'';position:absolute;inset:0 0 10%;background:linear-gradient(#ffab701a,transparent)}
-.hm-ind::after{content:'';position:absolute;left:25%;right:25%;height:3px;border-radius:0 0 4px 4px;background:#ffb987}
+.hm-ind::before{content:'';position:absolute;inset:5px 0;border-radius:28px;border:1px solid #b2d8ff6e;background:linear-gradient(145deg,#53ceff58,#a084ff55);box-shadow:inset 0 1px #fffa,0 0 20px #679aff1f}
 .hm-tabs.drag .hm-ind{transition:none}
-.hm-tabs .hm-tab.dot::after{width:7px;height:7px;top:11px;right:calc(50% - 19px);background:#ff986e;box-shadow:none}
+.hm-tabs .hm-tab.dot::after{content:'';position:absolute;border-radius:50%;width:7px;height:7px;top:11px;right:calc(50% - 19px);background:#72ffca;box-shadow:0 0 7px #57ffce}
 @media(prefers-reduced-motion:reduce){.hm-tabs .hm-ind,.hm-tabs .hm-ic{transition:none!important}}
 `;
 
@@ -302,77 +332,91 @@ function winterAurora(c, W, H, T) {
   }
   x.globalCompositeOperation = 'source-over';
 }
-// Fond de l'accueil, animé par la CARTE GRAPHIQUE (aucun dessin par image) : tout est dessiné une seule fois, puis bougé en CSS
-// (transform / opacity, que le téléphone anime à 60 images/s sans le processeur).
-//  • décor fixe (.hm-sbase) : dégradé, nébuleuses, halo du trou noir ; en hiver, ciel glacé et planète de glace ;
-//  • étoiles qui tournent autour du trou noir : 4 anneaux pré-dessinés qui tournent chacun à sa vitesse (les plus proches plus vite) ;
-//  • hiver : aurore pré-dessinée qui ondule, cristaux qui tombent en se balançant.
-const ORB_CSS = `.hm-orb{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform .35s cubic-bezier(.2,.9,.2,1)}
-.hm-orb canvas{position:absolute;will-change:transform;animation:hm-rot linear infinite}.hm-orb canvas:nth-child(2n){animation-name:hm-rot,hm-tw;animation-timing-function:linear,ease-in-out;animation-direction:normal,alternate}
-@keyframes hm-rot{to{transform:rotate(360deg)}}@keyframes hm-tw{0%{opacity:.75}100%{opacity:1}}
+// Les trois ciels sont peints une fois par taille et par thème. Un seul bouge.
+let refreshSky;
+const ORB_CSS = `
+.hm-space{visibility:hidden;opacity:0;transition:opacity .34s,visibility 0s .34s}
+#s-title:not([data-sky=social],[data-sky=challenges]) .sky-play,
+#s-title[data-sky=social] .sky-social,#s-title[data-sky=challenges] .sky-challenges,
+html.winter #s-title .sky-play{visibility:visible;opacity:1;transition-delay:0s}
+.hm-bg .sky-drift{animation:hm-drift 27s ease-in-out infinite alternate;animation-play-state:paused}
+#s-title:not([data-sky=social],[data-sky=challenges]) .sky-play,
+#s-title[data-sky=social] .sky-social,#s-title[data-sky=challenges] .sky-challenges{animation-play-state:running}
+@keyframes hm-drift{0%{transform:translate(-3%,-2%) scale(1.09)}50%{transform:translate(2%,3%) scale(1.13)}100%{transform:translate(4%,-3%) scale(1.1)}}
+.hm-stardust{position:absolute;inset:0;width:100%;height:100%;animation:hm-stardust 12s ease-in-out infinite alternate}
+@keyframes hm-stardust{from{transform:translateY(-5%);opacity:.48}to{transform:translateY(6%);opacity:.95}}
+.hm-trail{position:absolute;top:38%;right:-26%;width:26%;height:1.5px;border-radius:100%;background:linear-gradient(90deg,#fffe,#adceff8c 19%,transparent);transform-origin:left center;animation:hm-passage 12s -2s linear infinite;opacity:0}
+@keyframes hm-passage{0%,30%{transform:translate(0,0) rotate(-23deg);opacity:0}32%{opacity:.9}39%,100%{transform:translate(-140vw,59vw) rotate(-23deg);opacity:0}}
 .hm-aur{position:absolute;left:-8%;top:0;width:116%;height:62%;pointer-events:none;will-change:transform,opacity;transform-origin:50% 0;animation:hm-aur 13s ease-in-out infinite alternate}
 @keyframes hm-aur{0%{transform:translateX(-4%) scaleY(.9);opacity:.75}50%{opacity:1}100%{transform:translateX(4%) scaleY(1.1);opacity:.85}}
 .hm-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}.hm-snow b{position:absolute;top:0;will-change:transform;animation:hm-fall linear infinite}.hm-snow i{display:block;background-size:100% 100%;will-change:transform;animation:hm-sway ease-in-out infinite alternate}
 @keyframes hm-fall{from{transform:translate3d(0,-8vh,0)}to{transform:translate3d(0,108vh,0)}}@keyframes hm-sway{from{transform:translateX(-14px) rotate(-40deg)}to{transform:translateX(14px) rotate(40deg)}}
-.hm-bg.hm-paused *{animation-play-state:paused!important}
-@media (prefers-reduced-motion:reduce){.hm-orb canvas,.hm-aur,.hm-snow b,.hm-snow i{animation:none!important}}`;
+.hm-selecting .hm-bg *,.hm-selecting .hm-deck *,.hm-bg.hm-paused *{animation-play-state:paused!important}
+.hm-bg [hidden],.mn-open #s-title.hm .hm-bg{display:none!important}
+@media (prefers-reduced-motion:reduce){.hm-bg *{animation:none!important;transition:none!important}}`;
 function space(cv, scr) {
-  const TAU = Math.PI * 2, bg = cv.parentNode; let W = 0, H = 0, baseKey = '', snowOn = null;
-  if (!document.getElementById('orb-css')) { const st = document.createElement('style'); st.id = 'orb-css'; st.textContent = ORB_CSS; document.head.append(st); }
-  cv.classList.add('hm-sbase'); const bx = cv.getContext('2d', { alpha: false }); // la toile du fond = le décor fixe (garde la classe hm-space : le verre liquide la réfracte)
-  const aur = document.createElement('canvas'); aur.className = 'hm-aur'; aur.hidden = true; cv.after(aur);
-  const orb = make('div', 'hm-orb'); aur.after(orb); const snow = make('div', 'hm-snow'); orb.after(snow);
-  let cx = 0, cy = 0, SZ = 340;
-  const place = () => { // le trou noir se pose sur l'emplacement du bouton Jouer
-    const sl = document.querySelector('.hm-deck'), r = sl && sl.getBoundingClientRect(); SZ = Math.min(W * 0.98, 440, sl && sl.clientWidth ? sl.clientWidth * 1.04 : 340);
-    cx = W / 2; cy = r && r.height ? r.top + r.height / 2 : H * 0.3;
-    orb.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0) scaleY(.92)`;
-  };
-  const rings = () => { // 4 anneaux d'étoiles (arcs étirés près du centre : la lumière est courbée), chacun tourne à sa vitesse
-    orb.textContent = ''; const U = H * 0.8, reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / 0.92 + 20;
-    const bands = [[0.1, 0.3, 28], [0.3, 0.55, 48], [0.55, 0.85, 64], [0.85, 1.45, 130]], col = WINTER ? '225,242,255' : '215,232,255', dpr = 1; // (résolution d'écran CSS, comme l'ancien fond : textures légères pour la carte graphique)
-    bands.forEach(([r0, r1, sec], k) => {
-      const R = Math.min(r1 * U, reach); if (r0 * U > R) return; const c = document.createElement('canvas'), sz = Math.ceil(R * 2 + 8); c.width = Math.ceil(sz * dpr); c.height = c.width; c.style.width = c.style.height = sz + 'px'; c.style.left = c.style.top = -sz / 2 + 'px';
-      c.style.animationDuration = k % 2 ? `${sec}s,${2.4 + k}s` : `${sec}s`; c.style.animationDelay = `-${(rnd(k * 9.1) * sec).toFixed(1)}s`;
-      const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(sz / 2, sz / 2); x.lineCap = 'round';
-      const n = Math.round(140 * ((r1 ** 1.4 - r0 ** 1.4) / (1.45 ** 1.4 - 0.1 ** 1.4)) + 6);
-      for (let i = 0; i < n; i++) { const r = r0 + rnd(k * 100 + i * 3.3) * (r1 - r0), rad = r * U; if (rad > R - 4) continue; const a = rnd(k * 77 + i) * TAU, z = 0.3 + rnd(k * 31 + i * 7) * 0.7, len = Math.min(0.045, 0.001 / (r * r)), al = (0.55 + 0.45 * rnd(i * 1.9)) * z * Math.min(1, (r - 0.1) * 12);
-        x.strokeStyle = `rgba(${col},${al.toFixed(2)})`; x.lineWidth = 0.55 + z; x.beginPath(); x.arc(0, 0, rad, a - len, a + 0.002); x.stroke(); }
-      orb.append(c);
-    });
-  };
+  const bg = cv.parentNode;
+  let baseKey = '', snowOn = null;
+  if (!document.getElementById('orb-css')) {
+    const st = make('style'); st.id = 'orb-css'; st.textContent = ORB_CSS; document.head.append(st);
+  }
+  cv.classList.add('sky-play','sky-drift');
+  const social = make('canvas','hm-space sky-social sky-drift');
+  const challenges = make('canvas','hm-space sky-challenges sky-drift');
+  const dust = make('canvas','hm-stardust');
+  const aur = make('canvas','hm-aur'), snow = make('div','hm-snow');
+  bg.append(social, challenges, dust, make('i','hm-trail'), aur, snow);
+  bg.setAttribute('aria-hidden','true');
   const flakes = () => { // cristaux qui tombent (hiver)
     snow.textContent = ''; if (!WINTER) return; const url = flakeSprite().toDataURL();
     for (let i = 0; i < 26; i++) { const b = document.createElement('b'), it = document.createElement('i'), s = 8 + rnd(i * 2.7) * 18, fall = 22 + rnd(i * 4.4) * 26;
       b.style.left = (rnd(i * 5.1) * 100).toFixed(1) + '%'; b.style.animationDuration = fall.toFixed(1) + 's'; b.style.animationDelay = '-' + (rnd(i * 9.3) * fall).toFixed(1) + 's'; b.style.opacity = (0.35 + rnd(i * 3.1) * 0.4).toFixed(2);
       it.style.width = it.style.height = s.toFixed(1) + 'px'; it.style.backgroundImage = `url(${url})`; it.style.animationDuration = (3 + rnd(i * 6.6) * 4).toFixed(1) + 's'; b.append(it); snow.append(b); }
   };
-  const drawBase = () => { // décor fixe (et l'aurore pré-dessinée en hiver)
-    cv.width = Math.ceil(W); cv.height = Math.ceil(H);
-    if (WINTER) bx.drawImage(winterBase(W, H), 0, 0, W, H);
-    else { const g0 = bx.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, '#0a0b22'); g0.addColorStop(0.55, '#070818'); g0.addColorStop(1, '#03030c'); bx.fillStyle = g0; bx.fillRect(0, 0, W, H); }
-    bx.globalCompositeOperation = 'lighter'; const gl = (px, py, r, col) => { const g = bx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = g; bx.fillRect(px - r, py - r, r * 2, r * 2); };
-    if (WINTER) gl(cx, cy, SZ * 0.45, 'rgba(140,200,255,.22)');
-    else { gl(W * 0.12, H * 0.42, W * 0.75, 'rgba(40,120,255,.2)'); gl(W * 0.95, H * 0.62, W * 0.7, 'rgba(255,60,200,.16)'); gl(W * 0.3, H * 0.98, W * 0.6, 'rgba(255,170,50,.1)'); gl(cx, cy, SZ * 0.4, 'rgba(150,80,255,.26)'); }
-    // Champ d’étoiles fixe pour garder les libellés lisibles même en mouvement.
-    for (let i = 1; i < 215; i++) {
-      const px = rnd(i * 3.17) * W, py = rnd(i * 7.59) * H, r = rnd(i * 9.91) ** 4;
-      bx.fillStyle = 'rgba(217,222,255,' + (0.18 + r * 0.62) + ')';
-      bx.beginPath(); bx.arc(px, py, 0.45 + r * 0.61, 0, TAU); bx.fill();
-    }
-    bx.globalCompositeOperation = 'source-over';
-    aur.hidden = !WINTER; if (WINTER) { aur.width = Math.ceil(W / 3); aur.height = Math.ceil(H * 0.62 / 3); winterAurora(aur, W, H, 7); }
-    rings(); if (snowOn !== WINTER) { snowOn = WINTER; flakes(); }
-    backgroundUpdate(); // actualise le verre en mode Full Glass
-  };
-  // pas de boucle de dessin : on vérifie juste, de temps en temps, la taille de l'écran, la place du trou noir et le thème
   const check = () => {
-    const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; W = w; H = h; place();
-    const key = W + 'x' + H + (WINTER ? 'w' : '') + Math.round(cy / 4); if (key !== baseKey) { baseKey = key; drawBase(); }
-    bg.classList.toggle('hm-paused', !scr.classList.contains('on') || document.hidden || document.documentElement.classList.contains('mn-open'));
+    const paused = !scr.classList.contains('on') || document.hidden || document.documentElement.classList.contains('mn-open');
+    bg.classList.toggle('hm-paused', paused);
+    if (paused) return;
+    const w = bg.clientWidth, h = bg.clientHeight;
+    if (!w || !h) return;
+    const th = opts.skyTheme(), key = [w,h,th.id,WINTER,hasDust()].join('/');
+    if (key === baseKey) return;
+    baseKey = key;
+    // Limiter la résolution des trois couches, même sur tablette haute densité.
+    const scale = Math.min(1.28, devicePixelRatio || 1, Math.sqrt(590000 / (w*h)));
+    const W = Math.ceil(w * scale), H = Math.ceil(h * scale);
+    for (const [layer, depth] of [[cv,1],[social,0],[challenges,2]]) {
+      layer.hidden = WINTER && layer !== cv;
+      if (layer.hidden) continue;
+      layer.width = W; layer.height = H;
+      const x = layer.getContext('2d', {alpha:false});
+      if (WINTER) x.drawImage(winterBase(W, H), 0, 0, W, H);
+      else {
+        paintSky(x,W,H,th,depth,layer === social);
+        x.fillStyle = layer === social ? '#03071b0f' : '#0305184d';
+        x.fillRect(0,0,W,H);
+      }
+    }
+    dust.width = Math.min(w,540); dust.height = Math.min(h,1080);
+    const x = dust.getContext('2d');
+    for (let i=0;i<78;i++) {
+      const px = rnd(i*3.1)*dust.width, py = rnd(i*6.7)*dust.height, r = rnd(i*2.9);
+      x.fillStyle = 'rgba(217,237,255,' + (0.25 + 0.72*r) + ')';
+      x.beginPath(); x.arc(px,py,0.42+r*0.92,0,Math.PI*2); x.fill();
+    }
+    aur.hidden = !WINTER;
+    if (WINTER) { aur.width = Math.ceil(w/3); aur.height = Math.ceil(h*0.62/3); winterAurora(aur,w,h,7); }
+    if (snowOn !== WINTER) { snowOn = WINTER; flakes(); }
+    backgroundUpdate();
   };
-  let n = 0; const boot = () => { check(); if (++n < 40) requestAnimationFrame(boot); }; requestAnimationFrame(boot); // les premières images : le titre finit de se placer
-  setInterval(check, 700); window.addEventListener('resize', check); document.addEventListener('visibilitychange', check);
+  refreshSky = check;
+  skyReady(check);
+  const state = new MutationObserver(check);
+  for (const el of [scr,document.documentElement]) state.observe(el,{attributes:true,attributeFilter:['class']});
+  if ('ResizeObserver' in window) new ResizeObserver(check).observe(bg);
+  else window.addEventListener('resize', check);
+  document.addEventListener('visibilitychange', check);
+  requestAnimationFrame(check);
 }
 const bgLayer = (scr) => { const d = make('div', 'hm-bg', '<canvas class="hm-space"></canvas>'); space(d.firstChild, scr); return d; };
 
@@ -396,14 +440,14 @@ const PAGES = [['Social', ICONS.rank], ['Jouer', ICONS.hole], ['Boutique', ICONS
 let col = null, chp = null, shop = null, opts = {};
 // On garde les actions et les libellés actualisés par le jeu.
 const row = (b, icon) => {
-  reskin(b, ['at-row']); const t = titleOf(b), s = b.querySelector('small'), tx = make('span', 'hm-tx');
+  reskin(b, ['hm-camp']); const t = titleOf(b), s = b.querySelector('small'), tx = make('span', 'hm-tx');
   tx.append(...grab(t, s || make('small', ''))); b.textContent = ''; b.append(make('span', 'hm-sbi', ico(icon)), tx); b.insertAdjacentHTML('beforeend', CHEV); return b;
 };
 export function init(o = {}) {
   opts = o;
   const scr = $('#s-title'); if (!scr || scr.classList.contains('hm')) return;
   const menu = $('.menu', scr), wrap = $('.title-wrap', scr); if (!menu || !wrap) return;
-  const st = make('style'); st.textContent = CSS + GCSS + VD.CSS + atlasCSS; document.head.appendChild(st);
+  const st = make('style'); st.textContent = CSS + GCSS + VD.CSS; document.head.appendChild(st);
   scr.classList.add('hm'); scr.prepend(bgLayer(scr));
 
   // barre du haut : monnaie (Voidium) et réglages
@@ -419,27 +463,14 @@ export function init(o = {}) {
   // pages
   pager = make('div', 'hm-pager'); const pg = PAGES.map(() => make('section', 'hm-pg')); pager.append(...pg);
   const head = (p, t, s) => p.append(make('div', 'hm-hd', `<h2>${t}</h2><p>${s}</p>`));
-  for (const i of [0,4]) pg[i].classList.add('atlas');
-  const social = make('header','at-hero','<h2>Social</h2>');
-  social.prepend(printArt('social')); pg[0].append(social);
-  head(pg[2], 'Boutique', 'Astres uniques, aperçus dans ta cuve'); head(pg[3], 'Codex', 'Chaque astre, du plus commun au plus rare');
+  head(pg[0], 'Social', 'Affronte les autres joueurs');
+  head(pg[2], 'Boutique', 'Astres uniques, aperçus dans ta cuve'); head(pg[3], 'Codex', 'Chaque astre, du plus commun au plus rare'); head(pg[4], 'Défis', 'Missions, objectifs, récompenses');
   if (opts.shop) shop = opts.shop(pg[2]); if (opts.collection) col = opts.collection(pg[3]); if (opts.challenges) chp = opts.challenges(pg[4]);
-  for (const [id, icon] of [['#b-rank', ICONS.rank], ['#b-duel', ICONS.duel],
-    ['#b-profile', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-8 14.8-8 16 0"/>']]) {
-    const b = $(id);
-    if (b) pg[0].append(row(b, icon));
-  }
-  const stats = make('div','at-stats');
-  const columns = ['Record', 'Secteur atteint', 'Parties'].map(label => {
-    const field = make('div','', '<small>' + label + '</small><b></b>');
-    stats.append(field); return $('b',field);
-  });
-  pg[0].append(stats);
-  updateStats = () => {
-    const s = opts.stats();
-    [s.best, s.depth, s.runs].forEach((value,i) => { columns[i].textContent = (value || 0).toLocaleString('fr-FR'); });
-  };
-  updateStats();
+  const place = (id, icon) => { const b = $(id); if (b) pg[0].append(row(b, icon)); };
+  place('#b-rank', ICONS.rank);
+  place('#b-duel', ICONS.duel);
+  const profile = $('#b-profile');
+  if (profile) profile.hidden = true; // déjà présent dans la barre du haut
 
   pg[1].classList.add('hm-play');
   // page centrale : le trou noir EST le bouton Jouer
@@ -523,7 +554,7 @@ export function init(o = {}) {
   picker.setAttribute('aria-labelledby', 'hm-picker-title');
   picker.innerHTML = '<header><h2 id="hm-picker-title">Modes de jeu</h2><button class="hm-dismiss" aria-label="Fermer">' + ico('<path d="M6 6l12 12M6 18L18 6"/>') + '</button></header>';
   const grid = make('div', 'hm-grid'); picker.append(grid); document.body.append(picker);
-  picker.addEventListener('close', wakeDeck);
+  picker.addEventListener('close', () => { scr.classList.remove('hm-selecting'); wakeDeck(); });
   $('.hm-dismiss', picker).onclick = () => picker.close();
   picker.addEventListener('click', e => {
     if (e.target !== picker) return;
@@ -533,14 +564,17 @@ export function init(o = {}) {
   modes.onclick = () => {
     if (!grid.children.length) MODES.forEach((m, i) => {
       const choice = make('button', 'hm-choice', ico(ICONS.goal));
-      const copy = make('span', '');
-      copy.append(make('b', '', m.n), make('small', '', m.hint));
-      choice.append(copy, printArt(m.id));
+      choice.style.setProperty('--c', m.col.join(','));
+      const art = make(m.art === 'hole' ? 'img' : 'canvas', 'hm-mini');
+      if (m.art === 'hole') { art.alt = ''; art.src = 'assets/hole.webp'; }
+      else if (opts.paint) opts.paint(art, m.key, 100, false);
+      choice.append(art, make('b', '', m.n), make('small', '', m.hint));
       choice.onclick = () => { picker.close(); pos = i; select(i); layout(); cta.focus({ preventScroll: true }); };
       grid.append(choice);
     });
     [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === sel)));
     picker.showModal();
+    scr.classList.add('hm-selecting');
     grid.children[sel].scrollIntoView({ block: 'nearest' });
   };
   const launch = () => { const m = MODES[sel]; if (opts.sfx) opts.sfx(); if (m.btn) m.btn.click(); };
@@ -608,6 +642,7 @@ export function init(o = {}) {
   let bd = null, arrival = null;
   const measure = () => { ind.style.width = tb[0].offsetWidth + 'px'; };
   const setOn = n => {
+    scr.dataset.sky = n === 0 ? 'social' : n === 4 ? 'challenges' : 'play';
     tb.forEach((b, i) => {
       b.classList.toggle('on', i === n);
       if (i === n) b.setAttribute('aria-current', 'page');
@@ -712,7 +747,7 @@ function levelModal() {
   const L = opts.levelInfo(), col = `rgb(${L.col.join(',')})`, m = make('div', 'modal on', `<div class="card glass"><h2>Niveau ${L.level}</h2><div class="hm-lvb"><i style="width:${Math.round(L.pct * 100)}%;background:${col}"></i></div><p>${L.cur.toLocaleString('fr-FR')} / ${L.need.toLocaleString('fr-FR')} XP pour le niveau ${L.level + 1}</p><p class="hm-lvn">Chaque niveau offre des Voidium. La fissure du débris change de couleur tous les 5 niveaux${L.next ? ` : prochaine au niveau <b>${L.next}</b>` : ''}.</p><p class="hm-lvn">Gagne de l'XP en fusionnant, en découvrant de nouveaux astres, en finissant tes parties et en réussissant le défi du jour.</p><div class="btns"><button class="big primary">Fermer</button></div></div>`);
   m.addEventListener('click', (e) => { if (e.target === m || e.target.tagName === 'BUTTON') m.remove(); }); document.body.append(m);
 }
-let updateStats = () => {}, deckTexts = () => {}, evUpdate = () => {};
+let deckTexts = () => {}, evUpdate = () => {};
 export function profile(name, key) { // pastille « profil » du haut de l'écran : astre de profil et pseudo
   const b = $('.hm-pf'); if (!b) return; const a = $('.hm-pfa', b), t = $('b', b); t.textContent = name || 'Profil'; b.title = name || ''; a.textContent = '';
   if (key && opts.paint) { const c = document.createElement('canvas'); a.append(c); opts.paint(c, key, 30, false); } else a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4.2 4.2-6 8-6s6.8 1.8 8 6"/></svg>';
@@ -748,5 +783,5 @@ function doUpdate({ dust = 0, daily = null, codex = 0, themes = null, level = nu
       const step = (t) => { const k = Math.min(1, (t - t0) / 900); shownDust = Math.round(from + (n - from) * (1 - (1 - k) ** 3)); showBalance(el, shownDust, 'Voidium'); if (k < 1) dustRaf = requestAnimationFrame(step); }; dustRaf = requestAnimationFrame(step); }
   }
   const d = $('#b-daily small'); if (d && daily) { d.textContent = daily.done ? 'Réussi aujourd\'hui' : 'Nouveau défi'; if (live) live.style.display = daily.done ? 'none' : ''; }
-  updateStats(); deckTexts(); evUpdate();
+  refreshSky?.(); deckTexts(); evUpdate();
 }

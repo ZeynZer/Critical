@@ -35,6 +35,10 @@ try {
     await page.evaluate(() => { window.positions.length = 0; });
     await tabs.nth(n).tap();
     await check(n);
+    const moving = await page.locator('.sky-drift').evaluateAll(layers =>
+      layers.filter(el => getComputedStyle(el).animationPlayState === 'running').map(el => el.className));
+    assert.equal(moving.length, 1, 'Un seul ciel actif');
+    assert.match(moving[0], n === 4 ? /sky-challenges/ : /sky-social/);
     await pager.evaluate(el => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const positions = await page.evaluate(() => window.positions);
     assert.ok(positions.length && positions.every(x => x === n), 'Page intermédiaire visible : ' + positions);
@@ -52,11 +56,22 @@ try {
   await check(1);
   for (let i = 0; i < 6; i++) {
     await page.locator('.hm-modes').tap();
+    assert.ok(await page.locator('.hm-picker').evaluate(el => el.scrollHeight <= el.clientHeight),
+      'Les six modes doivent tenir sur un écran de 320 × 568');
     await page.locator('.hm-choice').nth(i).tap();
     await page.locator('.hm-modes').tap();
     assert.equal(await page.locator('.hm-choice').nth(i).getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
   }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('.hm-modes').tap();
+  await page.locator('.hm-choice').first().tap();
+  await page.locator('.hm-cta').tap();
+  await page.locator('#mn-cv').waitFor();
+  await page.locator('.hm-bg.hm-paused').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
   assert.deepEqual(errors, []);
   console.log('Navigation OK · sauts directs, appuis rapides, glissement, clavier et six modes');
 } finally {

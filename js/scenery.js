@@ -17,10 +17,10 @@ function glow(ctx, x, y, radius, stops) {
 }
 
 // La planète reste hors de l'axe de tir. Seul un arc de son atmosphère est visible.
-function horizon(ctx, w, h, hue, depth) {
-  const r = Math.min(w * (0.54 + 0.18 * rnd(depth)), h * 0.38);
-  const x = -r * 0.54, y = h * (0.14 + 0.06 * rnd(depth + 3));
-  const a = 0.4 + 0.3 * rnd(depth + 9), lx = x + r * Math.cos(a), ly = y + r * Math.sin(a);
+function horizon(ctx, w, h, hue, depth, wide) {
+  const r = wide ? Math.max(w * 1.14, h * 0.56) : Math.min(w * (0.54 + 0.18 * rnd(depth)), h * 0.38);
+  const x = wide ? w * 1.03 : -r * 0.54, y = wide ? h * 0.54 + r : h * (0.14 + 0.06 * rnd(depth + 3));
+  const a = wide ? -1.96 : 0.4 + 0.3 * rnd(depth + 9), lx = x + r * Math.cos(a), ly = y + r * Math.sin(a);
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   glow(ctx, x, y, r * 1.3, [[0, 'transparent'], [0.75, tint(hue, 63, 0.62)], [0.8, tint(hue, 54, 0.32)], [1, 'transparent']]);
@@ -58,9 +58,10 @@ function horizon(ctx, w, h, hue, depth) {
   glow(ctx, 0, 0, r * 0.17, [[0, '#fffce4'], [0.24, '#ffe7bba3'], [1, 'transparent']]);
   ctx.restore();
   ctx.restore();
+  return { x, y, r, a };
 }
 
-export function paintSky(ctx, w, h, theme, depth) {
+export function paintSky(ctx, w, h, theme, depth, wide = false) {
   const hue = theme.h[depth % theme.h.length], spread = theme.sp;
   const seed = depth * 31.7;
   ctx.save();
@@ -94,13 +95,69 @@ export function paintSky(ctx, w, h, theme, depth) {
   }
   ctx.globalCompositeOperation = 'source-over';
   if (depth % 3 === 1) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-  horizon(ctx, w, h, hue, depth);
+  // Pour le menu Social, on dégage le haut où se trouvent les commandes.
+  const flipped = (depth % 2 === 1) !== (depth % 3 === 1);
+  if (wide && flipped) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+  const { x, y, r, a } = horizon(ctx, w, h, hue, depth, wide);
   // Préserver le contraste du score, de la réserve et des prochains astres.
   ctx.fillStyle = ramp(ctx.createLinearGradient(0, 0, 0, h), [
     [0, '#02051bc9'], [0.18, '#03051a16'], [0.6, '#05031b10'], [0.87, '#03051860'], [1, '#030417e3']
   ]);
   ctx.fillRect(0, 0, w, h);
   ctx.restore();
+  return { x: x/w, y: y/h, rx: r/w, ry: r/h, a, flipped: flipped && !wide, hue };
+}
+
+// Deux petites textures transparentes par secteur. Le nuage réutilise le
+// relief de la nébuleuse. Aucun calcul de dégradé pendant la partie.
+export function makeAtmosphere(sun, light) {
+  const halo = document.createElement('canvas');
+  halo.width = halo.height = 96;
+  glow(halo.getContext('2d'), 48, 48, 48, [
+    [0, '#fffdf1'], [0.085, '#ffe7b9df'], [0.26, tint(sun.hue - 26, 80, 0.52)], [1, tint(sun.hue, 68, 0)]
+  ]);
+  let veil = null;
+  if (!light && hasDust()) {
+    veil = document.createElement('canvas');
+    veil.width = veil.height = 144;
+    const g = veil.getContext('2d');
+    g.drawImage(dust, 0, 0, 144, 144);
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = tint(sun.hue + 12, 72);
+    g.fillRect(0,0,144,144);
+    g.globalCompositeOperation = 'destination-in';
+    glow(g, 72, 72, 72, [[0, '#fff'], [0.5, '#ffffff94'], [1, '#fff0']]);
+  }
+  return { ...sun, halo, veil };
+}
+
+export function drawSky(ctx, tex, sky, w, h, centerY, zoom, alpha, time) {
+  // La copie opaque couvre tout l'écran. Seule l'implosion révèle le fond noir.
+  if (alpha < 1) {
+    ctx.fillStyle = '#02030a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = alpha;
+  }
+  ctx.drawImage(tex, w * 0.5 * (1 - zoom), centerY * (1 - zoom), w * zoom, h * zoom);
+  ctx.globalAlpha = 1;
+  if (!sky || zoom >= 1.1) return;
+
+  const fade = Math.min(1, (1.1 - zoom) * 10);
+  const a = sky.a + Math.sin(time * 0.43) * 0.091;
+  const u = sky.x + sky.rx * Math.cos(a);
+  const x = (sky.flipped ? 1 - u : u) * w, y = (sky.y + sky.ry * Math.sin(a)) * h;
+  const pulse = 0.5 + 0.5 * Math.sin(time * 1.14);
+  const r = Math.min(w, h) * 0.17;
+  ctx.globalAlpha = (0.32 + 0.63 * pulse) * fade;
+  ctx.drawImage(sky.halo, x - r, y - r, 2 * r, 2 * r);
+  if (sky.veil) {
+    const d = Math.min(w, h) * 0.58;
+    const vx = w * (0.78 + 0.115 * Math.sin(time * 0.24));
+    const vy = h * (0.22 + 0.043 * Math.sin(time * 0.35));
+    ctx.globalAlpha = fade * (0.31 + 0.13 * Math.sin(time * 0.51));
+    ctx.drawImage(sky.veil, (sky.flipped ? w - vx : vx) - d/2, vy - d/2, d, d);
+  }
+  ctx.globalAlpha = 1;
 }
 
 function outline(ctx, w, h, d, radius) {
