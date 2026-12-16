@@ -3,6 +3,7 @@
 // Habillage : le verre liquide du reste du jeu, sur fond d'espace profond.
 import * as A from './audio.js';
 import * as F from './fusion.js';
+import { createMergeFX } from './mergefx.js';
 import { CAT, RAR, POOL, equipable } from './catalog.js';
 import { PACKS, draw as drawPack } from './packs.js';
 import * as SK from './skills.js';
@@ -78,7 +79,8 @@ const sectorName = (d) => (d < F.STRATA.length ? F.STRATA[d] : `Origine +${d - F
 let fpsN = 0, fpsT = 0; // images comptées pendant la partie (fps moyen envoyé aux statistiques anonymes)
 let G = null, isOpen = false, raf = 0, T = 0, last = 0, cv, ctx, W = 0, Hh = 0, DPR = 1, SAT = 0, SAB = 0, lowFx = false, paused = false;
 let B = { x: 0, y: 0, w: 0, h: 0, u: 30 }, holdR = null, aimX = F.W / 2, aimT = F.W / 2, want = false, reveal = null, aiming = false, ended = false;
-let parts = [], rings = [], labels = [], pops = new Map(), shake = 0, flash = 0, flashC = [255, 255, 255], hitstop = 0;
+const mergeFX = createMergeFX();
+let parts = [], rings = [], labels = [], shake = 0, flash = 0, flashC = [255, 255, 255], hitstop = 0;
 let FN = 0, hud = null, hudKey = '', tut = -1;
 let duel = null; // duel 1v1 en cours (salon Realtime)
 let rv = null, rvDone = false, gh = null, runTok = 0; // rival (joueur juste au-dessus de mon record) et fantôme optionnel de sa partie
@@ -102,19 +104,18 @@ function onEvents() {
     const x = sx(e.x || 0), y = sy(e.y || 0);
     if (e.t === 'merge') {
       const col = BODIES[e.tier][1], r = F.TIERS[e.tier].r * B.u;
-      pops.set(e.id, T);
-      ring(x, y, r * 0.5, r * 2, 0.42, col, 4); ring(x, y, r * 0.3, r * 1.4, 0.3, [255, 255, 255], 2);
-      burst(x, y, 8 + e.tier * 3, col, B.u * (5 + e.tier), 0.6, 2 + e.tier * 0.25);
-      if (WINTER) { const n0 = parts.length; burst(x, y, 6 + e.tier * 2, [210, 238, 255], B.u * (7 + e.tier), 0.55, 1.6 + e.tier * 0.2); for (let k = n0; k < parts.length; k++) parts[k].sh = 1; if (A.chime) A.chime(e.tier); } // éclats de glace, tintement
-      label(x, y - r, '+' + fmt(e.pts), e.chain > 1 ? AM : [255, 255, 255], 14 + Math.min(10, e.tier * 1.4));
+      const fast = !!G.blitz || G.rep?.speed > 1 || G.bot?.speed > 1 || LQ.orbsOn();
+      mergeFX.start(e, T, col, F.TIERS[e.tier].r, { light: lowFx, fast, reduced: RM });
+      if (WINTER && A.chime) A.chime(e.tier);
+      if (WINTER && !RM) { const n0 = parts.length; burst(x, y, 6 + e.tier * 2, [210, 238, 255], B.u * (7 + e.tier), 0.55, 1.6 + e.tier * 0.2); for (let k = n0; k < parts.length; k++) parts[k].sh = 1; } // éclats de glace
       A.fuse(e.tier <= 3 ? 0 : e.tier <= 5 ? 1 : e.tier <= 8 ? 2 : e.tier <= 10 ? 3 : 4, e.chain); H.vib(8 + e.tier * 3);
-      shake = Math.max(shake, 1.5 + e.tier * 0.9); if (e.tier >= 6) { hitstop = 0.05; flash = 0.14; flashC = col; }
+      if (!RM && !fast && e.chain >= 3) shake = Math.max(shake, Math.min(7, e.chain));
+      if (e.tier >= 6) hitstop = 0.05;
       A.setMood(Math.min(1, G.maxTier / F.MAX_TIER * 0.8 + G.depth * 0.04));
-      if (e.tier === F.HOLE && !G.holeSeen) { G.holeSeen = true; slow = 1.1; ring(x, y, W * 0.7, r, 0.9, col, 5); ring(x, y, W * 0.45, r, 0.7, [255, 255, 255], 3); A.rumble(); }
+      if (e.tier === F.HOLE && !G.holeSeen) { G.holeSeen = true; slow = 1.1; if (!RM) { ring(x, y, W * 0.7, r, 0.9, col, 5); ring(x, y, W * 0.45, r, 0.7, [255, 255, 255], 3); } A.rumble(); }
       if (!G.nop) { addXp(e.tier + 1); H.goal('merge', { tier: e.tier, chain: e.chain }); }
       if (G.nop) { /* rien ne se débloque ici */ }
       else if (!sv.cx[e.tier]) { sv.cx[e.tier] = 1; save(); addXp(20); if (e.tier >= 4) G.bonus += 10; if (e.tier >= 3 && !reveal) { say(BODIES[e.tier][0].toUpperCase(), 'NOUVEL ASTRE · CODEX', col); A.star(2); } }
-      else if (e.chain >= 2) say('×' + Math.min(8, e.chain), e.chain >= 3 ? 'CHAÎNE' : '', e.chain >= 5 ? AM : [255, 255, 255]);
       if (!G.nop) { H.track('fusions', 1); H.track('tier', e.tier + 1, true); H.track('chain', e.chain, true); }
     } else if (e.t === 'tgain') { // Blitz : temps rendu par le lâcher, et palier de tempo
       label(x, y + B.u * 1.6, '+' + e.gain.toFixed(1) + ' s', e.gain > 0.6 ? CY : [255, 255, 255], 12); if (e.mult > blitzMult) { label(W / 2, B.y + B.h * 0.24, 'TEMPO ×' + e.mult, AM, 26); A.star(1); H.vib([8, 20, 8]); } blitzMult = e.mult;
@@ -122,15 +123,16 @@ function onEvents() {
     else if (e.t === 'vapor') { const col = BODIES[e.tier][1]; burst(x, y, 7, col, B.u * 5, 0.6); ring(x, y, 2, B.u * 0.9, 0.3, col, 2); }
     else if (e.t === 'boom') { ring(x, y, 4, B.u * 3.4, 0.45, CY, 7); burst(x, y, 40, [200, 240, 255], B.u * 13, 0.8, 3.5); shake = 14; flash = 0.3; flashC = CY; A.breach(); H.vib([20, 30, 40]); }
     else if (e.t === 'morph') { ring(x, y, 2, B.u * 1.4, 0.3, MG, 3); A.star(2); }
-    else if (e.t === 'gift') { giftT = T; A.star(e.k === 'j' ? 1 : 0); if (!G.rep) H.toast(e.k === 'j' ? 'Matière exotique : elle copie l\'astre qu\'elle touche' : 'Belle chaîne ! Comète explosive offerte'); }
+    else if (e.t === 'gift') { giftT = T; A.star(e.k === 'j' ? 1 : 0); if (!G.rep) H.toast(e.k === 'j' ? 'Matière exotique : elle copie l\'astre qu\'elle touche' : 'Chaîne ×5 · Comète offerte'); }
     else if (e.t === 'pierce') {
       // saut : l'espace se contracte (implosion), bang, puis le nouveau secteur se déploie — voir draw() et bang()
       texA = texB; texB = makeTex(e.depth); warp = 1; shake = 6; callout = null;
-      { const fk = Object.keys(FX_SECT).find((k) => FX_SECT[k] === e.depth + 1); if (fk && !G.duel && !G.sandbox) { anom = { fx: fk, t0: T + 1.2 }; sv.fxU = sv.fxU || {}; if (!sv.fxU[fk]) { sv.fxU[fk] = 1; save(); setTimeout(() => H.toast(`Effet débloqué : ${FX_NAMES[fk][0]} · équipe-le dans Collection › Effets`), 2600); } } }
+      { const fk = Object.keys(FX_SECT).find((k) => FX_SECT[k] === e.depth + 1); if (fk && !G.duel && !G.sandbox) { anom = { fx: fk, t0: T + 1.2 }; sv.fxU = sv.fxU || {}; if (!sv.fxU[fk]) { sv.fxU[fk] = 1; save(); setTimeout(() => H.toast(`Effet débloqué : ${FX_NAMES[fk][0]} · équipe-le dans Codex › Effets`), 2600); } } }
       warpMsg = ['SECTEUR ' + (e.depth + 1), (G.mod.n || sectorName(e.depth)).toUpperCase() + ' · +' + fmt(e.pts), e.depth];
       A.chestRise(0.75); H.vib(20);
       H.track('depth', e.depth + 1, true); if (!G.nop) H.goal('sector', { n: e.depth + 1 });
     } else if (e.t === 'nova') {
+      mergeFX.clear();
       // Big Bang : ralenti, la lumière est aspirée, silence… puis l'explosion
       slow = 1.5; for (let k = 0; k < 3; k++) ring(x, y, W * (0.9 - k * 0.2), 4, 0.6, [[190, 110, 255], MG, [255, 255, 255]][k], 4);
       ghosts = (e.gone || []).filter((o) => o.k === 'c').slice(0, 40).map((o) => ({ ...o, t0: T, cx: x, cy: y, x0: sx(o.x), y0: sy(o.y) })); // tout est aspiré vers le point d'impact avant l'explosion
@@ -160,7 +162,7 @@ function onEvents() {
         A.rare(r); H.vib(r >= 3 ? [30, 40, 30, 40, 30, 40, 90] : [20, 40, 40]);
       }
     }
-    else if (e.t === 'secret') { const S = SECRETS[e.id]; if (!G.nop && !sv.cx[e.id]) { sv.cx[e.id] = 1; save(); G.bonus += 40; } say(S[0].toUpperCase(), 'DÉCOUVERTE SECRÈTE', AM); ring(x, y, 6, W * 0.6, 0.8, AM, 6); A.win();
+    else if (e.t === 'secret') { const S = SECRETS[e.id]; if (!G.nop && !sv.cx[e.id]) { sv.cx[e.id] = 1; save(); G.bonus += 40; } say(S[0].toUpperCase(), 'DÉCOUVERTE SECRÈTE', AM); if (!RM) ring(x, y, 6, W * 0.6, 0.8, AM, 3); A.win();
     } else if (e.t === 'over') { if (G.bot) { endBot(); continue; } if (G.rep) G.rep.done = true; else if (G.duel) duelFinish(); else endRun(); }
   }
   G.ev.length = 0;
@@ -561,12 +563,11 @@ function lqBoxes(bs) {
 let orbG = null, orbFail = false; const orbC = document.createElement('canvas');
 const orbCol = (it) => (it.k === 'j' ? [190, 130, 255] : it.k === 'b' ? [255, 150, 70] : BODIES[it.tier][1]);
 const itR = (it) => (it.k === 'c' ? (it.r || F.TIERS[it.tier].r) : F.R_SPECIAL);
-function popSc(b) { const t0 = pops.get(b.id); if (t0 == null) return 1; const p = (T - t0) / 0.4; if (p >= 1) { pops.delete(b.id); return 1; } return 1 + Math.sin(p * Math.PI * 2.2) * (1 - p) * 0.26 + (p < 0.15 ? (p / 0.15 - 1) * 0.4 : 0); }
 function lqOrbs(extra) {
   if (!LQ.orbsOn() || orbFail) return false;
   if (!orbG) { orbG = LQ.orbs(orbC); if (!orbG) { orbFail = true; return false; } }
   const pad = 34, x0 = B.x - pad, y0 = B.y - pad, w = B.w + pad * 2, h = B.h + pad * 2, k = cv.width / W, list = [];
-  for (const b of G.bodies) list.push({ x: sx(b.x) - x0, y: sy(b.y) - y0, r: itR(b) * B.u * popSc(b), tier: b.k === 'c' ? b.tier : 0, col: orbCol(b) });
+  for (const b of G.bodies) list.push({ x: sx(b.x) - x0, y: sy(b.y) - y0, r: itR(b) * B.u * mergeFX.scale(b.id), tier: b.k === 'c' ? b.tier : 0, col: orbCol(b) });
   if (extra) list.push({ ...extra, x: extra.x - x0, y: extra.y - y0 });
   try { orbG.render(cv, x0 * k, y0 * k, w * k, h * k, list, w, h, Math.min(k, 1.1), T); ctx.drawImage(orbC, x0, y0, w, h); } catch (e) { orbFail = true; return false; }
   return true;
@@ -644,7 +645,11 @@ function draw() {
   // astres
   const orbsDone = lqOrbs(typeof curOrb !== 'undefined' ? curOrb : null); // verre liquide : toute la cuve d'un coup
   for (const b of G.bodies) {
-    if (!orbsDone) { drawItem(b, sx(b.x), sy(b.y), popSc(b), b.ang); }
+    if (!orbsDone) {
+      const scale = mergeFX.scale(b.id);
+      if (scale) drawItem(b, sx(b.x), sy(b.y), scale, b.ang);
+      else mergeFX.converge(ctx, b, sx(b.x), sy(b.y), B.u, drawItem);
+    }
     if (G.shared && b.o != null) { ctx.strokeStyle = rgba(b.o ? MG : CY, 0.75); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * B.u * 1.04, 0, TAU); ctx.stroke(); } // couleur du joueur : cyan (créateur du salon) ou magenta
   }
   // aura des absorbeurs : jusqu'où ils avalent. Nette = prêt à avaler, discrète = en train de digérer. Les astres qui s'en approchent sont prévenus.
@@ -659,6 +664,7 @@ function draw() {
   }
   const og = gh && !G.nop ? gh.G : G.duel && duel && duel.op ? duel.op.G : null;
   if (og) { ctx.lineWidth = 1.4; ctx.strokeStyle = G.duel ? 'rgba(255,170,90,.42)' : 'rgba(160,190,255,.34)'; ctx.beginPath(); for (const b of og.bodies) { const gx = sx(b.x), gy = sy(b.y), gr = b.r * B.u; ctx.moveTo(gx + gr, gy); ctx.arc(gx, gy, gr, 0, TAU); } ctx.stroke(); } // fantôme : contours des astres du rival
+  mergeFX.draw(ctx, B);
   sectorFront();
   if (WINTER) frostEdges();
   lqPane(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); // vitre de verre liquide devant les astres (si activée)
@@ -667,6 +673,7 @@ function draw() {
   ctx.lineCap = 'round'; ctx.strokeStyle = dg > 0 ? rgba([255, 80, 110], 0.8 + 0.2 * Math.sin(T * 14)) : G.near ? rgba([255, 194, 71], 0.75 + 0.25 * Math.sin(T * 6)) : 'rgba(255,255,255,.55)';
   ctx.lineWidth = dg > 0 ? 3 : G.near ? 2.4 : 1.8; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(B.x + 6, ly); ctx.lineTo(B.x + B.w - 6, ly); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
   }
+  if (!G.sandbox && !G.shared && !reveal) mergeFX.drawScore(ctx, B, ly);
   // jauge de saut, sous la cuve
   const fy = B.y + B.h + 10, dp = clamp(G.drill / F.need(G.depth), 0, 1), gw = B.w - 8;
   if (!G.sandbox) {
@@ -730,6 +737,7 @@ const miniU = (it) => Math.min(B.u, 20 / (it.k === 'c' ? F.TIERS[it.tier].r : F.
 function update(dt) {
   T += dt;
   if (hitstop > 0) hitstop -= dt; else if (!ended && !paused) { if (G.rep) driveReplay(dt); else if (G.duel) duelTick(dt); else if (G.bot) botTick(dt); else { F.tick(G, slow > 0 ? dt * 0.3 : dt); if (gh) stepGhost(); } onEvents(); }
+  mergeFX.tick(T);
   if (slow > 0) slow -= dt;
   if (warp > 0) { const w0 = warp; warp = Math.max(0, warp - dt / 1.8); if (w0 > 1 - BANG && warp <= 1 - BANG) bang(); }
   if (G.danger > 0 && !ended && !paused && T - beatT > 0.62 - 0.3 * G.danger) { beatT = T; A.chestBeat(G.danger); H.vib(6); } // le cœur s'emballe près de la ligne
@@ -1235,7 +1243,7 @@ function endChal(c) { // fin d'un défi du jour : réussi (objectif atteint à t
   }, 900);
 }
 function newRun(seed, keep, opt) {
-  if (!keep) dropRun(); fpsN = fpsT = 0; G = F.newGame(seed, opt); G.nop = !!(opt && (opt.sandbox || opt.rep || opt.duel)); G.duel = !!(opt && opt.duel); $('#mn').classList.toggle('sbx', !!G.sandbox); $('#mn').classList.toggle('rpl', !!(opt && opt.rep)); G.bonus = 0; warp = slow = 0; want = false; reveal = null; aimT = F.W / 2; A.setMood(0); ended = false; parts = []; rings = []; labels = []; pops.clear(); callout = null; shown = 0; ghosts = []; shake = flash = 0; aimX = F.W / 2; aiming = false;
+  if (!keep) dropRun(); fpsN = fpsT = 0; G = F.newGame(seed, opt); G.nop = !!(opt && (opt.sandbox || opt.rep || opt.duel)); G.duel = !!(opt && opt.duel); $('#mn').classList.toggle('sbx', !!G.sandbox); $('#mn').classList.toggle('rpl', !!(opt && opt.rep)); G.bonus = 0; warp = slow = 0; want = false; reveal = null; aimT = F.W / 2; A.setMood(0); ended = false; parts = []; rings = []; labels = []; mergeFX.clear(); callout = null; shown = 0; ghosts = []; shake = flash = 0; aimX = F.W / 2; aiming = false;
   resize(); anom = null; // la hauteur de la cuve dépend du mode (Blitz : plus basse)
   $('#mn-bot').hidden = !(opt && opt.bot);
   // Le deck de capacités est retiré (déc. 2026) : plus aucune carte équipée en partie. Les anciennes parties gardent leur deck dans le journal et se rejouent à l'identique.

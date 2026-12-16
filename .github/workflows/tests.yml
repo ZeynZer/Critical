@@ -19,6 +19,8 @@ jobs:
         with: { node-version: 22 }
       - name: Moteur
         run: node tools/test.mjs
+      - name: Animations de fusion
+        run: node tools/test-mergefx.mjs
       - name: Base de données
         run: |
           psql -q -c "create role anon nologin" -c "create role authenticated nologin"

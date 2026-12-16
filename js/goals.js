@@ -79,7 +79,7 @@ function check(type, x) {
     if (st.done[g.id]) continue;
     if (g.k === 'e' ? g.when(type, x || {}) : prog(g) >= g.n) { st.done[g.id] = Date.now(); pending.push(g.t); }
   }
-  if (pending.length) { save(); clearTimeout(toastT); toastT = setTimeout(() => { api.toast(pending.length > 1 ? `${pending.length} défis accomplis : valide-les dans Collection › Défis` : `Défi accompli : ${pending[0]}. Valide-le dans Collection › Défis`); pending = []; }, 700); api.changed(); }
+  if (pending.length) { save(); clearTimeout(toastT); toastT = setTimeout(() => { api.toast(pending.length > 1 ? `Défis réussis ×${pending.length}` : `Défi réussi · ${pending[0]}`); pending = []; }, 700); api.changed(); }
 }
 // Appelé par le jeu. type : merge · swallow · hold · sector · run · rare · nova · daily · duelwin · forge · like · xp
 export function event(type, x = {}) {
