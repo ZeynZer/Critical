@@ -30,22 +30,13 @@ const ICONS = {
 const GEM = VD.icon('hm-gem');
 const CHEV = '<svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
-const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}.hm-newb.hm-nbs span{animation:hm-nbsw .45s ease-out}
+const CSS = `
 .hm-pet{position:absolute!important;left:10px;right:auto!important;top:31%;z-index:5;display:flex!important;flex-direction:column;align-items:center;gap:1px;width:60px!important;max-width:60px!important;height:auto!important;margin:0!important;padding:6px 3px 5px;border-radius:18px;color:#fff;font:800 8px var(--disp);letter-spacing:.05em;border:1.5px solid rgba(199,155,255,.6);background:radial-gradient(100% 80% at 50% 20%,rgba(160,120,255,.35),rgba(14,16,46,.6));box-shadow:0 0 22px rgba(150,100,255,.35)}.hm-pet canvas{width:36px;height:36px}.hm-pet i{position:absolute;top:4px;right:6px;width:10px;height:10px;border-radius:5px;background:#5dffc0;box-shadow:0 0 8px #5dffc0;display:none}.hm-pet.has i{display:block}
-.hm-newb{display:flex;align-items:center;gap:10px;margin:10px auto 0;max-width:330px;width:calc(100% - 32px);padding:9px 14px 9px 10px;border-radius:20px;border:1.5px solid rgba(93,255,192,.75);background:linear-gradient(120deg,rgba(93,255,192,.24),rgba(77,243,255,.14) 50%,rgba(255,79,216,.2));color:#fff;text-align:left;box-shadow:0 0 22px rgba(93,255,192,.35),inset 0 1px 0 rgba(255,255,255,.35);animation:hm-nbp 2.4s ease-in-out infinite;position:relative;z-index:7}
-.hm-newb i{flex:none;font:900 11px var(--disp);letter-spacing:.08em;color:#04121a;background:#5dffc0;border-radius:9px;padding:5px 7px;box-shadow:0 0 12px #5dffc0;font-style:normal}.hm-newb span{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}.hm-newb b{font:800 13px var(--disp);letter-spacing:.02em}.hm-newb small{font-size:11px;color:rgba(255,255,255,.75)}.hm-newb em{font-style:normal;font-size:22px;color:#5dffc0}
-@keyframes hm-nbp{50%{transform:scale(1.02)}}
-.hm-newt{position:absolute;top:8%;right:6%;z-index:3;font:900 10px var(--disp);letter-spacing:.08em;color:#04121a;background:#5dffc0;border-radius:8px;padding:4px 6px;box-shadow:0 0 12px #5dffc0}
-@media (prefers-reduced-motion:reduce){.hm-newb{animation:none}}
 /* page hors de l'écran : plus rien n'est dessiné ni composé (avant : 5 pages entières restaient en calques graphiques, ≈ 47 écrans de surface) */
-.hm-pg.hm-off{content-visibility:hidden;visibility:hidden}.hm-hole.hm-off{visibility:hidden}
-.hm-pg.hm-off *,.hm-pg.hm-off *::before,.hm-pg.hm-off *::after,.hm-hole.hm-off,.hm-hole.hm-off *{animation-play-state:paused!important}
+.hm-pg.hm-off{content-visibility:hidden;visibility:hidden}
+.hm-pg.hm-off *,.hm-pg.hm-off *::before,.hm-pg.hm-off *::after{animation-play-state:paused!important}
 
 #s-title.hm{padding:0;overflow:hidden}
-.hm-hw{position:absolute;transition:transform .35s cubic-bezier(.2,.9,.2,1)}.hm-hw::before{content:'';position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(circle,rgba(190,90,255,.36),rgba(255,90,200,.12) 46%,rgba(0,0,0,0) 70%);animation:hm-gl 7s ease-in-out infinite}
-.hm-bh{position:relative;display:block;width:100%;height:100%;pointer-events:none;animation:hm-hb 7s ease-in-out infinite}
-@keyframes hm-hb{50%{transform:scale(1.035)}}@keyframes hm-gl{50%{opacity:.55}}
-.hm-hole.press .hm-hw{transform:scale(1.07)}
 #s-title.hm>*{z-index:1}
 #s-title.hm .hm-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .hm-space{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -65,9 +56,6 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 #s-title.hm .hm-pill b{color:#ffc247;text-shadow:0 0 12px rgba(255,194,71,.7)}
 #s-title.hm .ch-adm{left:50%;transform:translateX(-50%);z-index:2}
 #s-title.hm .title-wrap{position:relative;gap:0}
-#s-title.hm .logo{display:block;margin:0;text-align:center;font:900 min(13vw,52px)/1 var(--disp);letter-spacing:.03em;background:linear-gradient(100deg,#fff 0%,#7ff6ff 28%,#ff7be5 52%,#fff 76%,#7ff6ff 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hm-lg 9s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(77,243,255,.6)) drop-shadow(0 0 34px rgba(255,79,216,.4))}
-@keyframes hm-lg{0%{background-position:0 0}15%,100%{background-position:-250% 0}}
-#s-title.hm .tag{margin:6px 0 14px}
 #s-title.hm .menu{gap:14px}
 
 .hm-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
@@ -84,27 +72,68 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 
 @media (prefers-reduced-motion:reduce){.hm-blob,.hm-gem,.hm-hero,.hm-hero::before,.hm-orb *,#s-title.hm .logo{animation:none!important}}
 
-/* sélecteur de modes : un astre par mode, en profondeur ; on glisse (ou on touche un voisin) pour changer, toucher l'astre central lance le mode */
-.hm-pg>.hm-ev{position:relative;flex:none;width:auto;max-width:92%;display:flex;align-items:center;gap:10px;height:44px;padding:0 18px 0 12px;border-radius:22px;margin:0;animation:hm-bn 1.5s cubic-bezier(.3,0,.3,1) infinite;color:#fff;background:linear-gradient(135deg,rgba(110,80,255,.5),rgba(255,79,216,.4));border:1px solid rgba(255,255,255,.3)}.hm-ev[hidden]{display:none}.hm-ev::after{content:'';position:absolute;inset:-3px;border-radius:25px;border:2px solid rgba(190,120,255,.8);animation:hm-ring 1.5s ease-out infinite;pointer-events:none}.hm-evi{font-size:20px;filter:drop-shadow(0 0 8px #ffd86b);color:#ffd86b}.hm-evt{display:flex;flex-direction:column;text-align:left;line-height:1.15}.hm-evt b{font:900 12.5px var(--disp);letter-spacing:.08em}.hm-evt small{font:600 11px var(--font);color:rgba(255,255,255,.8)}@keyframes hm-bn{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-10px) scale(1.05)}50%{transform:translateY(0) scale(.97,1.04)}65%{transform:translateY(-3px) scale(1.01)}}@keyframes hm-ring{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.14,1.5)}}@media (prefers-reduced-motion:reduce){.hm-pg>.hm-ev,.hm-ev::after{animation:none}}
-.hm-deck{position:relative;flex:none;width:min(86vw,400px,44vh);height:min(86vw,400px,44vh);margin:2px 0 0;perspective:900px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+/* Le titre et les actions gardent leur place, le disque prend l'espace restant. */
+#s-title.hm .hm-play{padding:calc(env(safe-area-inset-top,0px) + clamp(76px,11vh,116px)) 18px calc(env(safe-area-inset-bottom,0px) + clamp(100px,13.8vh,138px));gap:0}
+#s-title.hm .hm-play .logo{display:block;color:transparent;text-align:center;flex:none;margin:0;font:900 min(12.5vw,52px)/1.12 var(--disp);letter-spacing:.065em;background:linear-gradient(112deg,#ffbfab,#ffc7f4 31%,#f8f6ff 55%,#a7eeff 88%);background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 0 17px #e489ff40);animation:none}
+#s-title.hm .hm-play .tag{text-align:center;margin:8px 0 0;flex:none;color:#c1c3de;font:500 14px/1.3 var(--font);letter-spacing:.12px}
+.hm-pg>.hm-ev{flex:none;width:auto;max-width:96%;height:44px;display:flex;align-items:center;text-align:left;gap:10px;margin:10px 0 0;padding:0 16px;border:1px solid #ffc79760;background:#291c36;color:#fff4ea}
+.hm-evi{color:#ffcb98}.hm-evt{min-width:0}.hm-evt b,.hm-evt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-evt b{font:800 12px var(--disp)}.hm-evt small{font-size:11px;color:#edc8ef}
+.hm-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;container-type:size;isolation:isolate}
+.hm-deck{position:relative;aspect-ratio:1;width:min(100%,44vh);width:min(100cqw,97cqh);perspective:900px;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.hm-deck:focus-visible{outline:2px solid #ffc0e4;outline-offset:2px;border-radius:50%}
+.hm-orbits{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.hm-orbits circle{fill:none;stroke:#e5ccff38;stroke-width:.7}
+.hm-orbits .hm-nodes{fill:#fff0d6;filter:drop-shadow(0 0 4px #ff96ce)}
+.hm-dots{position:absolute;right:-4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none}
+.hm-dots i{width:5px;height:5px;border-radius:3px;background:#d3d5ff4d;transition:height .25s,background .25s}
+.hm-dots i.on{height:18px;background:rgb(var(--c));box-shadow:0 0 10px rgba(var(--c),.46)}
+.hm-di{position:relative;flex:none;text-align:center;display:flex;flex-direction:column;align-items:center}
+.hm-dn{margin:0;font:900 clamp(20px,6.1vw,26px)/1.2 var(--disp);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 24px rgba(var(--c),.38)}
+.hm-ds{margin:7px 0 0;color:#cbcee4;font:500 14px/1.32 var(--font)}
+.hm-actions{display:grid;grid-template-columns:1fr 34%;gap:10px;width:100%;margin-top:clamp(16px,3.2vh,30px)}
+.hm-actions button{height:56px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:19px;transition:transform .16s}
+.hm-actions button:active,.hm-choice:active{transform:scale(.96)}
+.hm-cta{font:900 clamp(12px,3.6vw,15px)/1.15 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:#210e24;background:linear-gradient(110deg,#ffcb91,#ff9a94 46%,#ff87d5);box-shadow:inset 0 1px 0 #ffffff9e,0 6px 26px #ff749941}
+.hm-cta svg{width:16px;height:16px;fill:currentColor}
+.hm-modes{background:#24233cc4;border:1px solid #c9caff42;color:#f5f4ff;font:700 15px var(--font);box-shadow:inset 0 1px 0 #ffffff14}
+.hm-modes .hm-ic{width:19px;height:19px;stroke:#eadaff}
+.hm-picker{background:linear-gradient(160deg,#201936,#0d0e20 62%);color:#fff;border:1px solid #dcd7ff36;border-radius:28px;width:min(92vw,420px);max-width:none;max-height:calc(100% - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:16px;overscroll-behavior:contain}
+.hm-picker::backdrop{background:#030414c9;backdrop-filter:blur(10px)}
+.hm-picker header{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px 5px}
+.hm-picker h2{margin:0;font:800 clamp(16px,4.7vw,21px) var(--disp)}
+.hm-dismiss{width:44px;height:44px;border-radius:50%;background:#ffffff0d;display:grid;place-items:center}
+.hm-dismiss .hm-ic{width:22px;height:22px}
+.hm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hm-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:18px;padding:12px 3px 15px;border:1px solid #c5c6ff29;background:radial-gradient(ellipse at 50% 24%,rgba(var(--c),.22),transparent 72%),#ffffff05}
+.hm-choice[aria-pressed=true]{border-color:rgb(var(--c));box-shadow:inset 0 0 18px rgba(var(--c),.14)}
+.hm-choice .hm-ic{position:absolute;right:9px;top:9px;stroke:rgb(var(--c));width:20px;height:20px}
+.hm-choice[aria-pressed=false] .hm-ic{display:none}
+.hm-choice canvas,.hm-choice img{width:clamp(54px,11vh,94px)!important;height:clamp(54px,11vh,94px)!important;object-fit:contain}
+.hm-choice b{font:800 clamp(12px,3.5vw,15px)/1.25 var(--disp)}
+.hm-choice small{font:500 12px/1.25 var(--font);color:#cccde3}
+@media(max-height:700px){
+ #s-title.hm .hm-play{padding-top:calc(env(safe-area-inset-top,0px) + 71px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
+ #s-title.hm .hm-play .logo{font-size:min(11vw,38px)}
+ .hm-actions{margin-top:14px}.hm-actions button{height:48px;border-radius:17px}
+ .hm-ds{font-size:13px;margin-top:4px}.hm-dn{font-size:20px}
+ .hm-picker{padding:11px}.hm-picker header{margin-bottom:8px}.hm-choice{padding:6px 2px 10px}
+}
+@media(max-width:359px){.hm-actions button{gap:6px}.hm-modes{font-size:14px}.hm-actions .hm-cta svg{width:13px}.hm-dots{right:-6px}}
+@media(prefers-reduced-motion:reduce){.hm-it.on .hm-ib,.hm-live{animation:none!important}.hm-dots i,.hm-actions button{transition:none}}
 .hm-dg{position:absolute;left:50%;top:50%;width:92%;height:92%;margin:-46% 0 0 -46%;border-radius:50%;pointer-events:none;will-change:opacity}
-.hm-it{position:absolute;left:50%;top:50%;width:70%;height:70%;margin:-35% 0 0 -35%;display:grid;place-items:center;cursor:pointer;will-change:transform,opacity}
-.hm-it>*{pointer-events:none}.hm-it canvas{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 22px rgba(var(--c),.6))}.hm-it img{width:132%;height:132%;object-fit:contain;max-width:none}
-.hm-it.on .hm-ib{animation:hm-fl 5s ease-in-out infinite}.hm-ib{display:grid;place-items:center;width:100%;height:100%}@keyframes hm-fl{50%{transform:translateY(-3%) scale(1.02)}}
+.hm-it{position:absolute;left:50%;top:50%;width:70%;height:70%;margin:-35% 0 0 -35%;display:grid;grid-template:100% / 100%;place-items:center;cursor:pointer;will-change:transform,opacity}
+.hm-it>*{pointer-events:none}.hm-ib>canvas{min-width:0;min-height:0;width:min(100%,240px)!important;height:auto!important;object-fit:contain;filter:drop-shadow(0 0 22px rgba(var(--c),.6))}.hm-it img{width:132%;height:132%;object-fit:contain;max-width:none}
+.hm-it.on .hm-ib{animation:hm-fl 5s ease-in-out infinite}.hm-ib{display:grid;grid-template:100% / 100%;place-items:center;width:100%;height:100%}@keyframes hm-fl{50%{transform:translateY(-3%) scale(1.02)}}
 .hm-it .hm-live{right:18%;top:18%}
 .bh{position:relative;width:132%;height:132%;flex:none}.bh>*{position:absolute;inset:0;width:100%!important;height:100%!important;filter:none!important}.hm-it .bh img{object-fit:contain}
-.bh canvas,.bh-o{animation:bh-sp 70s linear infinite paused;will-change:transform}.bh .bh-r{animation-duration:5.5s;inset:-1% 0 1%}.bh .bh-s{animation-duration:9s;animation-direction:reverse}
+.bh canvas,.bh-o{display:block;width:100%;height:100%;animation:bh-sp 70s linear infinite paused;will-change:transform}.bh .bh-r{animation-duration:5.5s;inset:-1% 0 1%}.bh .bh-s{animation-duration:9s;animation-direction:reverse}
 .bh-o{animation:none;transform:rotate(-19.5deg) scaleY(.21)}.bh-m{-webkit-mask:radial-gradient(circle at 50% 49%,transparent 26%,#000 29%);mask:radial-gradient(circle at 50% 49%,transparent 26%,#000 29%)}
 .bh-g{background:radial-gradient(circle at 50% 49%,transparent 27%,rgba(255,190,120,.32) 31%,rgba(210,100,255,.14) 40%,transparent 55%);animation:bh-pu 3.2s ease-in-out infinite paused;will-change:opacity}
 .hm-it.on .bh canvas,.hm-it.on .bh-g{animation-play-state:running}@keyframes bh-sp{to{transform:rotate(360deg)}}@keyframes bh-pu{0%,100%{opacity:.35}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.bh canvas,.bh-g{animation:none!important}}
-.hm-di{position:relative;z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin-top:2px}.hm-dn{margin:0;font:900 clamp(20px,6.4vw,26px)/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 22px rgba(var(--c,190,110,255),.7);transition:opacity .2s}
-.hm-ds{margin:0;font:600 13px/1.3 var(--font);color:rgba(238,244,255,.72);min-height:17px;transition:opacity .2s}
-.hm-cta{height:54px;min-width:min(72vw,260px);padding:0 26px;border-radius:27px;border:0;color:#fff;font:900 14px var(--disp);letter-spacing:.12em;text-transform:uppercase;background:linear-gradient(135deg,rgba(var(--c,190,110,255),.95),rgba(255,79,216,.85));box-shadow:0 8px 30px rgba(var(--c,190,110,255),.4);transition:transform .15s}.hm-cta:active{transform:scale(.95)}
-.hm-dots{position:absolute;right:-2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:30;pointer-events:none}.hm-dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.3);transition:height .25s,background .25s}.hm-dots i.on{height:22px;background:rgb(var(--c,190,110,255))}
 .hm-hid{display:none!important}
-@media (max-height:700px){.hm-cta{height:46px}.hm-dn{font-size:19px}.hm-di{gap:4px}}
-/* pager : trois pages qui glissent (aimantées), la page centrale est celle du jeu */
+/* pager : cinq pages qui glissent (aimantées), la page centrale est celle du jeu */
 .hm-pager{position:absolute;inset:0;z-index:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 .hm-pager::-webkit-scrollbar{display:none}
 .hm-pg{flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 76px) 20px calc(env(safe-area-inset-bottom,0px) + 112px);overflow:hidden;contain:layout paint;max-width:100vw}
@@ -112,10 +141,6 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .hm-hd{text-align:left;margin:10px 4px 6px}.hm-hd h2{margin:0;font:900 30px/1 var(--disp);letter-spacing:.04em;text-transform:uppercase;text-shadow:0 0 24px rgba(77,243,255,.4)}.hm-hd p{margin:8px 0 0;color:rgba(238,244,255,.6);font-size:14px}
 .hm-pg:nth-child(2){justify-content:flex-start;gap:0}
 .hm-pg:nth-child(3){overflow-y:auto;scrollbar-width:none;justify-content:flex-start}.hm-pg:nth-child(3)::-webkit-scrollbar{display:none}
-.hm-pg:nth-child(2) .logo{margin:calc(clamp(0px,100vh - 700px,40px)) 0 0;text-align:center;font:900 min(13vw,50px)/1 var(--disp);letter-spacing:.03em;background:linear-gradient(100deg,#fff 0%,#7ff6ff 28%,#ff7be5 52%,#fff 76%,#7ff6ff 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
-.hm-pg:nth-child(2) .tag{margin:6px 0 0;text-align:center;color:rgba(238,244,255,.7);font-size:14px}
-@keyframes hm-lg{0%{background-position:0 0}15%,100%{background-position:-250% 0}}
-.hm-hole{position:absolute;inset:0;pointer-events:none;will-change:transform,opacity}
 .hm-slot{position:relative;flex:none;width:min(80vw,340px,40vh);height:min(80vw,340px,40vh);margin:2px 0 0}
 .hm-core-btn{position:absolute;inset:27%;border-radius:50%;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .5s cubic-bezier(.2,1.6,.4,1);-webkit-tap-highlight-color:transparent}
 .hm-core-btn:active{transform:scale(.9)}
@@ -131,7 +156,7 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .set-h{align-self:flex-start;margin:12px 2px 0!important;font:700 11px var(--disp);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.5)!important}
 .sw small{display:block;margin-top:3px;font-size:12px;font-weight:500;line-height:1.3;color:rgba(255,255,255,.55);max-width:220px}
 .set-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;font:600 16px var(--font)}.set-row small{color:rgba(255,255,255,.6);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.set-row:active{transform:scale(.97)}
-.hm-slot,.hm-deck{width:min(86vw,400px,44vh)!important;height:min(86vw,400px,44vh)!important}.hm-chips{margin-top:auto!important}.hm-pg:nth-child(2){gap:0}.hm-core-btn .hm-t{text-shadow:0 0 6px rgba(0,0,0,.9),0 0 14px rgba(255,190,110,.9),0 0 30px rgba(255,120,60,.55)}.hm-camp .hm-tx small{white-space:normal}
+.hm-slot{width:min(86vw,400px,44vh)!important;height:min(86vw,400px,44vh)!important}.hm-chips{margin-top:auto!important}.hm-pg:nth-child(2){gap:0}.hm-core-btn .hm-t{text-shadow:0 0 6px rgba(0,0,0,.9),0 0 14px rgba(255,190,110,.9),0 0 30px rgba(255,120,60,.55)}.hm-camp .hm-tx small{white-space:normal}
 /* onglets */
 .hm-tabs{position:absolute;left:18px;right:18px;max-width:400px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);height:68px;border-radius:34px;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;z-index:3}
 .hm-ind{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px) / 5);border-radius:28px;background:linear-gradient(135deg,rgba(77,243,255,.34),rgba(255,79,216,.3));box-shadow:0 0 22px rgba(77,243,255,.3),inset 0 1px 0 rgba(255,255,255,.5);will-change:transform}
@@ -140,7 +165,7 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 /* monnaie */
 #s-title.hm .hm-pill{gap:8px;padding:0 16px 0 12px;font:800 15px/1 var(--disp);color:#fff}
 #s-title.hm .hm-pill .hm-gem{width:22px;height:22px;filter:drop-shadow(0 0 8px rgba(120,160,255,.8));animation:hm-gm 4s ease-in-out infinite}
-#s-title.hm .hm-pill b{color:#fff;text-shadow:0 0 12px rgba(120,200,255,.6);font-variant-numeric:tabular-nums}#s-title.hm .hm-pill span{font:600 10.5px var(--font);color:rgba(238,244,255,.6);letter-spacing:.04em}
+#s-title.hm .hm-pill b{color:#fff;text-shadow:0 0 12px rgba(120,200,255,.6);font-variant-numeric:tabular-nums}
 @keyframes hm-gm{50%{transform:rotate(-8deg) scale(1.08)}}
 #s-title.hm .hm-pill .hm-cv,#s-title.hm .hm-pill .hm-cz{display:flex;align-items:center;gap:6px}#s-title.hm .hm-pill .hm-sep{width:1px;height:22px;background:rgba(255,255,255,.18);margin:0 4px}#s-title.hm .hm-pill .hm-znb{background:linear-gradient(180deg,#f4ffb8,#9dff3a 50%,#3fdc4a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 6px rgba(110,255,60,.5))}
 #s-title.hm .hm-pill.pop{animation:hm-pop .7s cubic-bezier(.2,1.6,.4,1)}@keyframes hm-pop{30%{transform:scale(1.16);box-shadow:0 0 34px rgba(120,200,255,.8)}}
@@ -148,16 +173,31 @@ const CSS = `@keyframes hm-nbsw{from{opacity:.2;transform:translateY(4px)}to{opa
 .hm-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:22px;font:600 13px var(--font);white-space:nowrap;animation:hmh 1s cubic-bezier(.2,1.4,.3,1);transition:opacity .4s}.hm-hint.out{opacity:0}.hm-hint svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:hmw 1.6s ease-in-out infinite}
 @keyframes hmh{from{opacity:0;transform:translate(-50%,24px)}}@keyframes hmw{50%{transform:translateX(5px)}0%,100%{transform:translateX(-5px)}}
 .set-row span{white-space:nowrap}.set-row small{min-width:0}
-@media (max-width:359px){.hm-chip .hm-sbi{display:none}.hm-chip{padding:0 12px}.hm-chip .hm-t{font-size:11px}.hm-pill span{display:none}.hm-hd h2{font-size:26px}}
+@media (max-width:359px){.hm-chip .hm-sbi{display:none}.hm-chip{padding:0 12px}.hm-chip .hm-t{font-size:11px}.hm-hd h2{font-size:26px}}
 .hm-lv{position:absolute;right:70px;top:calc(env(safe-area-inset-top,0px) + 12px);width:46px;height:46px;border-radius:23px;padding:0;display:grid;place-items:center;z-index:2;font:900 14px var(--disp);color:#fff}
 .hm-lvr{position:absolute;inset:4px;border-radius:50%;background:conic-gradient(var(--c,#4df3ff) calc(var(--p,0) * 1%),rgba(255,255,255,.16) 0);-webkit-mask:radial-gradient(circle,transparent 57%,#000 60%);mask:radial-gradient(circle,transparent 57%,#000 60%)}.hm-lv b{position:relative}
 .hm-lv.hm-lvd::after{content:'';position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:#d6ff6a;box-shadow:0 0 10px rgba(160,255,90,.9)}
 .hm-pf,.hm-lv,.hm-pill,#s-title.hm #b-set2{z-index:6!important} /* la barre du haut passe au-dessus des pages (sinon le toucher part dans la page) */
 .hm-pf{position:absolute;right:122px;top:calc(env(safe-area-inset-top,0px) + 12px);height:46px;max-width:128px;padding:0 14px 0 6px;border-radius:23px;display:flex;align-items:center;gap:7px;z-index:2;color:#fff}.hm-pf b{font:800 12px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px}.hm-pfa{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);overflow:hidden}.hm-pfa svg{width:18px;height:18px}.hm-pfa canvas{width:30px!important;height:30px!important}@media (max-width:370px){.hm-pf{padding:0 6px;right:122px}.hm-pf b{display:none}}
 .hm-lvb{width:100%;height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}.hm-lvb i{display:block;height:100%;border-radius:5px}.hm-lvn{font-size:13px!important;line-height:1.45;color:rgba(255,255,255,.7)!important;text-align:left}
-.hm-tab span{font-size:10px!important}.hm-tab.dot::after{content:'';position:absolute;top:9px;right:calc(50% - 22px);width:9px;height:9px;border-radius:50%;background:#5dffc0;box-shadow:0 0 9px #5dffc0}
+/* Les soldes et les noms longs partagent la place disponible. */
+#s-title.hm .hm-toolbar{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);max-width:460px;margin:auto;display:flex;align-items:center;gap:7px;z-index:6}
+#s-title.hm .hm-toolbar>.gl{position:relative;inset:auto;flex:none;background:#17192ebd;border-color:#cdd4ff30;box-shadow:inset 0 1px 0 #ffffff17}
+.hm-toolbar>.gl::before{display:none}
+#s-title.hm .hm-toolbar .hm-pill{margin-right:auto;gap:4px;padding:0 8px;flex:none}
+#s-title.hm .hm-toolbar .hm-pill>button{min-width:40px;flex:1 0 auto;gap:4px;font:700 11px var(--font);height:44px;justify-content:center}
+#s-title.hm .hm-toolbar .hm-pill b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-toolbar .hm-pill svg,.hm-toolbar .hm-pill canvas,.hm-toolbar .hm-sep{flex:none}
+#s-title.hm .hm-toolbar .hm-pf{flex:0 1 auto;min-width:46px;padding:0 5px}
+.hm-toolbar .hm-pf b{padding-right:7px}
+.hm-toolbar .hm-pill>button:focus-visible{outline:2px solid #ffc0e4;border-radius:12px}
+#s-title.hm .hm-tabs{background-color:#101124bf;border-color:#cbcaff40;box-shadow:inset 0 1px 0 #ffffff2b,0 6px 26px #0005}
+#s-title.hm .hm-tabs::before{opacity:.26}
+.hm-tab{color:#c3c4db}.hm-tab span{font-size:11px!important;letter-spacing:0}
+@media(max-width:359px){.hm-tabs{left:10px;right:10px}.hm-tab span{font-size:10px!important}#s-title.hm .hm-toolbar{left:8px;right:8px;gap:5px}#s-title.hm .hm-toolbar .hm-pill{gap:2px;padding:0 4px}#s-title.hm .hm-toolbar .hm-pill>button{gap:2px;font-size:10px}}
+.hm-tab.dot::after{content:'';position:absolute;top:9px;right:calc(50% - 22px);width:9px;height:9px;border-radius:50%;background:#5dffc0;box-shadow:0 0 9px #5dffc0}
 .arming button{pointer-events:none!important;opacity:.4!important;filter:saturate(.4)}
-@media (prefers-reduced-motion:reduce){.hm-core-btn .hm-t,.hm-bh,.hm-gem{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.hm-core-btn .hm-t,.hm-gem{animation:none!important}}
 /* pages à contenu (Boutique, Codex, Défis) : toute la page défile d'un bord à l'autre (plus de cadre figé) ; en descendant, la barre du haut s'efface
    et la barre d'onglets se fait plus discrète ; en remontant, tout revient. Uniquement transform/opacity (carte graphique). */
 .hm-pg.hm-scr{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;justify-content:flex-start;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
@@ -251,7 +291,7 @@ const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return 
 // Décor : un trou noir en haut de l'écran, son disque d'accrétion, et un champ d'étoiles qui spirale vers lui (elles s'étirent en arcs
 // en s'approchant : la lumière est courbée). Un seul canvas, 30 images/s, à l'arrêt dès que l'écran n'est pas visible.
 // Saison du Givre : ciel glacé, aurore qui ondule, planète de glace à l'horizon, cristaux hexagonaux qui dérivent
-const WCSS = `html.winter .hm-bh,html.winter img[src$="hole.webp"]{filter:grayscale(1) brightness(1.1) sepia(1) hue-rotate(165deg) saturate(2.4) drop-shadow(0 0 22px rgba(150,215,255,.45))}
+const WCSS = `html.winter img[src$="hole.webp"]{filter:grayscale(1) brightness(1.1) sepia(1) hue-rotate(165deg) saturate(2.4) drop-shadow(0 0 22px rgba(150,215,255,.45))}
 html.winter .hm-cta{background:linear-gradient(135deg,#bfe9ff,#6fb8ef 55%,#9a8cff)!important;color:#08213d!important;box-shadow:0 8px 28px rgba(110,190,255,.45),inset 0 2px 0 rgba(255,255,255,.7)!important;text-shadow:none!important}
 html.winter .glass,html.winter .gl,html.winter .modal .card,html.winter .modal>div>.box{background:linear-gradient(160deg,rgba(225,242,255,.17),rgba(140,190,235,.07) 60%,rgba(200,230,255,.12))!important;border-color:rgba(205,236,255,.38)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -8px 18px rgba(170,220,255,.08),0 6px 22px rgba(0,10,30,.35)!important}
 html.winter h1,html.winter h2,html.winter .hm-t{text-shadow:0 0 14px rgba(170,225,255,.45)}
@@ -313,25 +353,22 @@ function space(cv, scr) {
   cv.classList.add('hm-sbase'); const bx = cv.getContext('2d', { alpha: false }); // la toile du fond = le décor fixe (garde la classe hm-space : le verre liquide la réfracte)
   const aur = document.createElement('canvas'); aur.className = 'hm-aur'; aur.hidden = true; cv.after(aur);
   const orb = make('div', 'hm-orb'); aur.after(orb); const snow = make('div', 'hm-snow'); orb.after(snow);
-  // Trou noir : l'image du logo (assets/hole.webp), posée sur le bouton Jouer ; elle respire doucement et glisse avec les pages.
-  const still = document.createElement('img'); still.className = 'hm-bh'; still.alt = ''; still.src = 'assets/hole.webp'; still.decoding = 'async'; const hole = make('div', 'hm-hole'), hw = make('div', 'hm-hw'); snow.after(hole); hole.append(hw); hw.append(still);
   let cx = 0, cy = 0, SZ = 340;
   const place = () => { // le trou noir se pose sur l'emplacement du bouton Jouer
     const sl = document.querySelector('.hm-deck'), r = sl && sl.getBoundingClientRect(); SZ = Math.min(W * 0.98, 440, sl && sl.clientWidth ? sl.clientWidth * 1.04 : 340);
     cx = W / 2; cy = r && r.height ? r.top + r.height / 2 : H * 0.3;
-    hw.style.width = hw.style.height = SZ + 'px'; hw.style.left = cx - SZ / 2 + 'px'; hw.style.top = cy - SZ / 2 + 'px';
     orb.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0) scaleY(.92)`;
   };
   const rings = () => { // 4 anneaux d'étoiles (arcs étirés près du centre : la lumière est courbée), chacun tourne à sa vitesse
     orb.textContent = ''; const U = H * 0.8, reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / 0.92 + 20;
-    const bands = [[0.1, 0.3, 11], [0.3, 0.55, 28], [0.55, 0.85, 64], [0.85, 1.45, 130]], col = WINTER ? '225,242,255' : '215,232,255', dpr = 1; // (résolution d'écran CSS, comme l'ancien fond : textures légères pour la carte graphique)
+    const bands = [[0.1, 0.3, 28], [0.3, 0.55, 48], [0.55, 0.85, 64], [0.85, 1.45, 130]], col = WINTER ? '225,242,255' : '215,232,255', dpr = 1; // (résolution d'écran CSS, comme l'ancien fond : textures légères pour la carte graphique)
     bands.forEach(([r0, r1, sec], k) => {
       const R = Math.min(r1 * U, reach); if (r0 * U > R) return; const c = document.createElement('canvas'), sz = Math.ceil(R * 2 + 8); c.width = Math.ceil(sz * dpr); c.height = c.width; c.style.width = c.style.height = sz + 'px'; c.style.left = c.style.top = -sz / 2 + 'px';
       c.style.animationDuration = k % 2 ? `${sec}s,${2.4 + k}s` : `${sec}s`; c.style.animationDelay = `-${(rnd(k * 9.1) * sec).toFixed(1)}s`;
       const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(sz / 2, sz / 2); x.lineCap = 'round';
       const n = Math.round(140 * ((r1 ** 1.4 - r0 ** 1.4) / (1.45 ** 1.4 - 0.1 ** 1.4)) + 6);
-      for (let i = 0; i < n; i++) { const r = r0 + rnd(k * 100 + i * 3.3) * (r1 - r0), rad = r * U; if (rad > R - 4) continue; const a = rnd(k * 77 + i) * TAU, z = 0.3 + rnd(k * 31 + i * 7) * 0.7, len = Math.min(0.5, 0.012 / (r * r)), al = (0.55 + 0.45 * rnd(i * 1.9)) * z * Math.min(1, (r - 0.1) * 12);
-        x.strokeStyle = `rgba(${col},${al.toFixed(2)})`; x.lineWidth = 1 + z; x.beginPath(); x.arc(0, 0, rad, a - len, a + 0.002); x.stroke(); }
+      for (let i = 0; i < n; i++) { const r = r0 + rnd(k * 100 + i * 3.3) * (r1 - r0), rad = r * U; if (rad > R - 4) continue; const a = rnd(k * 77 + i) * TAU, z = 0.3 + rnd(k * 31 + i * 7) * 0.7, len = Math.min(0.045, 0.001 / (r * r)), al = (0.55 + 0.45 * rnd(i * 1.9)) * z * Math.min(1, (r - 0.1) * 12);
+        x.strokeStyle = `rgba(${col},${al.toFixed(2)})`; x.lineWidth = 0.55 + z; x.beginPath(); x.arc(0, 0, rad, a - len, a + 0.002); x.stroke(); }
       orb.append(c);
     });
   };
@@ -348,6 +385,12 @@ function space(cv, scr) {
     bx.globalCompositeOperation = 'lighter'; const gl = (px, py, r, col) => { const g = bx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = g; bx.fillRect(px - r, py - r, r * 2, r * 2); };
     if (WINTER) gl(cx, cy, SZ * 0.45, 'rgba(140,200,255,.22)');
     else { gl(W * 0.12, H * 0.42, W * 0.75, 'rgba(40,120,255,.2)'); gl(W * 0.95, H * 0.62, W * 0.7, 'rgba(255,60,200,.16)'); gl(W * 0.3, H * 0.98, W * 0.6, 'rgba(255,170,50,.1)'); gl(cx, cy, SZ * 0.4, 'rgba(150,80,255,.26)'); }
+    // Champ d’étoiles fixe pour garder les libellés lisibles même en mouvement.
+    for (let i = 1; i < 215; i++) {
+      const px = rnd(i * 3.17) * W, py = rnd(i * 7.59) * H, r = rnd(i * 9.91) ** 4;
+      bx.fillStyle = 'rgba(217,222,255,' + (0.18 + r * 0.62) + ')';
+      bx.beginPath(); bx.arc(px, py, 0.45 + r * 0.61, 0, TAU); bx.fill();
+    }
     bx.globalCompositeOperation = 'source-over';
     aur.hidden = !WINTER; if (WINTER) { aur.width = Math.ceil(W / 3); aur.height = Math.ceil(H * 0.62 / 3); winterAurora(aur, W, H, 7); }
     rings(); if (snowOn !== WINTER) { snowOn = WINTER; flakes(); }
@@ -402,6 +445,8 @@ export function init(o = {}) {
   const lv = make('button', 'gl hm-lv hm-in', '<i class="hm-lvr"></i><b>1</b>'); lv.setAttribute('aria-label', 'Niveau'); lv.style.setProperty('--e', '.08s'); scr.append(lv);
   lv.addEventListener('click', () => { opts.sfx && opts.sfx(); if (opts.pass) opts.pass(); else levelModal(); });
   const pf = make('button', 'gl hm-pf hm-in', '<span class="hm-pfa"></span><b>Profil</b>'); pf.setAttribute('aria-label', 'Mon profil'); pf.style.setProperty('--e', '.12s'); scr.append(pf); pf.addEventListener('click', () => { opts.sfx && opts.sfx(); opts.openProfile && opts.openProfile(); });
+  const toolbar = make('div', 'hm-toolbar');
+  toolbar.append(...[stars, pf, lv, gear].filter(Boolean)); scr.append(toolbar);
   // pages
   pager = make('div', 'hm-pager'); const pg = PAGES.map(() => make('section', 'hm-pg')); pager.append(...pg);
   const head = (p, t, s) => p.append(make('div', 'hm-hd', `<h2>${t}</h2><p>${s}</p>`));
@@ -411,21 +456,22 @@ export function init(o = {}) {
   const place = (p, id, icon, d) => { const b = $(id); if (b) { row(b, icon); b.style.setProperty('--e', d); p.append(b); } };
   place(pg[0], '#b-rank', ICONS.rank, '.15s'); place(pg[0], '#b-duel', ICONS.duel, '.22s'); { const b = $('#b-profile'); if (b) b.style.display = 'none'; } // doublon du bouton Profil en haut
 
+  pg[1].classList.add('hm-play');
   // page centrale : le trou noir EST le bouton Jouer
   const logo = $('.logo', wrap); if (logo) { logo.textContent = 'CRITICAL'; logo.classList.add('hm-in'); }
   const tag = $('.tag', wrap); if (tag) tag.classList.add('hm-in');
-  const play = $('#b-mine') || $('#b-endless'), daily = $('#b-daily'), qb = $('#b-quests'), bz = $('#b-blitz');
+  const play = $('#b-mine') || $('#b-endless'), daily = $('#b-daily'), bz = $('#b-blitz');
   const rec = play && ($('#b-mine-s', play) || $('#b-endless-s', play));
   live = make('span', 'hm-live');
   const hid = make('div', 'hm-hid'); for (const b of [play, daily, bz, $('#b-shaker'), $('#b-sandbox')]) if (b) hid.append(b); scr.append(hid); // les boutons d'origine restent dans la page (câblage, textes mis à jour) mais cachés : l'astre central est le bouton
   // — modes : un astre par mode (key = astre du jeu, peint en direct) ; ajouter un mode = ajouter une ligne ici
   const MODES = [
-    { id: 'play', n: 'Univers', col: [190, 110, 255], btn: play, cta: 'Jouer', sub: () => (rec && rec.textContent) || 'Fusionne, monte de secteur, bats ton record', art: 'hole' },
-    { id: 'shaker', n: 'Shaker', col: [255, 120, 220], btn: $('#b-shaker'), cta: 'Secouer !', sub: () => 'Secoue ton téléphone : les astres valsent et fusionnent', key: '9:2', isNew: true },
-    { id: 'blitz', n: 'Blitz', col: [77, 243, 255], btn: bz, cta: 'Lancer le Blitz', sub: () => 'Cuve étroite · chrono · tempo jusqu\'à ×5', key: '9' },
-    { id: 'daily', n: 'Défi du jour', col: [255, 194, 71], btn: daily, cta: 'Relever le défi', sub: () => (daily && daily.querySelector('small') && daily.querySelector('small').textContent) || 'Une règle, tout le monde', key: '7', live: true },
-    { id: 'duel', n: 'Duel 1v1', col: [255, 106, 138], btn: pager.querySelector('#b-duel') || $('#b-duel'), cta: 'Choisir un duel', sub: () => 'Duel de cuve classé Elo · duel classique', key: '11' },
-    { id: 'sandbox', n: 'Bac à sable', col: [110, 170, 255], btn: $('#b-sandbox'), cta: 'Explorer', sub: () => 'Tous tes astres, sans limite', key: '12:2' },
+    { id: 'play', n: 'Univers', col: [255, 166, 159], btn: play, cta: 'Jouer', sub: () => rec?.textContent || 'Bats ton record sans limite de temps', hint: 'Sans chrono', art: 'hole' },
+    { id: 'shaker', n: 'Shaker', col: [255, 120, 220], btn: $('#b-shaker'), cta: 'Secouer', sub: 'Secoue ton téléphone pour fusionner', hint: 'Au mouvement', key: '5' },
+    { id: 'blitz', n: 'Blitz', col: [77, 243, 255], btn: bz, cta: 'Jouer', sub: 'Enchaîne les fusions avant la fin du chrono', hint: 'Contre la montre', key: '9' },
+    { id: 'daily', n: 'Défi du jour', col: [255, 194, 71], btn: daily, cta: 'Relever le défi', hint: 'Objectif commun', sub: () => (daily && daily.querySelector('small') && daily.querySelector('small').textContent) || 'Une règle, tout le monde', key: '7', live: true },
+    { id: 'duel', n: 'Duel 1v1', col: [255, 106, 138], btn: pager.querySelector('#b-duel') || $('#b-duel'), cta: 'Choisir le duel', sub: 'Choisis un duel classique ou classé', hint: 'Deux joueurs', key: '11' },
+    { id: 'sandbox', n: 'Bac à sable', col: [110, 170, 255], btn: $('#b-sandbox'), cta: 'Explorer', sub: 'Essaie tes astres sans score ni défaite', hint: 'Jeu libre', key: '12:2' },
   ].filter((m) => m.btn);
   const slot = make('div', 'hm-deck'), items = [], glows = [], N = MODES.length; let pos = 0, target = 0, sel = 0, anim = 0, paintAt = 0;
   const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -433,41 +479,94 @@ export function init(o = {}) {
     const g = make('div', 'hm-dg'); g.style.background = `radial-gradient(circle,rgba(${m.col.join(',')},.34),transparent 66%)`; glows.push(g); slot.append(g);
     const it = make('div', 'hm-it'); it.style.setProperty('--c', m.col.join(',')); const ib = make('div', 'hm-ib');
     if (m.art === 'hole') ib.append(holeArt());
-    else { const c = document.createElement('canvas'); c.dataset.key = m.key; m.cv = c; if (opts.paint) opts.paint(c, m.key, 200, false); ib.append(c); }
-    it.append(ib); if (m.live) it.append(live); it.setAttribute('role', 'button'); it.setAttribute('aria-label', m.n); items.push(it); slot.append(it);
+    else { const c = document.createElement('canvas'); c.dataset.key = m.key; m.cv = c; if (opts.paint) opts.paint(c, m.key, 200, false, true); ib.append(c); }
+    it.append(ib); if (m.live) it.append(live); it.setAttribute('aria-hidden', 'true'); items.push(it); slot.append(it);
   });
-  const info = make('div', 'hm-di'), nm = make('p', 'hm-dn'), ds = make('p', 'hm-ds'), cta = make('button', 'hm-cta'), dots = make('div', 'hm-dots'); dots.append(...MODES.map(() => make('i')));
-  info.append(nm, ds, cta); slot.append(dots);
+  const stage = make('div', 'hm-stage'), info = make('div', 'hm-di');
+  const nm = make('p', 'hm-dn'), ds = make('p', 'hm-ds'), actions = make('div', 'hm-actions');
+  const cta = make('button', 'hm-cta', '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2.8Q2 .4 4.3 1.6l9.2 5q2.3 1.4 0 2.8l-9.2 5Q2 15.6 2 13.2Z"/></svg><span></span>');
+  const modes = make('button', 'hm-modes', ico(ICONS.levels) + 'Modes');
+  modes.setAttribute('aria-haspopup', 'dialog');
+  nm.setAttribute('aria-live', 'polite');
+  const dots = make('div', 'hm-dots'); dots.append(...MODES.map(() => make('i')));
+  slot.tabIndex = 0; slot.setAttribute('role', 'button');
+  slot.insertAdjacentHTML('afterbegin', `<svg class="hm-orbits" aria-hidden="true" viewBox="0 0 360 360">
+    <circle cx="180" cy="180" r="169" stroke-dasharray="1 6" stroke-linecap="round"/>
+    <circle cx="180" cy="180" r="155" stroke-dasharray="201 46 12 230" transform="rotate(-23 180 180)"/>
+    <path class="hm-nodes" d="M85 34l1.5 6L92 42l-5.5 1.5L85 50l-1.5-6.5L78 42l5.5-2zM301 269l1.5 6 6 2-6 1.5-1.5 6-1.5-6-6-1.5 6-2z"/>
+  </svg>`);
+  stage.append(slot, dots); actions.append(cta, modes); info.append(nm, ds, actions);
   let laid = null; window.addEventListener('resize', () => { laid = null; });
-  const layout = () => { if (laid === pos) return; laid = pos; // (immobile : rien à recalculer) pile verticale en profondeur : o = écart à l'astre central (fractionnaire pendant le glissé) ; les voisins dépassent au-dessus et en dessous
+  const layout = () => { if (laid === pos) return; laid = pos; // (immobile : rien à recalculer) pile verticale en profondeur : o = écart à l'astre central (fractionnaire pendant le glissé)
     const S = slot.clientHeight || 300;
     items.forEach((it, i) => {
       const o = i - pos, a = Math.min(Math.abs(o), 2.2), s = 1 - 0.4 * Math.min(a, 1.4), oc = Math.max(-1.3, Math.min(1.3, o));
       const far = Math.abs(o) > 2.4; if (it.hidden !== far) it.hidden = far; if (far) { glows[i].style.opacity = '0'; return; }
-      it.style.transform = reduce ? `translate3d(0,${(o * S * 0.42).toFixed(1)}px,0) scale(${s.toFixed(3)})` : `translate3d(0,${(o * S * 0.31).toFixed(1)}px,${(-a * 150).toFixed(1)}px) rotateX(${(oc * 22).toFixed(1)}deg) scale(${s.toFixed(3)})`; it.style.opacity = (1 - 0.62 * Math.min(a, 1.4)).toFixed(2); const zi = String(20 - Math.round(a * 4)); if (it.style.zIndex !== zi) it.style.zIndex = zi; it.classList.toggle('on', Math.abs(o) < 0.5);
+      it.style.transform = reduce ? `translate3d(0,${(o * S * 0.42).toFixed(1)}px,0) scale(${s.toFixed(3)})` : `translate3d(0,${(o * S * 0.31).toFixed(1)}px,${(-a * 150).toFixed(1)}px) rotateX(${(oc * 22).toFixed(1)}deg) scale(${s.toFixed(3)})`; it.style.opacity = Math.max(0, 1 - a).toFixed(2); const zi = String(20 - Math.round(a * 4)); if (it.style.zIndex !== zi) it.style.zIndex = zi; it.classList.toggle('on', Math.abs(o) < 0.5);
       glows[i].style.opacity = Math.max(0, 1 - a * 1.3).toFixed(2);
     });
-    const hl = document.querySelector('.hm-hole'); if (hl) hl.style.display = 'none'; // le trou noir est maintenant l'astre du mode Univers
   };
-  const texts = () => { const m = MODES[sel]; nm.textContent = m.n; ds.textContent = typeof m.sub === 'function' ? m.sub() : m.sub; cta.textContent = m.cta; info.style.setProperty('--c', m.col.join(',')); dots.style.setProperty('--c', m.col.join(',')); dots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === sel)); };
+  const texts = () => {
+    const m = MODES[sel], resume = m.id === 'play' && rec?.dataset.resume === '1';
+    nm.textContent = m.n; ds.textContent = typeof m.sub === 'function' ? m.sub() : m.sub;
+    $('span', cta).textContent = resume ? 'Reprendre' : m.cta;
+    slot.setAttribute('aria-label', (resume ? 'Reprendre ' : 'Lancer ') + m.n);
+    for (const el of [info, dots, slot]) el.style.setProperty('--c', m.col.join(','));
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i === sel));
+  };
   deckTexts = texts;
   const select = (i, quiet) => { i = Math.max(0, Math.min(N - 1, i)); target = i; if (i !== sel) { sel = i; texts(); if (!quiet) { if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* sans vibration */ } } } if (!anim) anim = requestAnimationFrame(step); };
+  let deckVisible = true;
+  // Suspendre les dessins quand une autre page ou une partie masque le carrousel.
+  const wakeDeck = () => { if (!anim && deckVisible && !document.documentElement.classList.contains('mn-open')) anim = requestAnimationFrame(step); };
+  const screenChanges = new MutationObserver(wakeDeck);
+  for (const screen of [scr, document.documentElement]) screenChanges.observe(screen, { attributes: true, attributeFilter: ['class'] });
+  new IntersectionObserver(([entry]) => {
+    deckVisible = entry.isIntersecting;
+    wakeDeck();
+  }).observe(slot);
   function step(now) { // ressort vers l'astre visé ; l'astre central est repeint en direct (15 images/s)
     anim = 0; const dts = Math.min(0.05, ((now - (step.t || now)) / 1000) || 0.016); step.t = now; const d = target - pos; if (drag && drag.pt != null) { const pred = Math.max(-0.25, Math.min(N - 0.75, drag.pt + (drag.pv || 0) * Math.min(24, now - drag.pe))); pos += (pred - pos) * (reduce ? 1 : 1 - Math.pow(0.35, dts * 60)); } // pendant le glissé : l'astre glisse vers le doigt à chaque image (pas d'à-coups entre deux événements tactiles)
     else if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 1 - Math.pow(0.72, dts * 60)); } else if (!drag) pos = target;
-    layout(); const m = MODES[sel]; if (m.cv && opts.paint && now - paintAt > 66 && !drag && Math.abs(target - pos) < 0.01 && scr.classList.contains('on')) { paintAt = now; opts.paint(m.cv, m.key, 200, true); }
-    if (drag || Math.abs(target - pos) > 0.002 || (m.cv && scr.classList.contains('on') && !document.hidden)) anim = requestAnimationFrame(step);
+    layout();
+    const m = MODES[sel], liveArt = m.cv && opts.paint && deckVisible && !reduce && scr.classList.contains('on') && !document.documentElement.classList.contains('mn-open') && !picker.open;
+    if (liveArt && now - paintAt > 66 && !drag && Math.abs(target - pos) < 0.01) { paintAt = now; opts.paint(m.cv, m.key, 200, true, true); }
+    if (drag || Math.abs(target - pos) > 0.002 || liveArt) anim = requestAnimationFrame(step);
   }
-  // annonce des nouveautés : plusieurs messages qui défilent (pass, effets, boutique…) ; un toucher mène à la bonne page
-  const news = (opts.news && opts.news()) || [];
-  if (news.length) {
-    const nb = make('button', 'hm-newb', '<i>NEW</i><span><b></b><small></small></span><em>›</em>'); let ni = 0;
-    const show = () => { const n = news[ni % news.length]; nb.querySelector('b').textContent = n.t; nb.querySelector('small').textContent = n.s; nb.classList.remove('hm-nbs'); void nb.offsetWidth; nb.classList.add('hm-nbs'); };
-    nb.addEventListener('click', () => { const n = news[ni % news.length]; if (n.go) n.go(); }); show(); setInterval(() => { if (!document.hidden) { ni++; show(); } }, 4200);
-    setTimeout(() => { const tg = document.querySelector('#s-title .tag'); if (tg && tg.parentElement) tg.after(nb); else if (slot.parentElement) slot.before(nb); }, 0);
-  }
+  // Un accès direct à chaque mode, sans parcourir le carrousel ni lancer la partie.
+  const picker = make('dialog', 'hm-picker');
+  picker.setAttribute('aria-labelledby', 'hm-picker-title');
+  picker.innerHTML = '<header><h2 id="hm-picker-title">Modes de jeu</h2><button class="hm-dismiss" aria-label="Fermer">' + ico('<path d="M6 6l12 12M6 18L18 6"/>') + '</button></header>';
+  const grid = make('div', 'hm-grid'); picker.append(grid); document.body.append(picker);
+  picker.addEventListener('close', wakeDeck);
+  $('.hm-dismiss', picker).onclick = () => picker.close();
+  picker.addEventListener('click', e => {
+    if (e.target !== picker) return;
+    const r = picker.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) picker.close();
+  });
+  modes.onclick = () => {
+    if (!grid.children.length) MODES.forEach((m, i) => {
+      const choice = make('button', 'hm-choice', ico(ICONS.goal));
+      choice.style.setProperty('--c', m.col.join(','));
+      const art = make(m.art === 'hole' ? 'img' : 'canvas', 'hm-mini');
+      if (m.art === 'hole') { art.alt = ''; art.src = 'assets/hole.webp'; }
+      else if (opts.paint) opts.paint(art, m.key, 100, false);
+      choice.append(art, make('b', '', m.n), make('small', '', m.hint));
+      choice.onclick = () => { picker.close(); pos = i; select(i); layout(); cta.focus({ preventScroll: true }); };
+      grid.append(choice);
+    });
+    [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === sel)));
+    picker.showModal();
+  };
   const launch = () => { const m = MODES[sel]; if (opts.sfx) opts.sfx(); if (m.btn) m.btn.click(); };
   cta.addEventListener('click', launch);
+  slot.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') select(sel + (e.key === 'ArrowUp' ? -1 : 1));
+    else if (e.key === 'Enter' || e.key === ' ') launch();
+    else return;
+    e.preventDefault();
+  });
   // — geste : l'axe est décidé dès les premiers pixels (vertical favorisé) et verrouillé jusqu'à la fin du geste.
   // Vertical = astres ; horizontal = pages, pilotées ici par un ressort interrompable : on peut commencer un geste vertical pendant qu'une page finit de se poser,
   // ou reprendre la page en plein mouvement. Le défilement natif (doigt hors de l'astre) reprend la main sans à-coup.
@@ -496,26 +595,23 @@ export function init(o = {}) {
       if (e.type === 'pointercancel') to = Math.max(0, Math.min(last, Math.round(cur))); pgGo(to); return;
     }
     if (e.type === 'pointercancel') { select(sel); return; }
-    if (!d.moved) { // simple toucher : l'astre central se lance, un voisin devient l'astre central
-      const r = slot.getBoundingClientRect(), y = e.clientY - (r.top + r.height / 2), o = Math.round(y / (r.height * 0.31)), i = Math.max(0, Math.min(N - 1, Math.round(pos) + o)); if (o === 0 || i === Math.round(pos)) launch(); else select(i); return;
-    }
+    if (!d.moved) { launch(); return; }
     const fling = Math.max(-3, Math.min(3, (-d.v * 240) / STEP())); select(Math.round((d.pt != null ? d.pt : pos) + (Math.abs(d.v) > 0.25 ? fling + Math.sign(fling) * 0.35 : 0))); // élan : plus le geste est rapide, plus on va loin (jusqu'à 3 modes)
   };
   slot.addEventListener('pointerup', end); slot.addEventListener('pointercancel', end);
-  slot.addEventListener('pointerdown', () => { const hl = document.querySelector('.hm-hole'); if (hl) hl.classList.add('press'); }); ['pointerup', 'pointercancel'].forEach((ev) => slot.addEventListener(ev, () => { const hl = document.querySelector('.hm-hole'); if (hl) hl.classList.remove('press'); }));
-  texts(); requestAnimationFrame(() => { layout(); anim = requestAnimationFrame(step); });
-  // — événement en cours : pastille qui rebondit en continu au-dessus du sélecteur de modes
-  const evb = make('button', 'gl hm-ev hm-in', '<span class="hm-evi">✦</span><span class="hm-evt"><b></b><small></small></span>'); evb.hidden = true; evb.setAttribute('aria-label', 'Événement en cours'); evb.addEventListener('click', () => { opts.sfx && opts.sfx(); opts.event && opts.event.open(); });
+  texts(); wakeDeck();
+  // L’événement éventuel conserve sa place au-dessus de l’astre.
+  const evb = make('button', 'gl hm-ev', '<span class="hm-evi">✦</span><span class="hm-evt"><b></b><small></small></span>'); evb.hidden = true; evb.setAttribute('aria-label', 'Événement en cours'); evb.addEventListener('click', () => { opts.sfx && opts.sfx(); opts.event && opts.event.open(); });
   evUpdate = () => { const i = opts.event && opts.event.info(); if (!i || !i.active) { evb.hidden = true; return; } evb.hidden = false; $('b', evb).textContent = i.name.toUpperCase(); const l = i.left, d = Math.floor(l / 86400000), hh = Math.floor(l % 86400000 / 3600000); $('small', evb).textContent = `${Math.floor(i.pct)} % · ${d ? d + ' j ' + hh + ' h' : hh + ' h ' + String(Math.floor(l % 3600000 / 60000)).padStart(2, '0')}`; };
   if (opts.event) { const chk = () => opts.event.check().then(evUpdate).catch(() => {}); chk(); setInterval(chk, 60000); }
-  pg[1].append(...[logo, tag, evb, slot, info].filter(Boolean));
+  pg[1].append(...[logo, tag, evb, stage, info].filter(Boolean));
   wrap.remove(); menu.remove(); scr.append(pager);
 
-  // barre d'onglets : l'indicateur suit le doigt (variable --p = position de la page, 0 à 2)
+  // L’indicateur de la barre d’onglets suit le doigt.
   const tabs = make('nav', 'gl hm-tabs hm-in', '<i class="hm-ind"></i>'); tabs.setAttribute('aria-label', 'Navigation');
   PAGES.forEach(([n, ic], i) => { const b = make('button', 'hm-tab', ico(ic) + `<span>${n}</span>`); b.addEventListener('click', () => tapGo(i)); tabs.append(b); });
   scr.append(tabs);
-  const hole = $('.hm-hole', scr), ind = $('.hm-ind', tabs), tb = [...tabs.querySelectorAll('.hm-tab')]; let cur = 1, tick = 0, shown = ''; tb[1].classList.add('on');
+  const ind = $('.hm-ind', tabs), tb = [...tabs.querySelectorAll('.hm-tab')]; let cur = 1, tick = 0, shown = ''; tb[1].classList.add('on'); tb[1].setAttribute('aria-current', 'page');
   // couleur de chaque onglet : Social or, Jouer violet, Boutique vert ZN, Codex cyan, Défis rose
   const TC = [['255,194,71', '255,120,60'], ['190,110,255', '255,79,216'], ['120,255,90', '30,200,140'], ['77,243,255', '90,120,255'], ['255,106,170', '255,170,80']];
   ind.innerHTML = TC.map(([a, b]) => `<i style="--c:${a};--c2:${b}"></i>`).join(''); const IL = [...ind.children];
@@ -529,7 +625,7 @@ export function init(o = {}) {
     ind.style.transform = `translate3d(${xi.toFixed(1)}px,0,0) scale(${(1 + 0.32 * st).toFixed(3)},${(1 - 0.12 * st).toFixed(3)})`; // s'étire entre deux onglets, comme une goutte
     for (let k = 0; k < tb.length; k++) { const o = Math.round(Math.max(0, 1 - Math.abs(q - k)) * 100) / 100; if (o !== LO[k]) { LO[k] = o; IL[k].style.opacity = o; TL[k].style.opacity = o; } }
   };
-  let onIdx = 1; const setOn = (n) => { if (n === onIdx) return; onIdx = n; tb.forEach((b, i) => b.classList.toggle('on', i === n)); LT.forEach((b, i) => b.classList.toggle('on', i === n)); };
+  let onIdx = 1; const setOn = (n) => { if (n === onIdx) return; onIdx = n; tb.forEach((b, i) => { b.classList.toggle('on', i === n); if (i === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); LT.forEach((b, i) => b.classList.toggle('on', i === n)); };
   // toucher une icône : la pastille glisse d'elle-même jusqu'à l'onglet (ressort), indépendamment des pages ; la page arrive depuis sa voisine
   // (jamais en traversant les pages du milieu : elles se dessinaient toutes au passage et faisaient chuter les images/s)
   const GL = { on: false, x: 0, v: 0, to: 0, raf: 0, t: 0 };
@@ -548,14 +644,13 @@ export function init(o = {}) {
     if (Math.abs(to - pagePos) > 1) { pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; pager.scrollLeft = (to - Math.sign(to - from)) * w; } // on part de la page voisine
     pgGo(to);
   };
-  const go = () => { // une seule mise à jour par image, uniquement sur le trou noir et l'indicateur (pas de variables CSS : elles recalculaient tout l'écran)
-    tick = 0; const w = pager.clientWidth || 1, p = pager.scrollLeft / w, n = Math.round(p); pagePos = p; // le fond étoilé ralentit à 15 images/s hors de la page Jouer (étoiles très lentes : invisible)
-    hole.style.opacity = Math.max(0, 1 - Math.abs(p - 1) * 1.5).toFixed(3); hole.style.transform = `translate3d(${((1 - p) * 34).toFixed(1)}vw,0,0) rotate(${((1 - p) * 26).toFixed(1)}deg)`;
+  const go = () => { // une seule mise à jour par image
+    tick = 0; const w = pager.clientWidth || 1, p = pager.scrollLeft / w, n = Math.round(p); pagePos = p;
     if (!TW) measure(); const N5 = tb.length, q = Math.max(0, Math.min(N5 - 1, p)), i0 = Math.min(N5 - 2, Math.floor(q)), f = q - i0, xi = TX.length ? TX[i0] + (TX[i0 + 1] - TX[i0]) * f : q * TW, st = Math.sin(Math.PI * f) * (reduce ? 0 : 1);
     if (!GL.on) { indX = xi; drawInd(q, xi, st); if (LN.run === 0 && LN.L > 0) lensKick(); }
     if (n !== cur) { cur = n; if (!GL.on) setOn(n); syncBar(); }
     const vis = pg.map((_, i) => Math.abs(p - i) < 0.999 ? 1 : 0).join(''); // pages hors de l'écran : leurs animations se mettent en pause (elles coûtaient plus que tout le reste)
-    if (vis !== shown) { shown = vis; pg.forEach((el, i) => el.classList.toggle('hm-off', vis[i] === '0')); hole.classList.toggle('hm-off', vis[1] === '0'); }
+    if (vis !== shown) { shown = vis; pg.forEach((el, i) => el.classList.toggle('hm-off', vis[i] === '0')); }
   };
   pager.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(go); }, { passive: true });
   // barre du haut qui s'efface quand on descend dans une page à contenu (voir .hm-scr)
@@ -644,23 +739,30 @@ export function update(o = {}) {
   if (document.documentElement.classList.contains('mn-open')) { pendUp = o; return; } pendUp = null; doUpdate(o);
 }
 new MutationObserver(() => { if (pendUp && !document.documentElement.classList.contains('mn-open')) update(pendUp); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+const compactBalance = new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 });
+function showBalance(el, value, unit) {
+  const full = value.toLocaleString('fr-FR');
+  el.textContent = value >= 10000 ? compactBalance.format(value).replace(/\s/g, '') : full;
+  el.parentElement.setAttribute('aria-label', full + ' ' + unit);
+  el.parentElement.title = full + ' ' + unit;
+}
 function doUpdate({ dust = 0, daily = null, codex = 0, themes = null, level = null, goals = null } = {}) {
-  if (col) col.refresh(); if (shop) shop.refresh(); if (chp) { chp.refresh(); const t = qa('.hm-tab').pop(); if (t) t.classList.toggle('dot', chp.count() > 0); }
-  const lv = $('.hm-lv'); if (lv && level) { lv.style.setProperty('--p', Math.round(level.pct * 100)); lv.style.setProperty('--c', `rgb(${level.col.join(',')})`); $('b', lv).textContent = level.level; lv.classList.toggle('hm-lvd', !!level.pass); }
+  if (col) col.refresh(); if (shop) shop.refresh(); if (chp) { chp.refresh(); const t = qa('.hm-tabs > .hm-tab').pop(); if (t) t.classList.toggle('dot', chp.count() > 0); }
+  const lv = $('.hm-lv'); if (lv && level) { lv.setAttribute('aria-label', 'Niveau ' + level.level + ', Pass astral'); lv.style.setProperty('--p', Math.round(level.pct * 100)); lv.style.setProperty('--c', `rgb(${level.col.join(',')})`); $('b', lv).textContent = level.level; lv.classList.toggle('hm-lvd', !!level.pass); }
   const sub = (id, t) => { const e = $(id + ' small'); if (e && t) e.textContent = t; };
   sub('#b-codex', codex ? `${codex} découverte${codex > 1 ? 's' : ''}` : 'Fusionne pour découvrir'); if (themes) sub('#b-themes', `${themes[0]} sur ${themes[1]} possédés`); sub('#b-rank', 'Mondial et défi du jour'); sub('#b-profile', 'Ton astre, ta vitrine, ta devise');
   const p = $('#t-stars');
   if (p) {
     if (!p.querySelector('.hm-znb')) { // deux monnaies : Voidium (toucher = « Mon Voidium ») et ZN (toucher = Boutique) ; un seul écouteur
-      p.innerHTML = '<span class="hm-cv">' + GEM + '<b class="hm-eclats">0</b></span><i class="hm-sep"></i><span class="hm-cz"><b class="hm-znb">0</b></span>'; $('.hm-cz', p).prepend(ZN.icon(22));
+      p.innerHTML = '<button class="hm-cv">' + GEM + '<b class="hm-eclats">0</b></button><i class="hm-sep"></i><button class="hm-cz"><b class="hm-znb">0</b></button>'; $('.hm-cz', p).prepend(ZN.icon(22));
       p.addEventListener('click', (ev) => { opts.sfx && opts.sfx(); if (ev.target.closest('.hm-cz')) { if (opts.goShop) opts.goShop(); } else if (opts.economy) opts.economy(); });
-      ZN.onChange(() => { const z = $('.hm-znb', p); if (z) z.textContent = ZN.balance().toLocaleString('fr-FR'); });
+      ZN.onChange(() => { const z = $('.hm-znb', p); if (z) showBalance(z, ZN.balance(), 'ZN'); });
     }
-    $('.hm-znb', p).textContent = ZN.balance().toLocaleString('fr-FR');
+    showBalance($('.hm-znb', p), ZN.balance(), 'ZN');
     const n = Math.round(dust), el = $('.hm-eclats', p); cancelAnimationFrame(dustRaf);
-    if (shownDust === null || document.hidden) { shownDust = n; el.textContent = n.toLocaleString('fr-FR'); }
+    if (shownDust === null || document.hidden) { shownDust = n; showBalance(el, n, 'Voidium'); }
     else if (shownDust !== n) { const from = shownDust, t0 = performance.now(); p.classList.remove('pop'); void p.offsetWidth; if (n > from) p.classList.add('pop');
-      const step = (t) => { const k = Math.min(1, (t - t0) / 900); shownDust = Math.round(from + (n - from) * (1 - (1 - k) ** 3)); el.textContent = shownDust.toLocaleString('fr-FR'); if (k < 1) dustRaf = requestAnimationFrame(step); }; dustRaf = requestAnimationFrame(step); }
+      const step = (t) => { const k = Math.min(1, (t - t0) / 900); shownDust = Math.round(from + (n - from) * (1 - (1 - k) ** 3)); showBalance(el, shownDust, 'Voidium'); if (k < 1) dustRaf = requestAnimationFrame(step); }; dustRaf = requestAnimationFrame(step); }
   }
   const d = $('#b-daily small'); if (d && daily) { d.textContent = daily.done ? 'Réussi aujourd\'hui' : 'Nouveau défi'; if (live) live.style.display = daily.done ? 'none' : ''; }
   deckTexts(); evUpdate();

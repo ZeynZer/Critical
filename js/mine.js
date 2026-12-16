@@ -1184,6 +1184,12 @@ function tutorial() {
 }
 
 function saveRun() { try { if (G && !G.nop && !ended && !G.over && G.drops > 0 && !G.chal && !G.blitz && !G.shaker && tut < 0) localStorage.setItem(RUN, JSON.stringify(G)); } catch (e) { /* stockage plein : tant pis */ } }
+function savedRun() {
+  try {
+    const run = JSON.parse(localStorage.getItem(RUN) || 'null');
+    return run && Array.isArray(run.bodies) && Array.isArray(run.log) && !run.over ? run : null;
+  } catch { return null; }
+}
 const dropRun = () => { try { localStorage.removeItem(RUN); } catch (e) { /* ignore */ } };
 function rankLine(r) { const e = $('#mn-rk'); if (e) e.textContent = r ? `${G && G.blitz ? 'Classement Blitz' : 'Classement mondial'} : n° ${fmt(r.rank)} sur ${fmt(r.total)}` : H.online() && !H.named() ? 'Choisis un pseudo pour entrer dans le classement mondial.' : ''; }
 const teleRun = (m, x) => H.tele({ m, s: G.score | 0, t: G.maxTier | 0, x: G.depth + 1, d: Math.round(G.t), n: G.drops | 0, o: !!G.over, f: fpsT > 1 ? Math.round(fpsN / fpsT) : 0, ...x }); // statistiques anonymes
@@ -1437,7 +1443,16 @@ export function paintCard(c, key, px) { // astre net à grande taille (cartes de
 }
 export const ghostOn = () => !!sv.ghost;
 export const setGhost = (v) => { sv.ghost = !!v; save(); };
-function refreshTitle() { const s = $('#b-mine-s'); if (s) s.textContent = sv.best ? `Record ${fmt(sv.best)} · secteur ${sv.depth}` : 'Touche pour commencer'; H.refresh(); }
+function refreshTitle() {
+  const s = $('#b-mine-s');
+  if (s) {
+    const run = savedRun();
+    s.dataset.resume = run ? '1' : '0';
+    s.textContent = run ? `${fmt(run.score)} pts · secteur ${run.depth + 1}`
+      : sv.best ? `Record ${fmt(sv.best)} · secteur ${sv.depth}` : 'Bats ton record sans limite de temps';
+  }
+  H.refresh();
+}
 export const busy = () => isOpen;
 // Préchauffage, pendant l'écran « Zeyn's Games » : polices du jeu chargées, moteur physique déjà « rodé » (le navigateur optimise
 // le code qui a déjà tourné), par petits morceaux pour ne pas gêner l'animation. Avant, ce rodage se faisait pendant la première partie.
@@ -1452,12 +1467,12 @@ export const stats = () => ({ ...sv });
 export { showCodex as openCodex };
 export function open(fresh) { // fresh : on va lancer autre chose qu'une partie normale (défi du jour)
   isOpen = true; sprites.clear(); $('#mn').classList.add('on'); document.documentElement.classList.add('mn-open'); lowFx = (navigator.hardwareConcurrency || 4) <= 4;
-  G = null; let old = null; try { old = JSON.parse(localStorage.getItem(RUN) || 'null'); } catch (e) { /* ignore */ }
+  G = null; const old = fresh === true ? null : savedRun();
   resize(); if (REALON) REAL.warm(); else for (let t = 0; t <= F.MAX_TIER; t++) { try { sprite(t, 0); } catch (e) { /* ignore */ } } // tous les astres préparés d'avance : plus d'à-coup quand un nouveau rang apparaît
   tut = -1; $('#mn').classList.remove('tut');
   if (fresh === true) { /* l'appelant crée sa partie */ }
   else if (!sv.tut) { newRun(7); tut = 0; $('#mn').classList.add('tut'); } // première fois : partie guidée
-  else if (old && Array.isArray(old.bodies) && Array.isArray(old.log) && !old.over) { newRun(1, true); G = old; G.ev = []; shown = G.score; texB = makeTex(G.depth); H.toast('Partie reprise'); }
+  else if (old) { newRun(1, true); G = old; G.ev = []; shown = G.score; texB = makeTex(G.depth); H.toast('Partie reprise'); }
   else newRun();
   last = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
 }
