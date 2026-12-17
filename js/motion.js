@@ -142,23 +142,33 @@ export function installPanelMotion(home) {
       }
     }
     opening?.cancel();
-    if (reduced.matches || !CSS.supports('clip-path','circle(1px)')) return;
+    if (reduced.matches) return;
 
+    // Déploiement depuis le bouton, uniquement en transform/opacity (carte graphique) : l'ancienne découpe en cercle (clip-path)
+    // faisait redessiner tout le panneau et son fond flouté à chaque image — saccade marquée à la première ouverture.
     const box = button.getBoundingClientRect();
     const x = box.left + box.width/2, y = box.top + box.height/2;
-    const radius = Math.hypot(Math.max(x,innerWidth-x), Math.max(y,innerHeight-y)) + 2;
-    const circle = r => 'circle('+r+'px at '+x+'px '+y+'px)';
-    const timing = {duration:420, easing:'cubic-bezier(.27,.06,.17,1)'};
-    // Découper directement le panneau, sans capture ni canvas par image.
-    const wave = panel.animate([
-      {clipPath:circle(Math.min(box.width,box.height)/2)},
-      {clipPath:circle(radius)}
-    ], timing);
+    const timing = {duration:440, easing:'cubic-bezier(.2,.9,.22,1)'};
+    let wave;
+    if (content && content !== panel) {
+      const r = content.getBoundingClientRect(), dx = x - (r.left + r.width/2), dy = y - (r.top + r.height/2);
+      const k = Math.max(.12, Math.min(.4, box.width / (r.width || 1)));
+      wave = panel.animate([{opacity:0},{opacity:1}], {duration:260, easing:'ease-out'});
+      content.animate([
+        {transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+k+')', opacity:0},
+        {opacity:1, offset:.35},
+        {transform:'none', opacity:1}
+      ], timing);
+    } else {
+      // panneau plein écran (pass, événement…) : il grandit depuis le bouton
+      panel.style.transformOrigin = x+'px '+y+'px';
+      wave = panel.animate([
+        {transform:'scale(.18)', opacity:0},
+        {opacity:1, offset:.4},
+        {transform:'none', opacity:1}
+      ], timing);
+    }
     opening = wave;
-    if (content) content.animate([
-      {transform:'translateY('+(y-innerHeight/2)*.05+'px) scale(.97)'},
-      {transform:'none'}
-    ], timing);
     // Les zones pas encore recouvertes ne doivent pas ouvrir un second panneau.
     home.classList.add('hm-opening');
     const clear = () => {

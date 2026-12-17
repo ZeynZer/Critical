@@ -133,7 +133,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 
 /* Le nom reste lisible sur fond noir jusqu'à ce que l'accueil soit prêt. */
 #splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:#000}
-#splash b{white-space:nowrap;color:#f8f8fc;font:600 clamp(21px,6.6vw,34px)/1.6 var(--font);letter-spacing:.1em;padding-left:.1em}
+#splash b{white-space:nowrap;color:#eef4ff;font:500 22px/1.6 var(--font);letter-spacing:.42em;padding-left:.42em} /* même police que l'ancien écran « Appuie pour jouer » : fine, lettres très espacées */
 .word-dust,.word-dust canvas{position:absolute;pointer-events:none}
 .word-dust canvas{top:0;opacity:0}
 @media(prefers-reduced-motion:no-preference){

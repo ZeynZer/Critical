@@ -88,13 +88,28 @@ export const ZN_DEF = (() => {
   return C.norm(d);
 })();
 const N = 48, P = 3.2; // 48 images sur 3,2 s : la rotation (112,5 °/s) et la dérive bouclent exactement
-const strips = new Map();
-function strip(px) { // une bande de N images pour une taille donnée (en pixels CSS)
-  const dpr = Math.min(2, window.devicePixelRatio || 1), s = Math.ceil(px * dpr * 1.5), key = s; let u = strips.get(key); if (u) return u;
-  const c = document.createElement('canvas'); c.width = s * N; c.height = s; const x = c.getContext('2d');
-  for (let i = 0; i < N; i++) C.draw(x, ZN_DEF, s * i + s / 2, s / 2, s / 2 / 1.5, (i / N) * P, { max: Math.min(220, s), q: 'lo' });
-  u = c.toDataURL('image/png'); strips.set(key, u); return u;
+// Rien de lourd au moment où une page s'ouvre : chaque image est dessinée par petits morceaux pendant les temps morts
+// (requestIdleCallback), puis encodée hors du fil principal (toBlob). D'abord une image fixe, puis la bande animée.
+const frames = new Map(), strips = new Map(); // clé (taille en pixels réels) → { url, wait: [] }
+const jobs = []; let jobOn = false;
+const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 400 }) : (f) => setTimeout(() => f({ timeRemaining: () => 8 }), 16);
+function pump(dl) {
+  const t0 = performance.now();
+  while (jobs.length && (performance.now() - t0 < 6) && (!dl || dl.timeRemaining() > 2 || performance.now() - t0 < 1)) { if (jobs[0]()) jobs.shift(); }
+  if (jobs.length) idle(pump); else jobOn = false;
 }
+function job(f) { jobs.push(f); if (!jobOn) { jobOn = true; idle(pump); } }
+const sizeOf = (px) => Math.ceil(px * Math.min(2, window.devicePixelRatio || 1) * 1.5);
+function done(e, c) { const fin = (u) => { e.url = u; for (const f of e.wait.splice(0)) f(u); };
+  if (c.toBlob) c.toBlob((b) => fin(b ? URL.createObjectURL(b) : c.toDataURL('image/png')), 'image/png'); else fin(c.toDataURL('image/png')); }
+function want(map, s, n, cb) { // n = 1 (image fixe) ou N (bande)
+  let e = map.get(s); if (e) { if (e.url) cb(e.url); else e.wait.push(cb); return; }
+  e = { url: null, wait: [cb] }; map.set(s, e);
+  const c = document.createElement('canvas'); c.width = s * n; c.height = s; const x = c.getContext('2d'); let i = 0;
+  C.baked(ZN_DEF.layers, 128, () => job(() => { C.draw(x, ZN_DEF, s * i + s / 2, s / 2, s / 2 / 1.5, (i / N) * P, { max: Math.min(220, s), q: 'lo' }); if (++i < n) return false; done(e, c); return true; }));
+}
+export function warm(px) { const s = sizeOf(px); want(frames, s, 1, () => {}); if (px >= 40) want(strips, s, N, () => {}); }
+setTimeout(() => { for (const p of [22, 18, 26, 16, 20, 30, 64, 54]) warm(p); }, 2500); // tailles courantes préparées en avance
 let cssOn = false;
 function css() {
   if (cssOn) return; cssOn = true; const st = document.createElement('style');
@@ -104,7 +119,7 @@ function css() {
 @keyframes zn-run{to{transform:translate3d(-100%,0,0)}}
 @keyframes zn-jel{0%,100%{transform:scale(1,1)}25%{transform:scale(1.05,.95)}50%{transform:scale(.97,1.04)}75%{transform:scale(1.03,.98)}}
 .zn-n{font-family:var(--disp);font-weight:900;background:linear-gradient(180deg,#f4ffb8 0%,#9dff3a 45%,#28c43a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(110,255,60,.55))}
-.zn-i.st>span,.zn-i.st img{animation:none;will-change:auto}
+.zn-i.st>span,.zn-i.st img,.zn-i.one img{animation:none;will-change:auto}.zn-i.one img{width:100%}.zn-i.one>span{animation:none}
 @media (prefers-reduced-motion:reduce){.zn-i>span,.zn-i img{animation:none}}`;
   document.head.append(st);
 }
@@ -113,8 +128,9 @@ function css() {
 export function icon(px = 22, live = px >= 40) {
   css(); const w = document.createElement('i'); w.className = 'zn-i' + (live ? '' : ' st'); w.style.width = w.style.height = px + 'px'; w.setAttribute('aria-hidden', 'true');
   const box = document.createElement('span'), img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; box.append(img); w.append(box);
-  const go = () => { try { img.src = strip(px); } catch (e) { /* ignore */ } };
-  if (strips.has(Math.ceil(px * Math.min(2, window.devicePixelRatio || 1) * 1.5))) go(); else setTimeout(go, 0);
+  const s = sizeOf(px); w.classList.add('one');
+  want(frames, s, 1, (u) => { if (w.classList.contains('one')) img.src = u; });
+  if (live) want(strips, s, N, (u) => { img.src = u; w.classList.remove('one'); });
   return w;
 }
 export function amount(n, px = 18) { // « [goutte] 1 250 ZN »

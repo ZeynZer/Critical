@@ -10,11 +10,20 @@ const gameSession = () => { try { if (navigator.audioSession) navigator.audioSes
 gameSession();
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 
-function impulse(sec) {
-  const len = (ctx.sampleRate * sec) | 0, b = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.6; }
-  return b;
+// Écho (réverbération) : ≈ 180 000 valeurs à calculer. Fait au premier son, ça figeait l'écran (≈ 90 ms dans nos mesures) pile pendant
+// l'ouverture du premier panneau. On le prépare donc à l'avance, par petits morceaux, quand le téléphone ne fait rien (fréquence 48 kHz,
+// la plus courante sur téléphone ; ailleurs, calcul différé juste après le geste).
+const IR_SEC = 1.9, IR_RATE = 48000; let irPre = null;
+function irFill(rate, done) { // remplit deux canaux par tranches de ~8 ms
+  const len = (rate * IR_SEC) | 0, ch = [new Float32Array(len), new Float32Array(len)]; let i = 0;
+  const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 16));
+  const work = (dl) => { const end = performance.now() + Math.max(4, Math.min(8, dl.timeRemaining())); while (i < len && performance.now() < end) { for (let k = 0; k < 4096 && i < len; k++, i++) { const e = (1 - i / len) ** 2.6; ch[0][i] = (Math.random() * 2 - 1) * e; ch[1][i] = (Math.random() * 2 - 1) * e; } } if (i < len) idle(work); else done(ch); };
+  idle(work);
 }
+setTimeout(() => irFill(IR_RATE, (ch) => { irPre = ch; if (ctx && verb && !verb.buffer && ctx.sampleRate === IR_RATE) setIR(ch); }), 2500);
+// poser l'écho coûte ≈ 50 ms (préparation de la convolution) : jamais pendant le geste qui ouvre un panneau, seulement au repos
+const later = (f) => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : f()), 900);
+function setIR(ch) { try { const b = ctx.createBuffer(2, ch[0].length, ctx.sampleRate); b.copyToChannel(ch[0], 0); b.copyToChannel(ch[1], 1); verb.buffer = b; } catch (e) { /* ignore */ } }
 
 /* ---------- déblocage automatique du son (iPhone, PWA comprise) ----------
    iOS ne laisse démarrer le son que dans un VRAI geste (touchend / click / pointerup, pas pointerdown).
@@ -35,7 +44,7 @@ function build() {
   master.connect(fade); fade.connect(comp); comp.connect(ctx.destination);
   sfx = ctx.createGain(); sfx.connect(master);
   mus = ctx.createGain(); mus.gain.value = 0.55; mus.connect(master);
-  verb = ctx.createConvolver(); verb.buffer = impulse(1.9);
+  verb = ctx.createConvolver(); if (irPre && ctx.sampleRate === IR_RATE) later(() => setIR(irPre)); else if (ctx.sampleRate !== IR_RATE) irFill(ctx.sampleRate, (ch) => later(() => { if (ctx) setIR(ch); })); // sinon : posé dès que le calcul à l'avance se termine
   const vg = ctx.createGain(); vg.gain.value = 0.38;
   verb.connect(vg); vg.connect(master);
   sfx.connect(verb); mus.connect(verb);

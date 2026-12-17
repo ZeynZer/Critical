@@ -158,8 +158,10 @@ export function thumb(cv, def, px) { // image fixe, dessinée une fois (petits p
   const dpr = Math.min(2, window.devicePixelRatio || 1), s = Math.round(px * dpr), k = JSON.stringify(def).length + ':' + def.name + ':' + s; cv.width = cv.height = s;
   const put = (src) => cv.getContext('2d').drawImage(src, 0, 0);
   if (thumbs.has(k)) return put(thumbs.get(k));
-  queue.push(() => { const c = document.createElement('canvas'); c.width = c.height = s; const d = C.norm(def); try { C.draw(c.getContext('2d'), d, s / 2, s / 2, s / 2 / (C.extent(d) + 0.08), 1.2, { max: Math.min(220, s), q: d.layers.some((l) => l.kind === 'grid') ? 'game' : 'lo' }); } catch (e) { /* ignore */ } thumbs.set(k, c); put(c); });
-  if (!qt) qt = setTimeout(run, 0);
+  const d = C.norm(def), q = d.layers.some((l) => l.kind === 'grid') ? 'game' : 'lo';
+  const job = () => { if (thumbs.has(k)) return put(thumbs.get(k)); const c = document.createElement('canvas'); c.width = c.height = s; try { C.draw(c.getContext('2d'), d, s / 2, s / 2, s / 2 / (C.extent(d) + 0.08), 1.2, { max: Math.min(220, s), q }); } catch (e) { /* ignore */ } thumbs.set(k, c); put(c); };
+  // la carte de surface (bruit, ≈ 0,1 à 0,3 s) est calculée dans un fil à part : l'écran ne gèle pas à l'ouverture du Pass ou de la Boutique
+  C.baked(d.layers, q === 'lo' ? 128 : 256, () => { queue.push(job); if (!qt) qt = setTimeout(run, 0); });
 }
 const queue = []; let qt = 0;
 function run() { qt = 0; const t0 = performance.now(); while (queue.length && performance.now() - t0 < 12) queue.shift()(); if (queue.length) qt = setTimeout(run, 16); }

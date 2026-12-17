@@ -149,6 +149,18 @@ function buildMap(layers, MW) {
 export function bake(layers, MW) { return buildMap(layers, MW); }
 export function adopt(layers, MW, m) { const key = MW + JSON.stringify(layers); if (!MAPS.has(key)) { MAPS.set(key, m); if (MAPS.size > 24) MAPS.delete(MAPS.keys().next().value); } }
 export function hasMap(layers, MW) { return MAPS.has(MW + JSON.stringify(layers)); }
+let bw = null, bwN = 0, bwT = 0; const bwWait = new Map();
+// carte de surface calculée dans un fil à part (js/realw.js), puis cb() : rien ne gèle l'écran
+export function baked(layers, MW, cb) {
+  if (hasMap(layers, MW)) return cb();
+  const key = MW + JSON.stringify(layers); let w = bwWait.get(key); if (w) return w.push(cb); bwWait.set(key, [cb]);
+  try {
+    if (!bw) { bw = new Worker(new URL('./realw.js', import.meta.url), { type: 'module' });
+      bw.onmessage = (e) => { const { id, m } = e.data, l = bwWait.get(id); bwWait.delete(id); try { adopt(JSON.parse(id.slice(String(m.MW).length)), m.MW, m); } catch (er) { /* ignore */ } if (l) for (const f of l) f(); if (--bwN <= 0) { clearTimeout(bwT); bwT = setTimeout(() => { if (bwN <= 0 && bw) { bw.terminate(); bw = null; } }, 15000); } };
+      bw.onerror = () => { const all = [...bwWait.values()].flat(); bwWait.clear(); bw = null; bwN = 0; for (const f of all) f(); }; }
+    bwN++; bw.postMessage({ id: key, layers, MW });
+  } catch (e) { bwWait.delete(key); cb(); }
+}
 
 // ---------- silhouette ----------
 function rhoFn(sh, t, an) {

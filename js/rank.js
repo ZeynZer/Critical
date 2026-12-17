@@ -159,6 +159,10 @@ const fmtMonth = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR
 let board = 'all', off = 0, done = false, busy = false, token = 0, ideasUi = null, inIdeas = false;
 const boardId = () => (board === 'all' ? 'all' : board === 'blitz' ? 'blitz' : 'day:' + H.today());
 const eloRows = (rows) => rows.map((r) => ({ ...r, score: r.elo, _sub: `${r.games} duel${r.games > 1 ? 's' : ''} · ${r.wins} victoire${r.wins > 1 ? 's' : ''}` }));
+// dessins des listes (astres, cadres) : quelques-uns par image, après le départ de l'animation d'ouverture — jamais tous d'un bloc
+const LQ = []; let lqOn = false;
+function lazy(f) { LQ.push(f); if (!lqOn) { lqOn = true; requestAnimationFrame(() => requestAnimationFrame(lqRun)); } }
+function lqRun() { const t0 = performance.now(); while (LQ.length && performance.now() - t0 < 4) { try { LQ.shift()(); } catch (e) { /* ignore */ } } if (LQ.length) requestAnimationFrame(lqRun); else lqOn = false; }
 const avOf = (box, key, px, a, f, still) => avatar(box, { key, px, accent: a, frame: f, still, paint: H.paint });
 const rgbOf = (i) => accentRgb(i);
 function rowEl(r) {
@@ -345,7 +349,7 @@ function buildStyleChoices() {
 }
 function buildFrames() {
   const lvl = (H.unlockLv ? H.unlockLv() : H.level()) || 1, fr = $('#ed-fr'); fr.textContent = '';
-  FRAMES.forEach((f, i) => { const ok = f.lv <= lvl, b = document.createElement('button'), av = document.createElement('div'); b.className = (eds.frame === i ? 'on ' : '') + (ok ? '' : 'lk'); avOf(av, sel[0], 46, eds.accent, i, true); b.append(av, document.createTextNode(f.n)); b.insertAdjacentHTML('beforeend', ok ? '' : `<small>Niveau ${f.lv}</small>`); b.addEventListener('click', () => { if (!ok) return H.toast(`${f.n} : niveau ${f.lv} requis`); eds.frame = i; H.vib(6); buildFrames(); renderPreview(); }); fr.append(b); });
+  FRAMES.forEach((f, i) => { const ok = f.lv <= lvl, b = document.createElement('button'), av = document.createElement('div'); b.className = (eds.frame === i ? 'on ' : '') + (ok ? '' : 'lk'); lazy(() => avOf(av, sel[0], 46, eds.accent, i, true)); b.append(av, document.createTextNode(f.n)); b.insertAdjacentHTML('beforeend', ok ? '' : `<small>Niveau ${f.lv}</small>`); b.addEventListener('click', () => { if (!ok) return H.toast(`${f.n} : niveau ${f.lv} requis`); eds.frame = i; H.vib(6); buildFrames(); renderPreview(); }); fr.append(b); });
 }
 function openEditor() {
   if (!st.name) return askName();
@@ -353,7 +357,7 @@ function openEditor() {
   sel = (st.prof.featured || []).filter((k) => list.some((a) => a.key === k)); eds = { accent: st.prof.accent | 0, frame: st.prof.frame | 0, title: st.prof.title || '' }; $('#ed-motto').value = st.prof.motto || ''; $('#ed-err').textContent = '';
   if (!list.length) g.innerHTML = '<div class="pf-load" style="grid-column:1/-1">Fusionne quelques astres pour les exposer ici.</div>';
   for (const a of list) {
-    const b = document.createElement('button'), c = document.createElement('canvas'); b.className = 'ed-cell'; b.dataset.key = a.key; H.paint(c, a.key, 46); b.append(c);
+    const b = document.createElement('button'), c = document.createElement('canvas'); b.className = 'ed-cell'; b.dataset.key = a.key; c.width = c.height = 1; c.style.width = c.style.height = '46px'; lazy(() => H.paint(c, a.key, 46)); b.append(c);
     b.insertAdjacentHTML('beforeend', `<b>${esc(a.name)}</b><i></i>`);
     b.addEventListener('click', () => { const i = sel.indexOf(a.key); if (i >= 0) sel.splice(i, 1); else if (sel.length < 3) sel.push(a.key); else return H.toast('3 astres au maximum : retire-en un d\'abord'); H.vib(5); mark(); });
     g.append(b);
