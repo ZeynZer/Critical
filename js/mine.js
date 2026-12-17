@@ -1296,7 +1296,7 @@ function savedRun(key = RUN) {
   } catch { return null; }
 }
 const dropRun = (key = RUN) => { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } };
-function rankLine(r) { const e = $('#mn-rk'); if (e) e.textContent = r ? `${G && G.blitz ? 'Classement Blitz' : 'Classement mondial'} : n° ${fmt(r.rank)} sur ${fmt(r.total)}` : H.online() && !H.named() ? 'Choisis un pseudo pour entrer dans le classement mondial.' : ''; }
+function rankLine(r) { const e = $('#mn-rk'); if (e) e.textContent = r ? `${G && G.blitz ? 'Classement Blitz' : G && G.bowl ? 'Classement Soupe astrale' : 'Classement mondial'} : n° ${fmt(r.rank)} sur ${fmt(r.total)}` : H.online() && !H.named() ? 'Choisis un pseudo pour entrer dans le classement mondial.' : ''; }
 const teleRun = (m, x) => {
   track('run_end:' + m, G.t);
   if (!sv.firstFinish && !G.abandoned) { sv.firstFinish = true; track('first_run_end', G.t); }
@@ -1350,6 +1350,8 @@ function endBowl() {
   if (rec) sv.bowlBest = G.score;
   save();
   track('bowl_score',G.score);
+  teleRun('bowl');
+  rankLine(null); H.submit({ bowl: true, score: G.score, sector: G.depth + 1, tier: G.maxTier, seed: G.seed, log: G.log, steps: G.n }).then(rankLine, () => {}); // classement Soupe astrale
   H.track('runs',1);
   addXp(Math.min(400,Math.round(G.score/150)));
   const gain = Math.min(500,Math.round(G.score/150));
@@ -1358,7 +1360,7 @@ function endBowl() {
   const token = runTok;
   setTimeout(() => {
     if (token !== runTok || !isOpen) return;
-    $('#mn-rk').textContent = ''; $('#mn-xp').textContent = '+' + gain + ' Voidium';
+    $('#mn-xp').textContent = '+' + gain + ' Voidium';
     $('#mn-ot').textContent = rec ? 'Nouveau record !' : 'Soupe astrale';
     $('#mn-share').hidden = true; $('#mn-again').textContent = 'Rejouer';
     $('#mn-os').textContent = 'Record personnel · ' + fmt(sv.bowlBest || 0) + ' pts';

@@ -36,7 +36,7 @@ L’accueil et la cuve partagent le décodage de la texture de Nébuleuse. Si el
 
 Dans Jouer, glisse verticalement sur le symbole central. Les flèches du clavier et la molette permettent aussi de choisir. Touche le grand symbole pour lancer ou reprendre une partie. Le glissement horizontal change toujours de page.
 
-**Soupe astrale** propose une cuve de 11 unités de haut et 10 de large terminée par un demi-cercle de rayon 5. Vise un bord pour que les astres roulent vers le centre. La gravité évolue selon le secteur et la largeur reste fixe. Le jeu conserve une partie locale distincte dans `critical.bowl.run` et un record personnel dans la sauvegarde du profil. Les scores de ce mode ne participent pas au classement Univers.
+**Soupe astrale** propose une cuve de 11 unités de haut et 10 de large terminée par un demi-cercle de rayon 5. Vise un bord pour que les astres roulent vers le centre. La gravité évolue selon le secteur et la largeur reste fixe. Le jeu conserve une partie locale distincte dans `critical.bowl.run` et un record personnel dans la sauvegarde du profil. Les scores de ce mode ne participent pas au classement Univers : ils ont leur **propre classement** (Communauté › onglet Soupe, tableau serveur `bowl`). À la fin d'une partie, le score est envoyé avec son journal et le rang s'affiche (« Classement Soupe astrale : n° … »). Le classement part de zéro : les records d'avant cette version n'avaient pas de journal et ne peuvent pas être envoyés.
 
 ## Défi du jour et série de connexion · v150
 

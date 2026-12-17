@@ -50,7 +50,7 @@ create unique index if not exists players_name_key on public.players (lower(name
 
 create table if not exists public.scores (
   player_id uuid not null references public.players (id) on delete cascade,
-  board text not null,                 -- 'all' (mondial) ou 'day:AAAA-MM-JJ' (univers du jour)
+  board text not null,                 -- 'all' (mondial), 'blitz', 'bowl' (Soupe astrale) ou 'day:AAAA-MM-JJ' (univers du jour)
   score integer not null,
   sector integer not null,
   tier integer not null,               -- plus gros astre atteint (0 à 12)
@@ -90,7 +90,7 @@ begin
   select id into v_id from players where secret_hash = critical_hash(p_secret);
   if v_id is null then raise exception 'unknown_player'; end if;
   if exists (select 1 from players where id = v_id and banned) then raise exception 'banned'; end if;
-  if p_board not in ('all', 'blitz') and p_board !~ '^day:\d{4}-\d{2}-\d{2}$' then raise exception 'invalid_board'; end if;
+  if p_board not in ('all', 'blitz', 'bowl') and p_board !~ '^day:\d{4}-\d{2}-\d{2}$' then raise exception 'invalid_board'; end if;
   -- univers du jour : seulement pour aujourd'hui (un jour de marge pour les fuseaux horaires)
   if p_board like 'day:%' and abs(substr(p_board, 5)::date - (now() at time zone 'utc')::date) > 1 then raise exception 'invalid_day'; end if;
   if p_log is null or jsonb_typeof(p_log) <> 'array' or jsonb_array_length(p_log) > 40000 then raise exception 'invalid_log'; end if;
@@ -785,7 +785,7 @@ begin
   if p_runs is not null and json_typeof(p_runs) = 'array' then
     for e in select * from json_array_elements(p_runs) loop
       n := n + 1; exit when n > 10;
-      if (e->>'m') in ('classic', 'blitz', 'daily', 'duel', 'shaker') then
+      if (e->>'m') in ('classic', 'blitz', 'daily', 'duel', 'shaker', 'bowl') then
         insert into tele_runs (did, mode, score, tier, sector, secs, drops, over, fps)
           values (p_did, e->>'m', least(greatest(coalesce((e->>'s')::integer, 0), 0), 100000000), least(greatest(coalesce((e->>'t')::integer, 0), 0), 12), least(greatest(coalesce((e->>'x')::integer, 1), 0), 99),
                   least(greatest(coalesce((e->>'d')::integer, 0), 0), 86400), least(greatest(coalesce((e->>'n')::integer, 0), 0), 100000), coalesce((e->>'o')::boolean, false), nullif(least(greatest(coalesce((e->>'f')::integer, 0), 0), 240), 0));
