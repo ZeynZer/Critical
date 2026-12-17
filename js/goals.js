@@ -108,7 +108,7 @@ export const summary = () => ({ claimable: DEFS.filter((g) => isDone(g) && !st.c
 
 const CSS = `
 #gl-m .card{max-width:430px;align-items:stretch}#gl-m h2{text-align:center;margin:0}#gl-sub{margin:0;text-align:center;font-size:13px;color:rgba(255,255,255,.65)}
-.gl-tabs{display:flex;gap:6px}.gl-tabs button{flex:1;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.75);font:700 11px var(--disp);letter-spacing:.04em}.gl-tabs button.on{background:linear-gradient(135deg,rgba(77,243,255,.35),rgba(255,79,216,.3));color:#fff;border-color:rgba(255,255,255,.4)}
+.gl-tabs{display:flex;gap:6px}.gl-tabs button{flex:1;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.75);font:700 11px var(--disp);letter-spacing:.04em}.gl-tabs button.on{background:var(--selected);color:#fff;border-color:rgba(255,255,255,.4)}
 #gl-list{display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}#gl-list::-webkit-scrollbar{display:none}
 .gl-it{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--c)}
 .gl-it .gl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gl-it b{font:700 14px/1.2 var(--font)}.gl-it small{font-size:12px;line-height:1.35;color:rgba(255,255,255,.65)}

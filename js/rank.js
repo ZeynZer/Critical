@@ -66,7 +66,7 @@ const KEEPCSS = `
 .pf-like.on{background:rgba(255,79,140,.2);border-color:rgba(255,120,170,.6)}.pf-like.on svg{fill:#ff4f8c;stroke:#ff4f8c;filter:drop-shadow(0 0 8px rgba(255,79,140,.8))}.pf-like:active{transform:scale(.9)}.pf-like:disabled{opacity:.9}
 .on-dot{display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:#5dffc0;box-shadow:0 0 8px #5dffc0;vertical-align:middle}
 #rk-inv{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:60;display:none;justify-content:center;pointer-events:none}#rk-inv.on{display:flex;animation:invin .5s cubic-bezier(.2,1.3,.3,1)}@keyframes invin{from{transform:translateY(-120%);opacity:0}}
-#rk-inv .glass{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:420px;width:100%;padding:12px 12px 12px 16px;border-radius:26px}#rk-inv b{flex:1;font:700 13px/1.3 var(--font)}#rk-inv button{height:36px;padding:0 14px;border-radius:18px;font:800 12px var(--disp);color:#fff;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1)}#rk-inv #inv-ok{background:linear-gradient(135deg,rgba(77,243,255,.5),rgba(255,79,216,.45))}
+#rk-inv .glass{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:420px;width:100%;padding:12px 12px 12px 16px;border-radius:26px}#rk-inv b{flex:1;font:700 13px/1.3 var(--font)}#rk-inv button{height:36px;padding:0 14px;border-radius:18px;font:800 12px var(--disp);color:#fff;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1)}#rk-inv #inv-ok{background:var(--selected)}
 `;
 const INVHTML = `<div id="rk-inv"><div class="glass"><b id="inv-t"></b><button id="inv-no">Refuser</button><button id="inv-ok">Accepter</button></div></div>
 `;
@@ -82,7 +82,7 @@ const NEWCSS = `
 .hub-x{flex:none;width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:18px}
 .hub-tabs{position:relative;display:flex;gap:4px;padding:4px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
 .hub-tabs button{flex:1;height:38px;border-radius:18px;font:700 11.5px var(--disp);letter-spacing:.02em;padding:0 2px;color:rgba(255,255,255,.58);transition:background .25s,color .25s}
-.hub-tabs button.on{color:#fff;background:linear-gradient(135deg,rgba(77,243,255,.36),rgba(255,79,216,.32));box-shadow:0 4px 18px rgba(120,80,255,.25)}
+.hub-tabs button.on{color:#fff;background:var(--selected)}
 .hub-body{position:relative;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;padding:12px 0 18px}.hub-body::-webkit-scrollbar{display:none}
 .hub-dock{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px);margin:0 -14px;background:linear-gradient(180deg,rgba(6,8,24,0),rgba(6,8,24,.97) 38%)}
 #rk-me{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.8)}#rk-me b{font:800 15px var(--disp);color:#5dffc0}#rk-me em{display:block;font-style:normal;font-size:11px;color:rgba(255,255,255,.5)}

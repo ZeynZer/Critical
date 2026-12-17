@@ -34,28 +34,31 @@
 
 <div class="modal" id="m-settings">
   <div class="card glass">
-    <h2>Réglages</h2>
-    <p class="set-h">Son</p>
-    <label class="sw"><span>Effets sonores</span><input type="checkbox" id="o-sfx"><i></i></label>
-    <label class="sw"><span>Musique</span><input type="checkbox" id="o-mus"><i></i></label>
-    <p class="set-h">Jeu</p>
-    <label class="sw"><span>Vibrations</span><input type="checkbox" id="o-vib"><i></i></label>
-    <label class="sw"><span>Ouvertures de pack rapides<small>Raccourcit l'animation. Les indices restent les mêmes.</small></span><input type="checkbox" id="o-quick"><i></i></label>
-    <label class="sw"><span>Statistiques anonymes<small>Aide à améliorer le jeu : temps de jeu, fins de partie, erreurs. Aucun pseudo, aucune donnée personnelle.</small></span><input type="checkbox" id="o-tele"><i></i></label>
-    <label class="sw" id="o-lqpw" hidden><span>Cuve en verre liquide<small>Privé, visible seulement sur ton compte : la cuve devient une vitre de verre liquide, les astres sont derrière ; ses bords courbent la lumière.</small></span><input type="checkbox" id="o-lqp"><i></i></label>
-    <label class="sw" id="o-lqaw" hidden><span>Astres en verre liquide<small>Privé, visible seulement sur ton compte : chaque astre devient une sphère de verre qui courbe la lumière ; deux astres qui se touchent se fondent comme du liquide.</small></span><input type="checkbox" id="o-lqa"><i></i></label>
-    <label class="sw" id="o-lqw"><span>Verre liquide<small>La barre de navigation et les cases Réserve et Suivant réfractent la lumière. Désactive-le si ton téléphone rame.</small></span><input type="checkbox" id="o-lq"><i></i></label>
-    <label class="sw"><span>Fantôme du rival<small>Rejoue la partie du joueur au-dessus de toi. Consomme plus de batterie.</small></span><input type="checkbox" id="o-gh"><i></i></label>
-    <label class="sw"><span>Invitations de duel<small>Laisse les joueurs en ligne te défier. Une seule à la fois, jamais pendant une partie.</small></span><input type="checkbox" id="o-duel"><i></i></label>
-    <p class="set-h">Thème</p>
-    <button class="set-row" id="o-theme"><span>Décor de la cuve</span><small id="o-thn"></small></button>
-    <p class="set-h">Compte</p>
-    <button class="set-row" id="o-admin" hidden><span>Administration</span><small>réservé</small></button>
-    <button class="set-row" id="o-install" hidden><span>Installer l'application</span><small>Écran d'accueil</small></button>
-    <button class="set-row" id="o-save"><span>Sauvegarde</span><small>Code de récupération</small></button>
-    <button class="set-row" id="o-prof"><span>Mon profil</span><small id="o-name"></small></button>
-    <div class="btns"><button class="big primary" id="o-close">Fermer</button></div>
-    <p class="credits">Crédits : Zeyn — Mohamed Zerouati<br>Contact : <a href="mailto:zeynzer1@gmail.com">zeynzer1@gmail.com</a></p>
+    <header class="settings-head"><h2>Réglages</h2>
+      <button id="o-close" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg></button>
+    </header>
+    <div class="settings-scroll">
+      <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>Son</h3>
+      <label class="sw"><span>Effets sonores</span><input type="checkbox" id="o-sfx"><i></i></label>
+      <label class="sw"><span>Musique</span><input type="checkbox" id="o-mus"><i></i></label>
+      <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5q1-6 5-6zM6 11h5M8.5 8.5v5M15 12h1m1-3h1"/></svg>Jeu</h3>
+      <label class="sw"><span>Vibrations</span><input type="checkbox" id="o-vib"><i></i></label>
+      <label class="sw"><span>Ouvertures de pack rapides<small>Raccourcit l'animation. Les indices restent les mêmes.</small></span><input type="checkbox" id="o-quick"><i></i></label>
+      <label class="sw"><span>Statistiques anonymes<small>Aide à améliorer le jeu : temps de jeu, fins de partie, erreurs. Aucun pseudo, aucune donnée personnelle.</small></span><input type="checkbox" id="o-tele"><i></i></label>
+      <label class="sw" id="o-lqpw" hidden><span>Cuve en verre liquide<small>Privé, visible seulement sur ton compte : la cuve devient une vitre de verre liquide, les astres sont derrière ; ses bords courbent la lumière.</small></span><input type="checkbox" id="o-lqp"><i></i></label>
+      <label class="sw" id="o-lqaw" hidden><span>Astres en verre liquide<small>Privé, visible seulement sur ton compte : chaque astre devient une sphère de verre qui courbe la lumière ; deux astres qui se touchent se fondent comme du liquide.</small></span><input type="checkbox" id="o-lqa"><i></i></label>
+      <label class="sw" id="o-lqw"><span>Verre liquide<small>La barre de navigation et les cases Réserve et Suivant réfractent la lumière. Désactive-le si ton téléphone rame.</small></span><input type="checkbox" id="o-lq"><i></i></label>
+      <label class="sw"><span>Fantôme du rival<small>Rejoue la partie du joueur au-dessus de toi. Consomme plus de batterie.</small></span><input type="checkbox" id="o-gh"><i></i></label>
+      <label class="sw"><span>Invitations de duel<small>Laisse les joueurs en ligne te défier. Une seule à la fois, jamais pendant une partie.</small></span><input type="checkbox" id="o-duel"><i></i></label>
+      <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-30 12 12)"/></svg>Thème</h3>
+      <button class="set-row" id="o-theme"><span>Décor de la cuve</span><small id="o-thn"></small></button>
+      <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21q0-7 8-7t8 7"/></svg>Compte</h3>
+      <button class="set-row" id="o-admin" hidden><span>Administration</span><small>réservé</small></button>
+      <button class="set-row" id="o-install" hidden><span>Installer l'application</span><small>Écran d'accueil</small></button>
+      <button class="set-row" id="o-save"><span>Sauvegarde</span><small>Code de récupération</small></button>
+      <button class="set-row" id="o-prof"><span>Mon profil</span><small id="o-name"></small></button>
+      <p class="credits">Crédits : Zeyn — Mohamed Zerouati<br>Contact : <a href="mailto:zeynzer1@gmail.com">zeynzer1@gmail.com</a></p>
+    </div>
   </div>
 </div>
 

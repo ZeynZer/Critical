@@ -53,16 +53,20 @@ try {
       const r = b.getBoundingClientRect();
       b.click();
       const p = document.querySelector(selector);
-      const a = p.getAnimations().find(a => a.effect.getKeyframes()[0].clipPath);
+      const content = p.querySelector(':scope > .card, :scope > .hm-sheet') || p;
+      const a = content.getAnimations().find(a => a.effect.getKeyframes()[0].transform);
       if (!a) return null;
       const frames = a.effect.getKeyframes();
-      const [radius,x,y] = frames[0].clipPath.match(/[\d.]+/g).map(Number);
-      return { radius, centered: Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)<1,
-        covers: parseFloat(frames.at(-1).clipPath.slice(7)) >=
-          Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)) };
+      a.currentTime = 0;
+      const box = content.getBoundingClientRect();
+      const [x,y] = content === p
+        ? getComputedStyle(p).transformOrigin.split(' ').map(parseFloat)
+        : [box.left+box.width/2, box.top+box.height/2];
+      return { centered: Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)<1,
+        expands: box.width < content.offsetWidth && frames.at(-1).transform === 'none' };
     }, selector);
     if (reduced) assert.equal(wave, null);
-    else assert.ok(wave?.centered && wave.covers && wave.radius > 0, 'Ouverture de ' + selector);
+    else assert.ok(wave?.centered && wave.expands, 'Ouverture de ' + selector);
     await page.locator('#s-title.hm-opening').waitFor({state:'detached'});
     await page.locator(close).tap();
     await page.locator(selector).waitFor({state:'hidden'});

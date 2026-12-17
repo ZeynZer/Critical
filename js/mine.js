@@ -18,13 +18,21 @@ import * as IM from './immersive.js';
 import { channel } from './realtime.js';
 
 const KEY = 'critical.forage.v2', TAU = Math.PI * 2;
-const sv = { best: 0, depth: 0, chain: 0, tier: 0, runs: 0, tut: 0, cx: {}, xp: 0, inv: {}, skin: {}, power: {}, ledger: [], pk: { etoile: 0, nebuleuse: 0, galaxie: 0 }, pity: {}, pkDay: '', pkN: 0, dust: 0, themes: { base: 1 }, theme: 'base', time: 0, daily: { day: '', done: false, best: 0 } };
+const sv = { best: 0, depth: 0, chain: 0, tier: 0, runs: 0, tut: 0, cx: {}, xp: 0, inv: {}, skin: {}, power: {}, ledger: [], pk: { etoile: 0, nebuleuse: 0, galaxie: 0 }, pity: {}, pkDay: '', pkN: 0, dust: 0, themes: { base: 1, quartz: 1 }, theme: 'quartz', time: 0, daily: { day: '', done: false, best: 0 } };
 try { Object.assign(sv, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ }
 // Pass astral (déc. 2026) : saison 1. Les niveaux d'avant sont gardés (« ancien niveau », sv.oldXp / sv.oldLv) puis tout le monde repart du niveau 0.
 if (!sv.season) { const ox = Math.max(0, sv.xp | 0); let l = 1, x = ox; while (x >= 100 + 40 * (l - 1)) { x -= 100 + 40 * (l - 1); l++; } sv.oldXp = ox; sv.oldLv = ox > 0 ? l : 0; sv.xp = 0; sv.season = 1; try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { /* ignore */ } }
 if (!Object.keys(sv.inv).length) for (const k of Object.keys(sv.cx)) if (/^\d+:[1-8]$/.test(k) && !k.startsWith('12:')) sv.inv[k] = 1; // les variantes déjà découvertes comptent pour un exemplaire chacune
 if (!sv.eco) { sv.eco = 1; sv.dust = Math.round((sv.dust || 0) * 10); } // l'économie est passée à l'échelle ×10 (Voidium) : on convertit l'ancien solde une seule fois
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { /* ignore */ } };
+// Une fois par sauvegarde, y compris après restauration d'un ancien profil.
+// Le prix de référence reste utilisé pour la compensation du jour 30.
+if (!sv.quartzGranted) {
+  sv.themes = { ...sv.themes, base: 1, quartz: 1 };
+  sv.theme = 'quartz';
+  sv.quartzGranted = true;
+  save();
+}
 const $ = (s, r = document) => r.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -900,7 +908,16 @@ const CSS = `#mn-bot{position:absolute;z-index:7;left:10px;right:10px;bottom:cal
 #dl-code{font:900 44px Orbitron,system-ui,sans-serif;letter-spacing:.16em;text-align:center;min-height:0;color:#4df3ff}#dl-code:empty{display:none}#dl-in{width:100%;height:52px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:#fff;font:700 20px Orbitron,system-ui,sans-serif;text-align:center;letter-spacing:.2em;text-transform:uppercase;outline:none;user-select:text;-webkit-user-select:text}
 #mn-m-duel:not([data-s=menu]) #dl-sh,#mn-m-duel:not([data-s=menu]) #dl-in,#mn-m-duel:not([data-s=menu]) #dl-join,#mn-m-duel[data-s=wait] #dl-new,#mn-m-duel[data-s=end] #dl-code{display:none}#mn-m-duel[data-s=end] #dl-new{display:block}
 #mn-xp{width:100%;display:flex;flex-direction:column;gap:5px}#mn-xp span{font:800 11px Orbitron,system-ui,sans-serif;letter-spacing:.1em;color:#fff}#mn-xp i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#mn-xp b{display:block;height:100%;border-radius:4px;box-shadow:0 0 12px currentColor}#mn-xp small{font-size:12px;color:rgba(255,255,255,.7)}
-#mn-ht{font-size:13px;color:rgba(255,255,255,.7);text-align:center;margin:0}#mn-lad{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin:6px 0 4px}#mn-lad canvas{opacity:.92}
+#mn-m-help .card{padding:26px 20px 14px;gap:14px}
+#mn-m-help h2{display:flex;align-items:center;gap:10px;font-size:23px}
+#mn-m-help h2::before{content:'';width:11px;height:17px;border-inline:4px solid #e6befc;box-sizing:border-box}
+#mn-ht{font:500 14px/1.45 var(--font);color:#c6c6df;max-width:245px;margin:0}
+#mn-lad{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;row-gap:5px;width:100%;margin:4px 0 9px}
+#mn-lad canvas{width:14.28%!important;height:auto!important;max-width:44px;aspect-ratio:1}
+#mn-m-help .big{flex-direction:row;gap:10px}
+#mn-m-help .big svg{width:18px;height:18px;stroke-width:1.75}
+#mn-quit{background:none;border-color:transparent;font-size:14px;min-height:44px}
+
 `;
 const HTML = `
 <div id="mn"><canvas id="mn-cv"></canvas>
@@ -911,7 +928,14 @@ const HTML = `
 <p id="mn-rk"></p><div class="fg-q" id="mn-q"></div>
 <div class="btns"><button class="big primary" id="mn-again">Rejouer</button><button class="big glass" id="mn-rkb">Classement mondial</button><button class="big glass" id="mn-share" hidden>Partager mon score</button><button class="big glass" id="mn-menu">Menu</button></div></div></div>
 <div class="modal" id="mn-m-shp"><div class="card glass"><h2>Secoue ton téléphone</h2><p class="sub" id="mn-shpt">Le Shaker a besoin des mouvements du téléphone.</p><div class="btns"><button class="big primary" id="mn-shpg">Autoriser les secousses</button><button class="big glass" id="mn-shpq">Retour au menu</button></div></div></div>
-<div class="modal" id="mn-m-help"><div class="card glass"><h2>Pause</h2><p class="sub" id="mn-ht">Deux astres identiques qui se touchent fusionnent.</p><div id="mn-lad"></div><div class="btns"><button class="big glass" id="mn-cxb">Codex des astres</button><button class="big glass danger" id="mn-quit">Abandonner la partie</button><button class="big primary" id="mn-hok">C'est parti</button></div></div></div>`;
+<div class="modal" id="mn-m-help"><div class="card glass">
+<h2>Pause</h2><p id="mn-ht">Deux astres identiques qui se touchent fusionnent.</p>
+<div id="mn-lad"></div>
+<div class="btns">
+<button class="big primary" id="mn-hok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg>Reprendre</button>
+<button class="big glass" id="mn-cxb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>Codex des astres</button>
+<button class="big danger" id="mn-quit">Abandonner la partie</button>
+</div></div></div>`;
 const HTML2 = `<div class="modal" id="mn-m-duel"><div class="card glass"><h2 id="dl-t">Duel 1v1</h2><p id="dl-s"></p><div id="dl-code"></div><input id="dl-in" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE"><div class="btns"><button class="big primary" id="dl-sh"><span>Duel de cuve</span><small>Une cuve, un astre chacun · classé Elo</small></button><button class="big primary" id="dl-new"><span>Duel classique</span><small>Même graine, 2 minutes, meilleur score</small></button><button class="big glass" id="dl-join">Rejoindre avec le code</button><button class="big glass" id="dl-x">Fermer</button></div></div></div>
 <div class="modal" id="mn-m-themes"><div class="card glass"><h2>Thèmes</h2><p id="mn-ths"></p><div id="mn-th"></div><div class="btns"><button class="big primary" id="mn-thok">Fermer</button></div></div></div><div class="modal" id="mn-m-codex"><div class="card glass"><h2>Codex</h2><p id="mn-cxs"></p><div id="mn-cx"></div><p id="mn-cxd"></p><button class="big glass" id="mn-cxe" hidden></button><div class="btns"><button class="big primary" id="mn-cxok">Fermer</button></div></div></div>`;
 // Toutes les entrées du codex, découvertes ou non. key = identifiant public (« rang » ou « rang:variante »), le même que celui des profils.
@@ -1555,7 +1579,7 @@ export function init(opts) {
   click('#mn-back', () => { saveRun(); close(); }); // la partie est gardée : on la reprend en revenant
   click('#mn-quit', () => { $('#mn-m-help').classList.remove('on'); paused = false; if (G && !G.nop && !ended && G.drops > 0) endRun(); else close(); });
   click('#mn-rkb', () => (H.online() && !H.named() ? H.askName() : H.rank()));
-  click('#mn-help', () => { $('#mn-quit').textContent = G && G.nop ? 'Quitter' : 'Abandonner la partie'; const l = $('#mn-lad'); if (!l.firstChild) BODIES.forEach((b, i) => { const c = document.createElement('canvas'); c.title = b[0]; paintAstre(c, i + ':0', 34); l.append(c); }); $('#mn-m-help').classList.add('on'); paused = true; });
+  click('#mn-help', () => { $('#mn-quit').textContent = G && G.nop ? 'Quitter' : 'Abandonner la partie'; const l = $('#mn-lad'); if (!l.firstChild) BODIES.forEach((b, i) => { const c = document.createElement('canvas'); c.title = b[0]; paintAstre(c, i + ':0', 44); l.append(c); }); $('#mn-m-help').classList.add('on'); paused = true; });
   click('#mn-hok', () => { $('#mn-m-help').classList.remove('on'); paused = false; }); click('#mn-again', () => (G && G.bot ? botWatch({ level: G.bot.level, mode: G.bot.mode, speed: G.bot.speed }) : G && G.blitz ? openBlitz() : G && G.shaker ? openShaker() : G && G.chal ? openDaily() : newRun())); click('#mn-share', share); click('#mn-thok', () => $('#mn-m-themes').classList.remove('on')); click('#mn-cxb', showCodex); click('#mn-cxok', () => $('#mn-m-codex').classList.remove('on')); click('#mn-menu', close);
   // bouton principal de l'accueil (home.js le transforme en héros) ; Cascade devient un lien discret
   const menu = $('#s-title .menu');

@@ -16,7 +16,7 @@ const CSS = `
 #ob-skip{position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 14px);height:40px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:rgba(238,244,255,.8);font:600 13px var(--font)}
 #ob-bot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 28px}
 #ob-dots{display:flex;gap:8px}#ob-dots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.25);transition:width .3s,background .3s}#ob-dots i.on{width:26px;background:linear-gradient(90deg,#4df3ff,#ff4fd8)}
-#ob-next{width:100%;max-width:340px;height:58px;border-radius:29px;border:1px solid rgba(255,255,255,.45);background:linear-gradient(135deg,rgba(77,243,255,.4),rgba(255,79,216,.36));color:#fff;font:800 16px var(--disp);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 30px rgba(77,243,255,.3)}#ob-next:active{transform:scale(.96)}
+#ob-next{width:100%;max-width:340px;height:54px;border-radius:17px;background:var(--action);color:var(--action-ink);font:700 16px var(--font)}#ob-next:active{transform:scale(.96)}
 /* scène 1 : deux astres identiques fusionnent */
 .f-a,.f-b,.f-r,.f-o{position:absolute;left:50%;top:50%}.f-a{animation:fa 4.2s infinite}.f-b{animation:fb 4.2s infinite}.f-r{animation:fr 4.2s infinite}
 @keyframes fa{0%{transform:translate(-150%,-210%) scale(.9);opacity:0}12%{opacity:1}42%,47%{transform:translate(-100%,0) scale(1);opacity:1}50%,100%{transform:translate(-50%,0) scale(0);opacity:0}}

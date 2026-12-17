@@ -18,9 +18,15 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Entrée en jeu · v146
+## Menus et décor · v148
 
-Les panneaux Profil, Réglages, Pass astral, Voidium, Modes et Événement se déploient depuis le centre du bouton en 420 ms. Le navigateur anime la découpe circulaire du panneau. Si la réduction des animations est active, le panneau apparaît immédiatement.
+Les fenêtres partagent un fond nébuleux sombre et des commandes lavande. Les réglages gardent leur bouton de fermeture visible pendant le défilement. Dans Pause, Reprendre passe en premier.
+
+À la première ouverture de cette version, chaque sauvegarde reçoit et équipe gratuitement Rose quartz. Le marqueur `quartzGranted` suit la sauvegarde, y compris dans le cloud. Les changements de décor ultérieurs sont conservés. Le doublon de la récompense du jour 30 garde sa contrepartie de 7 500 Voidium.
+
+## Entrée en jeu · v147
+
+Les panneaux Profil, Réglages, Pass astral, Voidium, Modes et Événement se déploient depuis le centre du bouton en 440 ms. Le navigateur anime la position, la taille et l’opacité du panneau. Si la réduction des animations est active, le panneau apparaît immédiatement.
 
 Au démarrage, « Zeyn’s game » apparaît au centre sur fond noir, dans la police fine aux lettres très espacées de l’ancien écran « Appuie pour jouer ». Dès que l’accueil est prêt, les lettres se dispersent en poussière et la page Jouer apparaît en fondu. Le navigateur anime les grains préparés au chargement.
 
