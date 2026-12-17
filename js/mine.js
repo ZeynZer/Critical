@@ -1488,6 +1488,7 @@ function refreshTitle() {
   if (s) {
     const run = savedRun();
     s.dataset.resume = run ? '1' : '0';
+    s.dataset.runs = sv.runs || 0;
     s.textContent = run ? `${fmt(run.score)} pts · secteur ${run.depth + 1}`
       : sv.best ? `Record ${fmt(sv.best)} · secteur ${sv.depth}` : 'Bats ton record sans limite de temps';
   }
@@ -1498,9 +1499,21 @@ export const busy = () => isOpen;
 // le code qui a déjà tourné), par petits morceaux pour ne pas gêner l'animation. Avant, ce rodage se faisait pendant la première partie.
 export function warmUp() {
   try { if (document.fonts) { document.fonts.load('900 20px Orbitron'); document.fonts.load('700 12px Orbitron'); } } catch (e) { /* ignore */ }
-  const g = F.newGame(20261126); let n = 0;
-  const chunk = () => { const t0 = performance.now(); while (performance.now() - t0 < 8 && n < 70 && !g.over) { F.drop(g, 1.2 + ((n * 3.7) % 7.6)); for (let i = 0; i < 24; i++) F.tick(g, 0.05); n++; } if (n < 70 && !g.over) setTimeout(chunk, 20); };
-  setTimeout(chunk, 60);
+  const g = F.newGame(20261126);
+  let n = 0;
+  const chunk = () => {
+    if (isOpen) return;
+    const start = performance.now();
+    do {
+      if (n % 24 === 0) F.drop(g, 1.2 + (((n / 24) * 3.7) % 7.6));
+      F.tick(g, .05);
+      n++;
+      if (g.over || n >= 12*24) return;
+    } while (performance.now() - start < 2);
+    schedule();
+  };
+  const schedule = () => window.requestIdleCallback ? requestIdleCallback(chunk) : setTimeout(chunk, 50);
+  schedule();
 }
 export { rankLine };
 export const stats = () => ({ ...sv });

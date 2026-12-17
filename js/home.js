@@ -100,8 +100,12 @@ const CSS = `
 .hm-deck.pressed{transform:scale(.92);transition:transform .115s ease-out}
 .hm-cta{z-index:25;pointer-events:none;position:absolute;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:8px;font:800 clamp(11px,3.3vw,15px) var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:12px 20px;border-radius:40px;color:#fff;background:#0a0926de;border:1px solid rgba(var(--c),.58)}
 .hm-cta svg{width:13px;height:13px;fill:currentColor}
-.hm-deck.core .hm-cta{bottom:54%;transform:translate(-50%,50%);flex-direction:column;gap:7px;padding:0;border:0;background:none;text-shadow:0 0 14px #ff96eb;font-size:clamp(10px,min(3.2vw,1.65vh),15px)}
-.hm-deck.core .hm-cta svg{width:clamp(15px,3vh,26px);height:auto;filter:drop-shadow(0 0 8px #f7a4fe)}
+.hm-deck.core .hm-cta{bottom:0;padding:0;border:0;background:none;box-shadow:none;text-transform:none;font:600 clamp(12px,1.65vh,15px) var(--font);color:#e6d9ff;text-shadow:0 1px 5px #090521}
+.hm-deck.core .hm-cta svg,.hm-deck.core .hm-cta span:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .hm-deck.core.pressed .bh-r,.hm-deck.core.pressed .bh-s{rotate:34deg;transition:rotate .22s ease-out}
+ .bh-r,.bh-s{transition:rotate .38s ease-out}
+}
 .entering .hm-deck{transition:none}
 .entering #s-title.hm :is(.hm-toolbar,.hm-tabs,.hm-hd,.hm-di,.hm-dots,.hm-orbits,.hm-cta,.hm-play .tag,.hm-play .logo,.hm-ev){opacity:0;transition:opacity .17s ease-out}
 .entering #s-title.hm .hm-bg{transform:scale(1.19);transition:transform .65s ease-in}
@@ -521,7 +525,8 @@ export function init(o = {}) {
     { id: 'sandbox', n: 'Bac à sable', col: [110, 170, 255], btn: $('#b-sandbox'), cta: 'Explorer', sub: 'Essaie tes astres sans score ni défaite', hint: 'Création libre', key: '12:2' },
   ].filter((m) => m.btn);
   const slot = make('button', 'hm-deck'), items = [], glows = [], N = MODES.length; let pos = 0, target = 0, sel = 0, anim = 0, paintAt = 0;
-  const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = motion.matches;
   MODES.forEach((m, i) => {
     const g = make('div', 'hm-dg'); g.style.background = `radial-gradient(circle,rgba(${m.col.join(',')},.34),transparent 66%)`; glows.push(g); slot.append(g);
     const it = make('div', 'hm-it'); it.style.setProperty('--c', m.col.join(',')); const ib = make('div', 'hm-ib');
@@ -557,7 +562,8 @@ export function init(o = {}) {
     const m = MODES[sel], resume = m.id === 'play' && rec?.dataset.resume === '1';
     nm.textContent = m.n; ds.textContent = typeof m.sub === 'function' ? m.sub() : m.sub;
     slot.classList.toggle('core', m.id === 'play');
-    $('span', cta).textContent = resume ? 'Reprendre' : m.cta;
+    const hint = Number(rec?.dataset.runs || 0) < 2 ? 'Toucher pour jouer' : '';
+    $('span', cta).textContent = m.id !== 'play' ? m.cta : resume ? 'Reprendre' : hint;
     slot.setAttribute('aria-label', (resume ? 'Reprendre ' : 'Lancer ') + m.n);
     for (const el of [info, dots, slot]) el.style.setProperty('--c', m.col.join(','));
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i === sel));
@@ -624,18 +630,25 @@ export function init(o = {}) {
   // Vertical = astres ; horizontal = pages, pilotées ici par un glissement interrompable : on peut commencer un geste vertical pendant qu'une page finit de se poser,
   // ou reprendre la page en plein mouvement. Le défilement natif (doigt hors de l'astre) reprend la main sans à-coup.
   let drag = null, pgRaf = 0; const STEP = () => (slot.clientHeight || 300) * (reduce ? 0.42 : 0.31); // le doigt et les astres avancent ensemble
-  const pgStop = () => { if (pgRaf) { cancelAnimationFrame(pgRaf); pgRaf = 0; } };
-  // Un glissement manuel finit en douceur sur la page choisie. Durée bornée
-  // pour éviter de bloquer sur le dernier pixel arrondi par le navigateur.
-  const pgGo = to => {
+  const pgStop = () => { if (pgRaf) { cancelAnimationFrame(pgRaf); pgRaf = 0; destination = null; } };
+  // L'appui et le glissement déplacent le même pager. Un nouvel appui
+  // repart de la position réelle, même entre deux pages.
+  let destination = null;
+  const pgGo = (to, tap = false) => {
     pgStop();
+    destination = to;
     pager.style.scrollSnapType = 'none';
-    const start = pager.scrollLeft, end = to * pager.clientWidth, t0 = performance.now();
+    const width = pager.clientWidth || 1;
+    const start = pager.scrollLeft, end = to * width;
+    const duration = tap ? 165 + 30 * Math.abs(end - start) / width : 230;
+    const t0 = performance.now();
     const settle = now => {
-      const t = reduce ? 1 : Math.max(0, Math.min(1, (now - t0) / 230));
-      pager.scrollLeft = end + (start - end) * (1 - t) ** 3;
+      const t = motion.matches || start === end ? 1 : Math.max(0, Math.min(1, (now - t0) / duration));
+      const progress = tap ? t*t*(3-2*t) : 1-(1-t)**3;
+      pager.scrollLeft = start + (end-start)*progress;
       if (t < 1) pgRaf = requestAnimationFrame(settle);
-      else { pgRaf = 0; pager.style.scrollSnapType = ''; go(); }
+      else { pgRaf = 0; destination = null; pager.style.scrollSnapType = ''; }
+      go();
     };
     pgRaf = requestAnimationFrame(settle);
   };
@@ -678,7 +691,7 @@ export function init(o = {}) {
   PAGES.forEach(([n, ic], i) => { const b = make('button', 'hm-tab', ico(ic) + `<span>${n}</span>`); b.addEventListener('click', () => tapGo(i)); tabs.append(b); });
   scr.append(tabs);
   const ind = $('.hm-ind', tabs), tb = [...tabs.querySelectorAll('.hm-tab')]; let cur = 1, tick = 0, shown = ''; tb[1].classList.add('on'); tb[1].setAttribute('aria-current', 'page');
-  let bd = null, arrival = null;
+  let bd = null;
   // couleur de chaque onglet : Social or, Jouer violet, Boutique vert ZN, Codex cyan, Défis rose
   const TC = [['255,194,71', '255,120,60'], ['190,110,255', '255,79,216'], ['120,255,90', '30,200,140'], ['77,243,255', '90,120,255'], ['255,106,170', '255,170,80']];
   ind.innerHTML = TC.map(([a, b]) => `<i style="--c:${a};--c2:${b}"></i>`).join(''); const IL = [...ind.children];
@@ -718,21 +731,8 @@ export function init(o = {}) {
       pg.forEach((el, j) => el.classList.toggle('hm-off', vis[j] === '0'));
     }
   };
-  // Au toucher, synchroniser page et barre avant la prochaine image. La
-  // transition ne concerne que la page cible, même pour les sauts de 4 onglets.
-  const tapGo = to => {
-    const changed = to !== cur;
-    pgStop();
-    arrival?.cancel();
-    pager.style.scrollSnapType = 'none';
-    pager.scrollLeft = to * pager.clientWidth;
-    pager.style.scrollSnapType = '';
-    go();
-    if (changed && !reduce && pg[to].animate) {
-      arrival = pg[to].animate([{ opacity: 0.54 }, { opacity: 1 }], { duration: 165, easing: 'ease-out' });
-    }
-  };
-  pager.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(go); }, { passive: true });
+  const tapGo = to => pgGo(to, true);
+  pager.addEventListener('scroll', () => { if (!tick && !pgRaf) tick = requestAnimationFrame(go); }, { passive: true });
   // barre du haut qui s'efface quand on descend dans une page à contenu (voir .hm-scr)
   const fade = make('div', 'hm-fade'); scr.insertBefore(fade, scr.firstChild); tabs.before(make('div', 'hm-fade b')); // entre les pages et la barre d'onglets
   for (const e of [$('.hm-pill', scr), $('#b-set2'), $('.hm-lv', scr), $('.hm-pf', scr)]) if (e) e.classList.add('hm-tb');
@@ -781,7 +781,7 @@ export function init(o = {}) {
     if (!bd.drag) {
       if (Math.abs(e.clientX - bd.x) < 9) return;
       bd.drag = true;
-      pgStop(); arrival?.cancel();
+      pgStop();
       tabs.classList.add('drag');
       pager.style.scrollSnapType = 'none';
     }
@@ -807,7 +807,7 @@ export function init(o = {}) {
     if (e.detail && performance.now() < ignoreClickUntil) { e.stopPropagation(); e.preventDefault(); }
   }, true);
   if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); go(); }).observe(tabs);
-  const park = () => { pgStop(); pager.style.scrollSnapType = ''; measure(); pager.style.scrollBehavior = 'auto'; pager.scrollLeft = cur * pager.clientWidth; pager.style.scrollBehavior = ''; go(); }; // garde la page courante quand la taille change (barre d'adresse du navigateur, rotation)
+  const park = () => { const to = destination ?? cur; pgStop(); pager.style.scrollSnapType = ''; measure(); pager.style.scrollBehavior = 'auto'; pager.scrollLeft = to * pager.clientWidth; pager.style.scrollBehavior = ''; go(); }; // garde la page courante quand la taille change (barre d'adresse du navigateur, rotation)
   // Placer Jouer avant la première notification de taille, y compris au démarrage lent.
   park();
   window.addEventListener('resize', park); requestAnimationFrame(park);

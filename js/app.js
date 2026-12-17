@@ -140,7 +140,7 @@ async function enterHome() {
   // Une police indisponible ne doit jamais bloquer le démarrage.
   await Promise.race([Promise.allSettled(ready), new Promise(resolve => setTimeout(resolve, 2200))]);
   await new Promise(requestAnimationFrame);
-  await reveal(logo);
+  await reveal();
   sp.remove();
   // premier lancement : présentation animée puis partie guidée ; sinon, simple indice de glissement dans le menu
   INSTALL.maybe(() => { if (MINE.isNew() && !INTRO.seen()) INTRO.show({ paint: MINE.paintAstre, sfx: A.ui, onPlay: () => MINE.open(), onSkip: () => setTimeout(HOME.hint, 600) }); else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400); }); // d'abord le guide d'installation (téléphone, app non installée), puis la présentation

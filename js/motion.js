@@ -42,136 +42,53 @@ function stamp(g, sprite, x, y, radius, alpha, ry = radius) {
   g.drawImage(sprite, x-radius, y-ry, radius*2, ry*2);
 }
 
-// La poussière à l'arrivée épouse la police et la position réelles du titre.
-function letters(title) {
-  const style = getComputedStyle(title);
-  const c = document.createElement('canvas');
-  c.width = title.clientWidth;
-  c.height = title.clientHeight;
-  const x = c.getContext('2d');
-  x.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.letterSpacing = style.letterSpacing;
-  x.fillText(title.textContent, c.width / 2, c.height / 2);
-  const pixels = x.getImageData(0,0,c.width,c.height).data;
-  const points = [];
-  for (let i=0;i<c.width*c.height;i++) {
-    if (pixels[4*i+3]>120) points.push([i%c.width-c.width/2, Math.floor(i/c.width)-c.height/2]);
-  }
-  return points;
-}
-
-let finish;
+// Trois courants précalculés. Seules leur échelle, leur rotation et leur
+// opacité changent pendant que le thread principal construit l'accueil.
 export function beginLoading() {
   const sp = document.getElementById('splash');
-  if (!sp || reduced.matches) return;
-  const g = surface(sp,'infall');
-  const w = innerWidth, h = innerHeight, unit = Math.min(w,h*.62,510);
-  const start = performance.now(), far = Math.hypot(w,h)*.61;
-  const halo = texture(256, [[0,'#ffecdb'],[.12,'#ffab80d9'],[.35,'#f25c9960'],[.69,'#7e42fd22'],[1,'#481cfa00']]);
-  const core = texture(256, [[0,'#fffdec'],[.41,'#ffe9b8'],[.68,'#ff965b'],[.87,'#e5377b99'],[1,'#ec32bb00']]);
-  const sparks = palette.map(c => texture(24, [[0,'#fff'],[.23,c],[.43,c+'80'],[1,c+'00']]));
-  // Chaque grain conserve son orbite et sa vitesse de sortie. Les trois
-  // courants s'enroulent dans des plans inclinés avant de se comprimer.
-  const grains = Array.from({length:light ? 640 : 1320}, (_,i) => {
-    const a = Math.random()*tau, z = 2*Math.random()-1;
-    const spread = Math.sqrt(1-z*z);
-    return {
-      seed:Math.random(), plane:i%3, angle:a, lat:z,
-      vx:spread*Math.cos(a), vy:spread*Math.sin(a),
-      speed:.37+Math.random()*.95, sprite:sparks[i%5],
-      mass:.9+Math.random()**3*1.65, letter:i%3!==0
-    };
-  });
-  let release = Infinity, done, points, titleY = h*.14, endY = h*.46;
-  finish = target => new Promise(resolve => {
-    done = resolve;
-    const title = document.querySelector('.hm-play .logo');
-    if (title?.clientWidth && title.clientHeight) {
-      points = letters(title);
-      const rect = title.getBoundingClientRect();
-      titleY = rect.top + rect.height/2;
-    }
-    const rect = target?.getBoundingClientRect();
-    if (rect?.width) endY = rect.top + rect.height/2;
-    // Si le réseau tarde, le noyau continue à vivre sans rejouer la séquence.
-    release = Math.max(start + 1050, performance.now());
-  });
-  function paint(now) {
-    if (!sp.isConnected || reduced.matches) { finish = null; done?.(); return; }
-    const t = Math.max(0,now-start)/1000, p = clamp((now-release)/1040);
-    const growth = smooth(t/.98), squeeze = smooth(p/.205);
-    const blow = clamp((p-.205)/.795);
-    const shock = 1 - (1-blow)**4;
-    const cx = w/2, cy = mix(h*.46,endY,squeeze);
-    const radius = unit*(.009+.105*growth)*(1-.73*squeeze)*(1+.035*Math.sin(t*7));
-    const energy = (.12+.74*growth+.14*squeeze)*(1-smooth(blow*3.4));
-    const flash = Math.exp(-(((p-.245)/.079)**2));
-    g.clearRect(0,0,w,h);
-    g.globalCompositeOperation = 'lighter';
-    stamp(g,halo,cx,cy,unit*(.26+.54*growth),energy*.68);
-    stamp(g,core,cx,cy,radius*1.12,energy*.85);
-    for (let i=0;i<grains.length;i++) {
-      const s = grains[i];
-      const arrival = smooth((t-.55*s.seed)/.82);
-      const distance = (1-arrival)**2 * far * s.speed * (1-squeeze);
-      const a = s.angle + t*(.6+s.speed) + 2.7*arrival + 1.18*squeeze;
-      const cos = Math.cos(a), sin = Math.sin(a);
-      const depth = Math.sqrt(1-s.lat*s.lat);
-      const shell = radius * (.86+.2*Math.sin(3*a+5*s.lat+t*3));
-      const ring = shell*depth + distance;
-      const height = shell*s.lat + distance*(sin*.24+s.lat*.17);
-      const inclination = s.plane*.85 - .96;
-      const ex = cos*ring, ey = height*(.8+.2*arrival);
-      const scale = 1/(1-.2*sin*depth);
-      let x = (ex*Math.cos(inclination)-ey*Math.sin(inclination))*scale;
-      let y = (ex*Math.sin(inclination)+ey*Math.cos(inclination))*scale;
-      let alpha = (.42+.48*s.seed)*smooth((t+.1-s.seed*.21)*3);
-      let size = s.mass * scale * (1.13+growth*.4);
-      if (blow>0) {
-        const d = far*shock*s.speed*(s.letter && points?.length ? .35 : 1);
-        x = x*(1-shock)+d*s.vx;
-        y = y*(1-shock)+d*s.vy;
-        if (s.letter && points?.length) {
-          const pt = points[Math.floor(i*points.length/grains.length)];
-          const f = smooth((blow-s.seed*.13)/.54);
-          x = mix(x,pt[0],f);
-          y = mix(y,pt[1]+titleY-cy,f);
-          size = mix(size,1.95,f);
-          alpha = mix(alpha,1,f);
-        }
-        alpha *= 1-smooth((blow-.75)*4);
-      } else if (distance<radius) {
-        // Accumulation sur l'enveloppe, avec occultation du côté opposé.
-        alpha *= .18+.72*(sin*depth+1)/2;
+  if (!sp || reduced.matches || !sp.getAnimations) return;
+  const cloud = document.createElement('div');
+  cloud.className = 'infall';
+  cloud.setAttribute('aria-hidden','true');
+  for (let i=0; i<(light ? 2 : 3); i++) {
+    const layer = document.createElement('canvas');
+    const r = light ? 144 : 200;
+    layer.width = layer.height = r*2;
+    const g = layer.getContext('2d');
+    g.translate(r,r);
+    for (let j=0; j<(light ? 70 : 104); j++) {
+      const d = Math.sqrt(Math.random())*.96;
+      const a = j*Math.PI + d*2.7 + Math.random()*1.7;
+      const x = r*d*Math.cos(a), y = r*d*Math.sin(a);
+      g.fillStyle = palette[j%palette.length];
+      g.globalAlpha = .45 + Math.random()*.55;
+      const size = .55 + Math.random()**3*1.25;
+      g.beginPath();
+      g.arc(x,y,size,0,tau);
+      g.fill();
+      if (size>1.1) {
+        g.globalAlpha = .12;
+        g.beginPath();
+        g.arc(x,y,size*2.4,0,tau);
+        g.fill();
       }
-      x += cx; y += cy;
-      if (s.x != null && i%5===0 && (distance>3 || blow>0)) {
-        const dx = x-s.x, dy = y-s.y;
-        const k = Math.min(.95, 29/(Math.hypot(dx,dy)+.01));
-        g.globalAlpha = alpha*.46;
-        g.strokeStyle = palette[i%4];
-        g.lineWidth = .85;
-        g.beginPath(); g.moveTo(x-dx*k,y-dy*k); g.lineTo(x,y); g.stroke();
-      }
-      s.x = x; s.y = y;
-      stamp(g,s.sprite,x,y,size,alpha);
     }
-    stamp(g,halo,cx,cy,unit*(.32+shock*1.28),flash);
-    stamp(g,halo,cx,cy,unit*1.05,flash,.012*unit+flash*.038*unit);
-    stamp(g,core,cx,cy,unit*(.014+.22*shock),flash);
-    // Le ciel réel se révèle sous les débris. Le titre prend leur relais.
-    if (p>0) {
-      sp.style.setProperty('--veil', 1-smooth((p-.215)/.65));
-      sp.style.setProperty('--credit', 1-smooth(p/.28));
-    }
-    if (p===1) { finish = null; done(); }
-    else requestAnimationFrame(paint);
+    cloud.append(layer);
   }
-  requestAnimationFrame(paint);
+  sp.append(cloud);
+  sp.classList.add('gather');
 }
-export const reveal = target => finish?.(target);
+
+export async function reveal() {
+  const sp = document.getElementById('splash');
+  if (!sp?.classList.contains('gather') || reduced.matches) return;
+  // Garder le noyau en mouvement si les ressources tardent à arriver.
+  const wait = animation => animation?.finished.catch(() => {});
+  await wait(sp.querySelector('.infall').getAnimations()[0]);
+  if (reduced.matches) return;
+  sp.classList.add('burst');
+  await wait(sp.getAnimations().find(a => a.animationName==='critical-reveal'));
+}
 
 // La cuve est déjà en place derrière l'ouverture. Le bord de l'astre
 // et la découpe de la cuve suivent exactement la même courbe.

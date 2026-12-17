@@ -33,6 +33,8 @@ try {
   }
   await check(1);
   const deck = page.locator('button.hm-deck');
+  assert.equal(await deck.locator('.hm-cta svg').isVisible(), false);
+  assert.equal(await deck.locator('.hm-cta span').textContent(), 'Toucher pour jouer');
   const bounds = await deck.boundingBox();
   const x = bounds.x + bounds.width/2, y = bounds.y + bounds.height/2;
   await page.mouse.move(x, y);
@@ -51,7 +53,9 @@ try {
     assert.match(moving[0], n === 4 ? /sky-challenges/ : /sky-social/);
     await pager.evaluate(el => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const positions = await page.evaluate(() => window.positions);
-    assert.ok(positions.length && positions.every(x => x === n), 'Page intermédiaire visible : ' + positions);
+    assert.ok(positions.some(x => !Number.isInteger(x)), 'Glissement attendu ' + positions);
+    assert.ok(positions.every((x,i) => !i || (x-positions[i-1])*(n===4 ? 1 : -1) >= 0));
+    assert.equal(positions.at(-1), n);
   }
   for (const n of [3,0,4,1]) await tabs.nth(n).tap();
   await check(1);
@@ -98,7 +102,7 @@ try {
   await page.locator('.hm-bg.hm-paused').waitFor({ state: 'attached' });
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
   assert.deepEqual(errors, []);
-  console.log('Navigation OK · sauts directs, appuis rapides, glissement, clavier, six modes et chrono de Blitz');
+  console.log('Navigation OK · glissements animés, appuis rapides, glissement, clavier, six modes et chrono de Blitz');
 } finally {
   await browser.close();
 }

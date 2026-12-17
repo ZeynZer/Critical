@@ -18,15 +18,15 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Entrée en jeu · v143
+## Entrée en jeu · v144
 
-Au démarrage, la poussière se condense en un noyau lumineux. Quand l’accueil est prêt, le noyau se comprime puis éclate. Une partie des grains dessine le titre Critical à son emplacement sur la page Jouer.
+Au démarrage, la poussière se condense en un noyau lumineux. Quand l’accueil est prêt, le noyau se comprime puis éclate. Le navigateur anime deux ou trois couches de poussière dessinées une seule fois. L’éclat révèle directement la page Jouer.
 
-L’astre central sert à lancer ou reprendre une partie. La cuve apparaît au cœur de l’astre et s’ouvre en 730 ms. La simulation et le chrono attendent la fin de la transition. En Duel, l’appui ouvre le choix du salon. Un glissement vertical sélectionne un mode et un glissement horizontal change de page.
+Le trou noir sert à lancer ou reprendre une partie. L’indication « Toucher pour jouer » disparaît après deux parties Univers terminées. Une sauvegarde affiche « Reprendre » sous le trou noir. La cuve apparaît au cœur de l’astre et s’ouvre en 730 ms. La simulation et le chrono attendent la fin de la transition. En Duel, l’appui ouvre le choix du salon. Un glissement vertical sélectionne un mode et un glissement horizontal change de page.
 
-Le sillage lumineux suit chaque doigt puis s’efface en 255 ms. Le rendu s’arrête après le dernier point. La réduction des animations du système désactive le sillage, la formation du logo et le zoom vers la cuve.
+Le sillage lumineux suit chaque doigt puis s’efface en 255 ms. Le rendu s’arrête après le dernier point. La réduction des animations du système désactive le sillage, l’intro animée, le glissement automatique et le zoom vers la cuve.
 
-Le premier geste active le son et peut demander le plein écran sur Android. La barre en verre retrouve sa loupe au glissement et ses cinq couleurs. Un appui direct ne traverse aucune page intermédiaire.
+Le premier geste active le son et peut demander le plein écran sur Android. La barre en verre retrouve sa loupe au glissement et ses cinq couleurs. Un appui fait glisser les pages et l’indicateur ensemble en 195 à 285 ms. Un nouvel appui redirige le mouvement depuis la position courante.
 
 ## Ciels de secteur · v140
 
