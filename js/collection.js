@@ -155,7 +155,7 @@ export function mount(page, api) {
     fill();
   }
   function effets() {
-    const L = api.fx ? api.fx.info() : []; body.append(make('p', 'co-p', 'Atteins le secteur indiqué pour débloquer un effet. Équipe-le ici pour modifier ta cuve. Les effets sont désactivés en duel.'));
+    const L = api.fx ? api.fx.info() : []; body.append(make('p', 'co-p', 'Atteins le secteur indiqué pour débloquer un effet. Équipe-le ici pour modifier ta cuve.'));
     const box = make('div', 'fx-l'); body.append(box);
     const none = make('button', 'fx-c' + (!L.some((x) => x.on) ? ' on' : ''), '<b>Aucun effet</b><small>La cuve telle quelle.</small>'); none.addEventListener('click', () => { api.fx.equip(''); api.sfx && api.sfx(); render(); }); box.append(none);
     for (const f of L) { const c = make('button', 'fx-c' + (f.on ? ' on' : '') + (f.own ? '' : ' lock'), `<b>${esc(f.n)}</b><small>${esc(f.d)}</small><em>${f.own ? (f.on ? 'Équipé' : f.ok ? 'Équiper' : 'Indisponible sur cet appareil') : 'Atteins le secteur ' + f.sector}</em>`);

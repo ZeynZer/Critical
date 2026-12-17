@@ -50,14 +50,16 @@ const hh = (G) => G.ht || HT; // parties sauvegardées avant l'ajout de G.ht : s
 // on utilise √(x² + y²), identique partout (opérations exigées exactes par la norme). Les anciennes parties gardent Math.hypot.
 const hyp = (G, x, y) => (G.shared || G.ver >= 2 ? Math.sqrt(x * x + y * y) : Math.hypot(x, y));
 export const ENGINE = 2;
-const modOf = (G, d) => { const m = mod(d); if (G.blitz && m.inset < BLITZ.inset) m.inset = BLITZ.inset; if (G.shared && m.inset < SHARED.inset) m.inset = SHARED.inset; return m; };
+const modOf = (G, d) => { const m = mod(d); if (G.blitz && m.inset < BLITZ.inset) m.inset = BLITZ.inset; if (G.shared && m.inset < SHARED.inset) m.inset = SHARED.inset; if (G.rule === 'moon') m.g *= .65;
+  if (G.rule === 'narrow') m.inset = Math.max(1.1, m.inset);
+  return m; };
 export const radiusOf = (b) => (b.k === 'c' ? RAD[b.tier] : R_SPECIAL);
 
 export function mulberry32(a) { return () => { let t = (a = (a + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // mulberry32 dont l'état vit dans G.rs : la partie entière tient dans un objet JSON (sauvegarde, reprise, rejeu)
 function rnd(G) { let t = (G.rs = (G.rs + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 function nextItem(G) {
-  const w = G.depth < 3 ? [5, 5, 3, 2] : G.depth < 6 ? [4, 5, 4, 2, 1] : [3, 4, 4, 3, 2];
+  const w = G.rule === 'solar' ? [2,3,4,4,3] : G.depth < 3 ? [5, 5, 3, 2] : G.depth < 6 ? [4, 5, 4, 2, 1] : [3, 4, 4, 3, 2];
   let tot = 0; for (const v of w) tot += v;
   let x = rnd(G) * tot;
   for (let i = 0; i < w.length; i++) if ((x -= w[i]) < 0) return { k: 'c', tier: i };
@@ -70,6 +72,7 @@ export function newGame(seed = (Math.random() * 2 ** 32) >>> 0, opt = {}) {
     chain: 0, chainT: 0, maxChain: 0, maxTier: 0, fusions: 0, drops: 0, danger: 0, near: false, cool: 0, over: false,
     cur: null, queue: [], hold: null, swapped: false, ev: [], pend: [], mod: mod(0), inset: 0, eaten: 0, ht: opt.blitz ? BLITZ.ht : opt.shared ? SHARED.ht : HT, shared: opt.shared ? { turn: 0, last: 0, hot: -1, loser: -1, drops: [0, 0] } : null, powers: null, blitz: opt.blitz ? { left: BLITZ.start, started: false, combo: 0, mult: 1, maxMult: 1, last: -9 } : null, timeout: false, shaker: opt.shake ? { cool: 0, n: 0 } : null, sandbox: !!opt.sandbox, // bac à sable : jamais de défaite, pas de score, pas de tirage rare, l'astre choisi reste en main
   };
+  if (opt.daily) G.rule = opt.rule;
   G.mod = modOf(G, 0); G.inset = G.mod.inset; G.cur = nextItem(G); G.queue = [nextItem(G), nextItem(G)];
   // version du moteur, consignée en tête du journal (une rediffusion part en « ancien moteur » et lit cette entrée)
   if (opt.legacy || opt.rep) G.ver = 1; else { G.ver = ENGINE; G.log.push(0, -(7e6 + ENGINE)); }

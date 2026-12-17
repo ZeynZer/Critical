@@ -22,6 +22,11 @@ try {
   await page.goto(origin);
   await ready();
   assert.equal((await state()).theme, 'base');
+  await page.locator('#mn-tutx').waitFor();
+  assert.equal(await page.locator('#ob,#ins').count(),0);
+  assert.equal((await state()).flame.count,1);
+  await page.locator('#mn-tutx').tap();
+  assert.equal((await state()).tut,1);
   // Un joueur déjà passé par la v148 doit aussi recevoir le nouveau décor.
   await page.evaluate(() => localStorage.setItem('critical.forage.v2', JSON.stringify({
     tut:1, season:1, eco:1, quartzGranted:true, themes:{base:1,quartz:1}, theme:'quartz'
@@ -39,7 +44,7 @@ try {
   const after = await state();
   assert.equal(after.theme, 'base');
   assert.deepEqual(after.themes, {base:1,braise:1,quartz:1});
-  assert.equal(after.dust, 1234);
+  assert.equal(after.dust, 1234 + 100);
   assert.equal(after.best, 456);
   const tap = selector => page.locator(selector).tap();
   await tap('#b-set2');
@@ -49,7 +54,7 @@ try {
   await page.reload();
   await ready();
   assert.equal((await state()).theme, 'braise');
-  assert.equal((await state()).dust, 1234);
+  assert.equal((await state()).dust, 1234 + 100);
   await tap('.hm-deck');
   await tap('#mn-help');
   assert.equal(await page.locator('#mn-lad canvas').count(), 13);
@@ -57,6 +62,43 @@ try {
   await tap('#mn-cxok');
   await tap('#mn-hok');
   assert.equal(await page.locator('#mn-m-help').isVisible(), false);
+  await page.evaluate(() => window.__mine.F.drop(window.__mine.G, 5));
+  await tap('#mn-back');
+  const saved = () => page.evaluate(() => localStorage.getItem('critical.genese.run'));
+  const run = await saved();
+  assert.ok(run);
+  await tap('.hm-daily');
+  await page.locator('.flight').waitFor({state:'detached'});
+  const seed = await page.evaluate(() => window.__mine.G.seed);
+  const win = async seconds => {
+    await page.evaluate(t => {
+      const g = window.__mine.G;
+      g.t = t;
+      g[{tier:'maxTier',chain:'maxChain',score:'score',depth:'depth',fusions:'fusions'}[g.chal[0]]] = g.chal[1];
+    }, seconds);
+    await page.locator('#mn-m-over.on').waitFor();
+    return state();
+  };
+  const first = await win(10);
+  assert.deepEqual(first.ledger.filter(x => x.l === 'Défi du jour').map(x => x.n),[1500]);
+  assert.ok(first.dust >= 1334 + 1500); // la mission quotidienne peut aussi payer
+  assert.equal(first.xp, 300);
+  assert.ok(first.daily.done);
+  await tap('#mn-again');
+  assert.equal(await page.evaluate(() => window.__mine.G.seed),seed);
+  const again = await win(20);
+  assert.equal(again.daily.best,first.daily.best);
+  assert.equal(again.dust,first.dust);
+  assert.equal(again.xp,first.xp);
+  await tap('#mn-menu');
+  assert.equal(await saved(),run);
+  await tap('.hm-fast');
+  await page.locator('.flight').waitFor({state:'detached'});
+  assert.ok(await page.evaluate(() => window.__mine.G.blitz));
+  await tap('#mn-back');
+  assert.equal(await saved(),run);
+  await tap('.hm-deck');
+  assert.equal(await page.evaluate(() => window.__mine.G.drops),1);
   assert.deepEqual(errors, []);
   console.log('Menus OK · Nébuleuse, migration, rééquipement, pause et codex');
 } finally {

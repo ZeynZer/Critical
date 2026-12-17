@@ -1,3 +1,4 @@
+import {mountFlame} from './flame.js';
 import { dive, installPanelMotion } from './motion.js';
 import { paintSky, hasDust, skyReady } from './scenery.js';
 import { backgroundUpdate } from './liquid.js';
@@ -26,7 +27,6 @@ const ICONS = {
   book: '<path d="M4.5 5.5c2.5-1 5-1 7.5.8v13c-2.5-1.8-5-1.8-7.5-.8z"/><path d="M19.5 5.5c-2.5-1-5-1-7.5.8v13c2.5-1.8 5-1.8 7.5-.8z"/>',
   goal: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
   hole: '<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-18 12 12)"/>',
-  duel: '<path d="M5 19L16 8M13 5h6v6M19 19L8 8M11 5H5v6"/>',
   code: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
 };
 const GEM = VD.icon('hm-gem');
@@ -87,15 +87,9 @@ const CSS = `
 .hm-orbits{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .hm-orbits circle{fill:none;stroke:#e5ccff38;stroke-width:.7}
 .hm-orbits .hm-nodes{fill:#fff0d6;filter:drop-shadow(0 0 4px #ff96ce)}
-.hm-dots{position:absolute;right:-4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none}
-.hm-dots i{width:5px;height:5px;border-radius:3px;background:#d3d5ff4d;transition:height .25s,background .25s}
-.hm-dots i.on{height:18px;background:rgb(var(--c));box-shadow:0 0 10px rgba(var(--c),.46)}
 .hm-di{position:relative;flex:none;text-align:center;display:flex;flex-direction:column;align-items:center}
 .hm-dn{margin:0;font:900 clamp(20px,6.1vw,26px)/1.2 var(--disp);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 24px rgba(var(--c),.38)}
 .hm-ds{margin:7px 0 0;color:#cbcee4;font:500 14px/1.32 var(--font)}
-.hm-actions{display:grid;grid-template-columns:1fr;gap:10px;width:min(54%,200px);margin-top:clamp(16px,3.2vh,30px)}
-.hm-actions button{height:56px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:19px;transition:transform .16s}
-.hm-actions button:active,.hm-choice:active{transform:scale(.96)}
 .hm-deck{display:block;border-radius:50%;transition:transform .32s cubic-bezier(.16,1.52,.38,1)}
 .hm-deck.pressed{transform:scale(.92);transition:transform .115s ease-out}
 .hm-cta{z-index:25;pointer-events:none;position:absolute;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:8px;font:800 clamp(11px,3.3vw,15px) var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:12px 20px;border-radius:40px;color:#fff;background:#0a0926de;border:1px solid rgba(var(--c),.58)}
@@ -111,33 +105,13 @@ const CSS = `
 .entering #s-title.hm .hm-bg{transform:scale(1.19);transition:transform .65s ease-in}
 .hm-deck.pressed .hm-orbits circle{stroke:#ffe6ff;stroke-width:1.6}
 @media(prefers-reduced-motion:reduce){.hm-deck.pressed,.hm-deck{transition:none;transform:none}}
-.hm-modes{background:#24233cc4;border:1px solid #c9caff42;color:#f5f4ff;font:700 15px var(--font);box-shadow:inset 0 1px 0 #ffffff14}
-.hm-modes .hm-ic{width:19px;height:19px;stroke:#eadaff}
 #s-title.hm-opening,#s-title.hm-opening *{pointer-events:none!important}
-.hm-picker{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#030414dc}
-.hm-picker[open]{display:grid;place-items:center}
-.hm-picker::backdrop{background:transparent}
-.hm-sheet{background:linear-gradient(160deg,#152240,#0b0d24 62%);color:#fff;border:1px solid #dcd7ff36;border-radius:28px;width:min(92vw,420px);max-width:none;max-height:calc(100% - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:16px;overscroll-behavior:contain}
-
-.hm-picker header{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px 5px}
-.hm-picker h2{margin:0;font:800 clamp(16px,4.7vw,21px) var(--disp)}
-.hm-dismiss{width:44px;height:44px;border-radius:50%;background:#ffffff0d;display:grid;place-items:center}
-.hm-dismiss .hm-ic{width:22px;height:22px}
-.hm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.hm-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:22px;padding:12px 3px 15px;border:1px solid rgba(var(--c),.24);background:radial-gradient(ellipse at 50% 34%,rgba(var(--c),.18),transparent 72%),linear-gradient(165deg,#adcaff0d,#11183275)}
-.hm-choice[aria-pressed=true]{border-color:rgb(var(--c));box-shadow:inset 0 0 28px rgba(var(--c),.24),0 0 14px rgba(var(--c),.11)}
-.hm-choice .hm-ic{position:absolute;right:9px;top:9px;stroke:rgb(var(--c));width:20px;height:20px}
-.hm-choice[aria-pressed=false] .hm-ic{display:none}
-.hm-choice canvas,.hm-choice img{width:clamp(50px,11vh,98px)!important;height:clamp(50px,11vh,98px)!important;object-fit:contain}
-.hm-choice b{font:800 clamp(12px,3.5vw,15px)/1.25 var(--disp)}
-.hm-choice small{font:500 12px/1.25 var(--font);color:#cccde3}
 @media(max-height:700px){
  #s-title.hm .hm-play{padding-top:calc(env(safe-area-inset-top,0px) + 71px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
  #s-title.hm .hm-play .logo{font-size:min(11vw,38px)}
  .hm-actions{margin-top:14px}.hm-actions button{height:48px;border-radius:17px}
  .hm-ds{font-size:13px;margin-top:4px}.hm-dn{font-size:20px}
 }
-@media(max-width:359px){.hm-actions button{gap:6px}.hm-modes{font-size:14px}.hm-dots{right:-6px}}
 @media(prefers-reduced-motion:reduce){.hm-it.on .hm-ib,.hm-live{animation:none!important}.hm-dots i,.hm-actions button{transition:none}}
 .hm-dg{position:absolute;left:50%;top:50%;width:92%;height:92%;margin:-46% 0 0 -46%;border-radius:50%;pointer-events:none;will-change:opacity}
 .hm-it{position:absolute;left:50%;top:50%;width:70%;height:70%;margin:-35% 0 0 -35%;display:grid;grid-template:100% / 100%;place-items:center;cursor:pointer;will-change:transform,opacity}
@@ -178,7 +152,6 @@ const CSS = `
  box-shadow:inset 0 1px #edfcff38,inset 0 -1px #02051077,0 10px 20px #02051730;
  border:1px solid rgba(var(--edge),.39);transition:transform .16s
 }
-#b-duel.hm-camp{--edge:193,149,255}
 .hm-camp:active{transform:scale(.97)}
 .hm-camp .hm-sbi{border:1px solid rgba(var(--edge),.38);background:radial-gradient(circle,rgba(var(--edge),.15),transparent)}
 .hm-camp .hm-sbi .hm-ic{width:29px;height:29px;stroke:rgb(var(--edge));stroke-width:1.75}
@@ -186,7 +159,6 @@ const CSS = `
 .hm-camp .hm-tx small{white-space:normal;color:#d4def2;line-height:1.32}
 .hm-choice:focus-visible,.hm-camp:focus-visible,.chp button:focus-visible{outline:2px solid #94eeff;outline-offset:-2px}
 @media(max-width:365px){.hm-camp{padding:0 12px;gap:10px}.hm-camp .hm-sbi{width:43px;height:43px}.hm-camp .hm-tx .hm-t{font-size:14px}.hm-camp .hm-tx small{font-size:12px}.hm-choice small{font-size:11px}}
-@media(max-height:650px){.hm-sheet{padding:10px}.hm-picker header{margin-bottom:6px}.hm-choice{padding:6px 3px 10px}.hm-grid{gap:7px}}
 .hm-av{width:44px;height:44px;border-radius:50%;display:block}
 
 .hm-slot{width:min(86vw,400px,44vh)!important;height:min(86vw,400px,44vh)!important}.hm-chips{margin-top:auto!important}.hm-pg:nth-child(2){gap:0}.hm-core-btn .hm-t{text-shadow:0 0 6px rgba(0,0,0,.9),0 0 14px rgba(255,190,110,.9),0 0 30px rgba(255,120,60,.55)}.hm-camp .hm-tx small{white-space:normal}
@@ -436,7 +408,7 @@ function space(cv, scr) {
 }
 const bgLayer = (scr) => { const d = make('div', 'hm-bg', '<canvas class="hm-space"></canvas>'); space(d.firstChild, scr); return d; };
 
-let live = null, pager = null, shownDust = null, dustRaf = 0;
+let pager = null, shownDust = null, dustRaf = 0;
 // Trou noir du mode Univers : l'image du logo (identité gardée) + 4 calques pré-dessinés UNE fois qui tournent en CSS (carte graphique seule) :
 // traînées du disque d'accrétion, éclat qui file sur l'anneau de photons, comètes sur l'anneau incliné, halo qui respire.
 function holeArt() {
@@ -475,17 +447,18 @@ export function init(o = {}) {
   lv.addEventListener('click', () => { opts.sfx && opts.sfx(); if (opts.pass) opts.pass(); else levelModal(); });
   const pf = make('button', 'gl hm-pf hm-in', '<span class="hm-pfa"></span><b>Profil</b>'); pf.setAttribute('aria-label', 'Mon profil'); pf.style.setProperty('--e', '.12s'); scr.append(pf); pf.addEventListener('click', () => { opts.sfx && opts.sfx(); opts.openProfile && opts.openProfile(); });
   const toolbar = make('div', 'hm-toolbar');
-  toolbar.append(...[stars, pf, lv, gear].filter(Boolean)); scr.append(toolbar);
+
+  const flame = mountFlame(opts);
+  toolbar.append(...[stars, pf, flame.button, lv, gear].filter(Boolean)); scr.append(toolbar);
   installPanelMotion(scr);
   // pages
   pager = make('div', 'hm-pager'); const pg = PAGES.map(() => make('section', 'hm-pg')); pager.append(...pg);
   const head = (p, t, s) => p.append(make('div', 'hm-hd', `<h2>${t}</h2><p>${s}</p>`));
-  head(pg[0], 'Social', 'Affronte les autres joueurs');
+  head(pg[0], 'Social', 'Classements et idées');
   head(pg[2], 'Boutique', 'Astres uniques, aperçus dans ta cuve'); head(pg[3], 'Codex', 'Chaque astre, du plus commun au plus rare'); head(pg[4], 'Défis', 'Missions, objectifs, récompenses');
   if (opts.shop) shop = opts.shop(pg[2]); if (opts.collection) col = opts.collection(pg[3]); if (opts.challenges) chp = opts.challenges(pg[4]);
   const place = (id, icon) => { const b = $(id); if (b) pg[0].append(row(b, icon)); };
   place('#b-rank', ICONS.rank);
-  place('#b-duel', ICONS.duel);
   const profile = $('#b-profile');
   if (profile) profile.hidden = true; // déjà présent dans la barre du haut
 
@@ -495,120 +468,70 @@ export function init(o = {}) {
   const tag = $('.tag', wrap); if (tag) tag.classList.add('hm-in');
   const play = $('#b-mine') || $('#b-endless'), daily = $('#b-daily'), bz = $('#b-blitz');
   const rec = play && ($('#b-mine-s', play) || $('#b-endless-s', play));
-  live = make('span', 'hm-live');
-  const hid = make('div', 'hm-hid'); for (const b of [play, daily, bz, $('#b-shaker'), $('#b-sandbox')]) if (b) hid.append(b); scr.append(hid); // les boutons d'origine restent dans la page (câblage, textes mis à jour) mais cachés : l'astre central est le bouton
-  // — modes : un astre par mode (key = astre du jeu, peint en direct) ; ajouter un mode = ajouter une ligne ici
-  const MODES = [
-    { id: 'play', n: 'Univers', col: [255, 166, 159], btn: play, cta: 'Jouer', sub: () => rec?.textContent || 'Bats ton record sans limite de temps', hint: 'Score sans chrono', art: 'hole' },
-    { id: 'shaker', n: 'Shaker', col: [255, 120, 220], btn: $('#b-shaker'), cta: 'Secouer', sub: 'Secoue ton téléphone pour fusionner', hint: 'Secoue pour fusionner', key: '5' },
-    { id: 'blitz', n: 'Blitz', col: [77, 243, 255], btn: bz, cta: 'Jouer', sub: 'Enchaîne les fusions avant la fin du chrono', hint: 'Contre la montre', key: '9' },
-    { id: 'daily', n: 'Défi du jour', col: [255, 194, 71], btn: daily, cta: 'Relever le défi', hint: 'Règles du jour', sub: () => (daily && daily.querySelector('small') && daily.querySelector('small').textContent) || 'Une règle, tout le monde', key: '7', live: true },
-    { id: 'duel', n: 'Duel 1v1', col: [255, 106, 138], btn: pager.querySelector('#b-duel') || $('#b-duel'), cta: 'Choisir le duel', sub: 'Choisis un duel classique ou classé', hint: 'Classique ou classé', key: '11' },
-    { id: 'sandbox', n: 'Bac à sable', col: [110, 170, 255], btn: $('#b-sandbox'), cta: 'Explorer', sub: 'Essaie tes astres sans score ni défaite', hint: 'Création libre', key: '12:2' },
-  ].filter((m) => m.btn);
-  const slot = make('button', 'hm-deck'), items = [], glows = [], N = MODES.length; let pos = 0, target = 0, sel = 0, anim = 0, paintAt = 0;
+
+  const hid = make('div','hm-hid');
+  hid.append(play, daily, bz); scr.append(hid);
+  const sandbox = $('#b-sandbox');
+  sandbox.className = 'hm-lab'; sandbox.textContent = 'Bac à sable';
+  $('.hm-hd', pg[3]).append(sandbox);
+  const slot = make('button','hm-deck core'), art = make('div','hm-it on'), ib = make('div','hm-ib');
+  ib.append(holeArt()); art.append(ib); slot.append(art);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const reduce = motion.matches;
-  MODES.forEach((m, i) => {
-    const g = make('div', 'hm-dg'); g.style.background = `radial-gradient(circle,rgba(${m.col.join(',')},.34),transparent 66%)`; glows.push(g); slot.append(g);
-    const it = make('div', 'hm-it'); it.style.setProperty('--c', m.col.join(',')); const ib = make('div', 'hm-ib');
-    if (m.art === 'hole') ib.append(holeArt());
-    else { const c = document.createElement('canvas'); c.dataset.key = m.key; m.cv = c; if (opts.paint) opts.paint(c, m.key, 200, false, true); ib.append(c); }
-    it.append(ib); if (m.live) it.append(live); it.setAttribute('aria-hidden', 'true'); items.push(it); slot.append(it);
-  });
   const stage = make('div', 'hm-stage'), info = make('div', 'hm-di');
-  const nm = make('p', 'hm-dn'), ds = make('p', 'hm-ds'), actions = make('div', 'hm-actions');
+  const nm = make('p', 'hm-dn'), ds = make('p', 'hm-ds');
   const cta = make('span', 'hm-cta', '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2.8Q2 .4 4.3 1.6l9.2 5q2.3 1.4 0 2.8l-9.2 5Q2 15.6 2 13.2Z"/></svg><span></span>');
-  const modes = make('button', 'hm-modes', ico('<ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="7"/>') + 'Modes');
-  modes.setAttribute('aria-haspopup', 'dialog');
-  nm.setAttribute('aria-live', 'polite');
-  const dots = make('div', 'hm-dots'); dots.append(...MODES.map(() => make('i')));
   slot.type = 'button';
   slot.insertAdjacentHTML('afterbegin', `<svg class="hm-orbits" aria-hidden="true" viewBox="0 0 360 360">
     <circle cx="180" cy="180" r="169" stroke-dasharray="1 6" stroke-linecap="round"/>
     <circle cx="180" cy="180" r="155" stroke-dasharray="201 46 12 230" transform="rotate(-23 180 180)"/>
     <path class="hm-nodes" d="M85 34l1.5 6L92 42l-5.5 1.5L85 50l-1.5-6.5L78 42l5.5-2zM301 269l1.5 6 6 2-6 1.5-1.5 6-1.5-6-6-1.5 6-2z"/>
   </svg>`);
-  stage.append(slot, dots); slot.append(cta); actions.append(modes); info.append(nm, ds, actions);
-  let laid = null; window.addEventListener('resize', () => { laid = null; });
-  const layout = () => { if (laid === pos) return; laid = pos; // (immobile : rien à recalculer) pile verticale en profondeur : o = écart à l'astre central (fractionnaire pendant le glissé)
-    const S = slot.clientHeight || 300;
-    items.forEach((it, i) => {
-      const o = i - pos, a = Math.min(Math.abs(o), 2.2), s = 1 - 0.4 * Math.min(a, 1.4), oc = Math.max(-1.3, Math.min(1.3, o));
-      const far = Math.abs(o) > 2.4; if (it.hidden !== far) it.hidden = far; if (far) { glows[i].style.opacity = '0'; return; }
-      it.style.transform = reduce ? `translate3d(0,${(o * S * 0.42).toFixed(1)}px,0) scale(${s.toFixed(3)})` : `translate3d(0,${(o * S * 0.31).toFixed(1)}px,${(-a * 150).toFixed(1)}px) rotateX(${(oc * 22).toFixed(1)}deg) scale(${s.toFixed(3)})`; it.style.opacity = Math.max(0, 1 - a).toFixed(2); const zi = String(20 - Math.round(a * 4)); if (it.style.zIndex !== zi) it.style.zIndex = zi; it.classList.toggle('on', Math.abs(o) < 0.5);
-      glows[i].style.opacity = Math.max(0, 1 - a * 1.3).toFixed(2);
-    });
+
+  stage.append(slot); slot.append(cta);
+  const challenge = make('button','hm-daily','<canvas aria-hidden="true"></canvas><span><b>Défi du jour</b><strong></strong><small></small></span><i>›</i>');
+  const blitz = make('button','hm-fast','<b>ϟ &nbsp;Blitz</b><span>Course contre la montre</span><i>›</i>');
+  challenge.onclick = () => dive(challenge,{btn:daily,id:'daily',col:[255,190,108]});
+  blitz.onclick = () => dive(blitz,{btn:bz,id:'blitz',col:[129,220,255]});
+  info.append(nm,ds,challenge,blitz);
+  let painted, lastDisplay;
+  deckTexts = () => {
+    const now = new Date(), c = opts.daily(), f = opts.flame();
+    const display = [f?.day, f?.count, rec?.textContent, rec?.dataset.resume, rec?.dataset.runs, c.done, c.best, Math.floor(now.getTime()/60000)].join('|');
+    if (display === lastDisplay) return;
+    lastDisplay = display;
+    flame.update();
+    if (opts.flame()?.day !== seenDay) requestAnimationFrame(impression);
+    const resume = rec?.dataset.resume === '1';
+    nm.textContent = 'Univers'; ds.textContent = rec?.textContent || '';
+    $('span',cta).textContent = resume ? 'Reprendre' : Number(rec?.dataset.runs || 0) < 2 ? 'Toucher pour jouer' : '';
+    slot.setAttribute('aria-label', resume ? 'Reprendre Univers' : 'Lancer Univers');
+    const minutes = 1440 - now.getHours()*60 - now.getMinutes();
+    const time = 'reste ' + Math.floor(minutes/60) + ' h ' + String(minutes%60).padStart(2,'0');
+    $('b',challenge).textContent = (c.done ? 'Défi réussi' : 'Défi du jour') + '  ·  ' + time;
+    $('strong',challenge).textContent = c.txt;
+    $('small',challenge).textContent = c.done ? 'Rejouer · Record +' + c.best + ' s' : '+1 500 Voidium   ·   +300 XP';
+    if (painted !== c.art) { painted = c.art; opts.paint($('canvas',challenge), String(c.art), 64, false); }
   };
-  const texts = () => {
-    const m = MODES[sel], resume = m.id === 'play' && rec?.dataset.resume === '1';
-    nm.textContent = m.n; ds.textContent = typeof m.sub === 'function' ? m.sub() : m.sub;
-    slot.classList.toggle('core', m.id === 'play');
-    const hint = Number(rec?.dataset.runs || 0) < 2 ? 'Toucher pour jouer' : '';
-    $('span', cta).textContent = m.id !== 'play' ? m.cta : resume ? 'Reprendre' : hint;
-    slot.setAttribute('aria-label', (resume ? 'Reprendre ' : 'Lancer ') + m.n);
-    for (const el of [info, dots, slot]) el.style.setProperty('--c', m.col.join(','));
-    [...dots.children].forEach((d, i) => d.classList.toggle('on', i === sel));
+  // Une impression par journée et par session, seulement si le joueur voit le bandeau.
+  let seenDay;
+  const impression = () => {
+    const day = opts.flame()?.day;
+    if (!day || day === seenDay || document.hidden || document.querySelector('#splash,html.mn-open,.modal.on')) return;
+    if (Math.abs(pager.scrollLeft - pager.clientWidth) > 2) return;
+    seenDay = day;
+    opts.track('daily_view',1);
   };
-  deckTexts = texts;
-  const select = (i, quiet) => { i = Math.max(0, Math.min(N - 1, i)); target = i; if (i !== sel) { sel = i; texts(); if (!quiet) { if (opts.sfx) opts.sfx(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* sans vibration */ } } } if (!anim) anim = requestAnimationFrame(step); };
-  let deckVisible = true;
-  // Suspendre les dessins quand une autre page ou une partie masque le carrousel.
-  const wakeDeck = () => { if (!anim && deckVisible && !document.documentElement.classList.contains('mn-open')) anim = requestAnimationFrame(step); };
-  const screenChanges = new MutationObserver(wakeDeck);
-  for (const screen of [scr, document.documentElement]) screenChanges.observe(screen, { attributes: true, attributeFilter: ['class'] });
-  new IntersectionObserver(([entry]) => {
-    deckVisible = entry.isIntersecting;
-    wakeDeck();
-  }).observe(slot);
-  function step(now) { // ressort vers l'astre visé ; l'astre central est repeint en direct (15 images/s)
-    anim = 0; const dts = Math.min(0.05, ((now - (step.t || now)) / 1000) || 0.016); step.t = now; const d = target - pos; if (drag && drag.pt != null) { const pred = Math.max(-0.25, Math.min(N - 0.75, drag.pt + (drag.pv || 0) * Math.min(24, now - drag.pe))); pos += (pred - pos) * (reduce ? 1 : 1 - Math.pow(0.35, dts * 60)); } // pendant le glissé : l'astre glisse vers le doigt à chaque image (pas d'à-coups entre deux événements tactiles)
-    else if (Math.abs(d) > 0.002 && !drag) { pos += d * (reduce ? 1 : 1 - Math.pow(0.72, dts * 60)); } else if (!drag) pos = target;
-    layout();
-    const m = MODES[sel], liveArt = m.cv && opts.paint && deckVisible && !reduce && scr.classList.contains('on') && !document.documentElement.classList.contains('mn-open') && !picker.open;
-    if (liveArt && now - paintAt > 66 && !drag && Math.abs(target - pos) < 0.01) { paintAt = now; opts.paint(m.cv, m.key, 200, true, true); }
-    if (drag || Math.abs(target - pos) > 0.002 || liveArt) anim = requestAnimationFrame(step);
-  }
-  // Un accès direct à chaque mode, sans parcourir le carrousel ni lancer la partie.
-  const picker = make('dialog', 'hm-picker');
-  picker.setAttribute('aria-labelledby', 'hm-picker-title');
-  const sheet = make('div', 'hm-sheet');
-  sheet.innerHTML = '<header><h2 id="hm-picker-title">Modes de jeu</h2><button class="hm-dismiss" aria-label="Fermer">' + ico('<path d="M6 6l12 12M6 18L18 6"/>') + '</button></header>';
-  const grid = make('div', 'hm-grid'); sheet.append(grid); picker.append(sheet); document.body.append(picker);
-  picker.addEventListener('close', () => { scr.classList.remove('hm-selecting'); wakeDeck(); });
-  $('.hm-dismiss', picker).onclick = () => picker.close();
-  picker.addEventListener('click', e => { if (e.target === picker) picker.close(); });
-  modes.onclick = () => {
-    if (!grid.children.length) MODES.forEach((m, i) => {
-      const choice = make('button', 'hm-choice', ico(ICONS.goal));
-      choice.style.setProperty('--c', m.col.join(','));
-      const art = make(m.art === 'hole' ? 'img' : 'canvas', 'hm-mini');
-      if (m.art === 'hole') { art.alt = ''; art.src = 'assets/hole.webp'; }
-      else if (opts.paint) opts.paint(art, m.key, 100, false);
-      choice.append(art, make('b', '', m.n), make('small', '', m.hint));
-      choice.onclick = () => { picker.close(); pos = i; select(i); layout(); slot.focus({ preventScroll: true }); };
-      grid.append(choice);
-    });
-    [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === sel)));
-    picker.showModal();
-    scr.classList.add('hm-selecting');
-    grid.children[sel].scrollIntoView({ block: 'nearest' });
-  };
-  let suppressClick = false;
+  new MutationObserver(impression).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  pager.addEventListener('scrollend',impression);
+  document.addEventListener('visibilitychange',impression);
+  deckTexts();
+  setInterval(() => { if (!document.hidden) deckTexts(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) deckTexts(); });
+  let drag = null, pgRaf = 0, suppressClick = false;
   slot.addEventListener('click', e => {
-    if (e.detail && suppressClick) return;
-    dive(slot, MODES[sel]);
+    if (!e.detail || !suppressClick) dive(slot,{btn:play,id:'play'});
   });
-  slot.addEventListener('keydown', e => {
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') select(sel + (e.key === 'ArrowUp' ? -1 : 1));
-    else if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
-    else return;
-    e.preventDefault();
-  });
-  // — geste : l'axe est décidé dès les premiers pixels (vertical favorisé) et verrouillé jusqu'à la fin du geste.
-  // Vertical = astres ; horizontal = pages, pilotées ici par un glissement interrompable : on peut commencer un geste vertical pendant qu'une page finit de se poser,
-  // ou reprendre la page en plein mouvement. Le défilement natif (doigt hors de l'astre) reprend la main sans à-coup.
-  let drag = null, pgRaf = 0; const STEP = () => (slot.clientHeight || 300) * (reduce ? 0.42 : 0.31); // le doigt et les astres avancent ensemble
   const pgStop = () => { if (pgRaf) { cancelAnimationFrame(pgRaf); pgRaf = 0; destination = null; } };
   // L'appui et le glissement déplacent le même pager. Un nouvel appui
   // repart de la position réelle, même entre deux pages.
@@ -636,15 +559,12 @@ export function init(o = {}) {
     if (drag || e.button !== 0 || !e.isPrimary) return;
     suppressClick = false;
     slot.classList.add('pressed');
-    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: pos, s0: 0, axis: null, moved: false, y: e.clientY, x: e.clientX, tm: performance.now(), v: 0 }; try { slot.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } if (!anim) anim = requestAnimationFrame(step); });
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, s0: 0, axis: null, moved: false, y: e.clientY, x: e.clientX, tm: performance.now(), v: 0 }; try { slot.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }  });
   slot.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.axis) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return; drag.axis = Math.abs(dy) > Math.abs(dx) * 0.75 ? 'v' : 'h'; drag.moved = true; suppressClick = true; slot.classList.remove('pressed'); if (drag.axis === 'h') { pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; drag.s0 = pager.scrollLeft + dx; drag.p0pg = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); } }
     const now = performance.now(), dt = Math.max(1, now - drag.tm);
-    if (drag.axis === 'h') { drag.v = 0.6 * ((e.clientX - drag.x) / dt) + 0.4 * drag.v; drag.x = e.clientX; drag.tm = now; pager.scrollLeft = drag.s0 - dx; return; } // la page suit le doigt, d'où qu'elle parte
-    drag.v = 0.6 * ((e.clientY - drag.y) / dt) + 0.4 * drag.v; drag.y = e.clientY; drag.tm = now;
-    const nt = Math.max(-0.25, Math.min(N - 0.75, drag.p0 - dy / STEP())); drag.pv = drag.pt == null ? 0 : 0.5 * ((nt - drag.pt) / dt) + 0.5 * (drag.pv || 0); drag.pt = nt; drag.pe = now; // cible du doigt + sa vitesse (astres / ms)
-    const ns = Math.max(0, Math.min(N - 1, Math.round(nt))); if (ns !== sel) { sel = ns; texts(); if (opts.sfx) opts.sfx(); }
+    if (drag.axis === "h") { drag.v = 0.6 * ((e.clientX - drag.x) / dt) + 0.4 * drag.v; drag.x = e.clientX; drag.tm = now; pager.scrollLeft = drag.s0 - dx; }
   });
   const end = (e) => {
     if (!drag || e.pointerId !== drag.id) return; slot.classList.remove('pressed'); const d = drag; drag = null; const w = pager.clientWidth || 1;
@@ -652,12 +572,9 @@ export function init(o = {}) {
       const cur = pager.scrollLeft / w, p0 = d.p0pg, last = Math.max(0, Math.round(pager.scrollWidth / w) - 1); let to = Math.round(cur - (d.v * 170) / w); if (Math.abs(cur - p0) > 0.2 && to === p0) to = p0 + Math.sign(cur - p0); to = Math.max(0, Math.min(last, Math.max(p0 - 1, Math.min(p0 + 1, to))));
       if (e.type === 'pointercancel') to = Math.max(0, Math.min(last, Math.round(cur))); pgGo(to); return;
     }
-    if (e.type === 'pointercancel') { select(sel); return; }
     if (!d.moved) { suppressClick = Math.hypot(e.clientX-d.x0,e.clientY-d.y0) >= 10; return; }
-    const fling = Math.max(-3, Math.min(3, (-d.v * 240) / STEP())); select(Math.round((d.pt != null ? d.pt : pos) + (Math.abs(d.v) > 0.25 ? fling + Math.sign(fling) * 0.35 : 0))); // élan : plus le geste est rapide, plus on va loin (jusqu'à 3 modes)
   };
   slot.addEventListener('pointerup', end); slot.addEventListener('pointercancel', end);
-  texts(); wakeDeck();
   // L’événement éventuel conserve sa place au-dessus de l’astre.
   const evb = make('button', 'gl hm-ev', '<span class="hm-evi">✦</span><span class="hm-evt"><b></b><small></small></span>'); evb.hidden = true; evb.setAttribute('aria-label', 'Événement en cours'); evb.addEventListener('click', () => { opts.sfx && opts.sfx(); opts.event && opts.event.open(); });
   evUpdate = () => { const i = opts.event && opts.event.info(); if (!i || !i.active) { evb.hidden = true; return; } evb.hidden = false; $('b', evb).textContent = i.name.toUpperCase(); const l = i.left, d = Math.floor(l / 86400000), hh = Math.floor(l % 86400000 / 3600000); $('small', evb).textContent = `${Math.floor(i.pct)} % · ${d ? d + ' j ' + hh + ' h' : hh + ' h ' + String(Math.floor(l % 3600000 / 60000)).padStart(2, '0')}`; };
@@ -842,6 +759,5 @@ function doUpdate({ dust = 0, daily = null, codex = 0, themes = null, level = nu
     else if (shownDust !== n) { const from = shownDust, t0 = performance.now(); p.classList.remove('pop'); void p.offsetWidth; if (n > from) p.classList.add('pop');
       const step = (t) => { const k = Math.min(1, (t - t0) / 900); shownDust = Math.round(from + (n - from) * (1 - (1 - k) ** 3)); showBalance(el, shownDust, 'Voidium'); if (k < 1) dustRaf = requestAnimationFrame(step); }; dustRaf = requestAnimationFrame(step); }
   }
-  const d = $('#b-daily small'); if (d && daily) { d.textContent = daily.done ? 'Réussi aujourd\'hui' : 'Nouveau défi'; if (live) live.style.display = daily.done ? 'none' : ''; }
   refreshSky?.(); deckTexts(); evUpdate();
 }

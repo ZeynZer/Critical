@@ -1,3 +1,4 @@
+const DUELS = false;
 // Critical — classement mondial de Genèse (Supabase, sans connexion : un pseudo demandé une seule fois).
 // Tout passe par les fonctions SQL de supabase/schema.sql ; l'appareil est identifié par un secret aléatoire local.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
@@ -138,7 +139,7 @@ const CROWN = '<svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 1
 const HTML = INVHTML + `
 <div class="modal hub" id="rk"><div class="hub-in">
 <div class="hub-hd"><div class="hub-t"><h2>Communauté</h2><p id="hub-sub"></p></div><button class="hub-x" id="rk-close" aria-label="Fermer">✕</button></div>
-<div class="hub-tabs"><button data-b="all" class="on">Mondial</button><button data-b="day">Du jour</button><button data-b="blitz">Blitz</button><button data-b="elo">Duels</button><button data-b="ideas">Idées</button></div>
+<div class="hub-tabs"><button data-b="all" class="on">Mondial</button><button data-b="day">Du jour</button><button data-b="blitz">Blitz</button><button data-b="ideas">Idées</button></div>
 <div class="hub-body" id="rk-body"><div id="rk-feed"></div><div id="rk-pod"></div><div id="rk-list"></div><div id="rk-ideas" hidden></div></div>
 <div class="hub-dock"><div id="rk-me"></div><button id="rk-name"></button></div></div></div>
 <div class="modal" id="rk-prof"><div class="card glass"><div class="pf-ban" id="pf-ban"></div><div class="pf-in"><div id="pf-av"></div><h2 id="pf-name"></h2><p id="pf-title"></p><p id="pf-lvl"></p><p id="pf-motto"></p>
@@ -227,7 +228,7 @@ async function pulse() { // « je suis là » toutes les 30 s ; renvoie une éve
     const r = await rpc('pulse', { p_secret: secret() }), d = r && r.duel; { const was = st.admin, wc = st.craft; st.admin = !!(r && r.admin); st.craft = !!(r && r.craft); if (r) try { localStorage.setItem('critical.craft.v1', st.craft ? '1' : '0'); } catch {} if (was !== st.admin || wc !== st.craft) window.dispatchEvent(new Event('critical:admin')); } // statut admin connu : les réglages réservés (Givre, verre liquide…) se réappliquent
     if (r && r.gift && !giftBusy) { giftBusy = true; try { const g = await rpc('claim_gift', { p_secret: secret(), p_id: r.gift.id }); H.receive(g.eclats, g.xp, g.note, g.pack, g.packs); } catch (e) { /* déjà pris ou hors ligne */ } giftBusy = false; } // cadeau de l'administrateur : encaissé une seule fois, confirmé par le serveur
     if (r && r.msg && r.msg.id !== st.msgSeen && H.canNotify()) { st.msgSeen = r.msg.id; save(); showBanner(r.msg.text, true); } // annonce : montrée une fois
-    if (d && d.code !== lastInv && H.canNotify()) { lastInv = d.code; showBanner(`${d.from} te défie en ${d.code && d.code[0] === 'Z' ? 'duel de cuve (Elo)' : 'duel 1v1'}`, false); invT = setTimeout(hideInv, 20000); }
+    if (DUELS && d && d.code !== lastInv && H.canNotify()) { lastInv = d.code; showBanner(`${d.from} te défie en ${d.code && d.code[0] === 'Z' ? 'duel de cuve (Elo)' : 'duel 1v1'}`, false); invT = setTimeout(hideInv, 20000); }
   } catch (e) { /* hors connexion : on réessaiera */ }
 }
 function startPulse() {
@@ -255,9 +256,9 @@ export const noDuel = () => !!st.noDuel;
 export function setNoDuel(v) { st.noDuel = !!v; save(); if (st.name && ready()) rpc('set_no_duel', { p_secret: secret(), p_value: !!v }).catch(() => {}); }
 export async function challenge(name, code) { try { await rpc('challenge', { p_secret: secret(), p_name: name, p_code: code }); } catch (e) { throw new Error(ERR[e.message] || ERR.network); } }
 export const challengeCancel = () => { if (st.name && ready()) rpc('challenge_cancel', { p_secret: secret() }).catch(() => {}); };
-export function open() {
+export function open(initial = 'all') {
   if (!ready()) return H.toast('Le classement en ligne n\'est pas encore activé');
-  $('#rk').classList.add('on'); show('all');
+  $('#rk').classList.add('on'); show(typeof initial === 'string' ? initial : 'all');
 }
 export function askName() {
   if (!ready()) return H.toast('Le classement en ligne n\'est pas encore activé');
@@ -289,7 +290,7 @@ const evTitles = () => { try { return JSON.parse(localStorage.getItem('critical.
 const myStats = () => { const l = H.local() || {}; return { ev: evTitles(), level: H.level() || 1, codex: H.codexN() || 0, sector: l.sector || 0, tier: l.tier == null ? -1 : l.tier, score: l.score || 0, playtime: l.playtime || 0, admin: !!st.admin }; };
 function renderProfile(p, me, offline) {
   const keys = (p.featured || []).filter((k) => H.astreInfo(k)), card = $('#rk-prof .card'); card.style.setProperty('--a', rgbOf(p.accent));
-  $('#pf-lvl').textContent = (p.level != null ? 'NIVEAU ' + p.level : '') + (p.old_level > 1 ? ' · ANCIEN NIV. ' + p.old_level : '') + (p.elo_games > 0 ? ' · ELO ' + p.elo : ''); $('#pf-name').textContent = p.name; $('#pf-title').textContent = titleName(p.title); $('#pf-motto').textContent = p.motto ? '« ' + p.motto + ' »' : '';
+  $('#pf-lvl').textContent = (p.level != null ? 'NIVEAU ' + p.level : '') + (p.old_level > 1 ? ' · ANCIEN NIV. ' + p.old_level : ''); $('#pf-name').textContent = p.name; $('#pf-title').textContent = titleName(p.title); $('#pf-motto').textContent = p.motto ? '« ' + p.motto + ' »' : '';
   avOf($('#pf-av'), keys[0], 108, p.accent, p.frame, false);
   const show = $('#pf-show'); show.innerHTML = '';
   for (const key of keys.slice(1)) {
@@ -305,7 +306,7 @@ function renderProfile(p, me, offline) {
   const pt = me ? Math.max(p.playtime || 0, H.local().playtime || 0) : p.playtime || 0; $('#pf-time').textContent = pt ? fmtTime(pt) : '–'; $('#pf-cdx').textContent = p.codex != null ? fmt(p.codex) : '–'; $('#pf-stats').hidden = false;
   $('#pf-meta').textContent = offline ? 'Hors connexion : profil enregistré sur cet appareil.' : (p.since ? 'Membre depuis ' + fmtMonth(p.since) : '');
   const lk = $('#pf-like'); lk.classList.toggle('on', !!p.liked); lk.disabled = !!me || !!offline; $('#pf-lk').textContent = fmt(p.likes || 0); $('#pf-soc').hidden = !!offline;
-  $('#pf-on').innerHTML = p.online ? '<u class="on-dot" style="margin:0"></u>En ligne' : ''; $('#pf-duel').hidden = $('#pf-duel2').hidden = !!me || !!offline || !p.online || p.duel === false;
+  $('#pf-on').innerHTML = p.online ? '<u class="on-dot" style="margin:0"></u>En ligne' : ''; $('#pf-duel').hidden = $('#pf-duel2').hidden = !DUELS || !!me || !!offline || !p.online || p.duel === false;
   $('#pf-edit').hidden = !me; $('#pf-replay').hidden = offline || !p.score;
 }
 const localProfile = () => ({ name: st.name, motto: st.prof.motto, featured: st.prof.featured, accent: st.prof.accent | 0, frame: st.prof.frame | 0, title: st.prof.title || '', codex: H.codexN(), level: H.level(), old_level: H.oldLv ? H.oldLv() : 0, ...H.local() });

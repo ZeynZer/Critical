@@ -6,7 +6,7 @@ import * as MINE from './mine.js';
 import * as QS from './quests.js';
 import * as RANK from './rank.js';
 import * as HOME from './home.js';
-import * as INTRO from './intro.js';
+
 import * as STUTO from './shoptuto.js';
 import * as GOALS from './goals.js';
 import * as ADMIN from './admin.js';
@@ -49,12 +49,12 @@ const tap = (id, f) => $(id).addEventListener('click', () => { A.ui(); vib(9); f
 tap('#o-prof', () => { $('#m-settings').classList.remove('on'); RANK.openMyProfile(); });
 tap('#o-save', () => { $('#m-settings').classList.remove('on'); CLOUD.open(toast); });
 tap('#o-install', () => { $('#m-settings').classList.remove('on'); INSTALL.show(); });
-tap('#b-set2', () => { $('#o-admin').hidden = !RANK.isAdmin(); $('#o-install').hidden = !INSTALL.canInstall(); $('#o-name').textContent = RANK.name() || 'Choisir un pseudo'; $('#o-tele').checked = TELE.enabled(); $('#o-sfx').checked = S.sfx; $('#o-mus').checked = S.mus; $('#o-vib').checked = S.vib; $('#o-gh').checked = MINE.ghostOn(); $('#o-quick').checked = S.quick; $('#o-lqw').hidden = false; $('#o-lq').checked = S.lq2 !== false; $('#o-lqaw').hidden = !RANK.isAdmin(); $('#o-lqpw').hidden = !RANK.isAdmin(); $('#o-lqp').checked = !!S.lqp; $('#o-lqp').disabled = !LQ.supported(); $('#o-lqa').checked = !!S.lqa; $('#o-lqa').disabled = !LQ.supported(); $('#o-lq').disabled = !LQ.supported(); $('#o-duel').checked = !RANK.noDuel(); { const t = MINE.themeList().find((x) => x.on); $('#o-thn').textContent = t ? t.n : ''; } $('#m-settings').classList.add('on'); });
+tap('#b-set2', () => { $('#o-admin').hidden = !RANK.isAdmin(); $('#o-install').hidden = !INSTALL.canInstall(); $('#o-name').textContent = RANK.name() || 'Choisir un pseudo'; $('#o-tele').checked = TELE.enabled(); $('#o-sfx').checked = S.sfx; $('#o-mus').checked = S.mus; $('#o-vib').checked = S.vib; $('#o-gh').checked = MINE.ghostOn(); $('#o-quick').checked = S.quick; $('#o-lqw').hidden = false; $('#o-lq').checked = S.lq2 !== false; $('#o-lqaw').hidden = !RANK.isAdmin(); $('#o-lqpw').hidden = !RANK.isAdmin(); $('#o-lqp').checked = !!S.lqp; $('#o-lqp').disabled = !LQ.supported(); $('#o-lqa').checked = !!S.lqa; $('#o-lqa').disabled = !LQ.supported(); $('#o-lq').disabled = !LQ.supported(); { const t = MINE.themeList().find((x) => x.on); $('#o-thn').textContent = t ? t.n : ''; } $('#m-settings').classList.add('on'); });
 tap('#o-close', () => $('#m-settings').classList.remove('on'));
 tap('#o-theme', () => { $('#m-settings').classList.remove('on'); openThemes(); });
 $('#o-sfx').onchange = (e) => { S.sfx = e.target.checked; A.setSfx(S.sfx); save(); };
 $('#o-mus').onchange = (e) => { S.mus = e.target.checked; A.setMusic(S.mus); save(); };
-$('#o-duel').onchange = (e) => RANK.setNoDuel(!e.target.checked);
+
 $('#o-quick').onchange = (e) => { S.quick = e.target.checked; save(); };
 const lqApply = () => { // verre liquide : réservé à l'administrateur ; Full Glass (console admin) active tout d'un coup
   const ad = RANK.isAdmin() && LQ.supported(), fu = ad && !!S.lqf, v = LQ.supported() && (S.lq2 !== false || fu); // verre liquide (cases Réserve et Suivant) : pour tous, activé par défaut
@@ -70,12 +70,15 @@ $('#o-gh').onchange = (e) => MINE.setGhost(e.target.checked);
 $('#o-vib').onchange = (e) => { S.vib = e.target.checked; save(); vib([14, 40, 14]); };
 
 // modules (chacun ajoute ses boutons au menu, home.js les met en page)
-TELE.init();
+TELE.init(); TELE.ev('boot_ms', performance.now());
 CLOUD.init({ secret: RANK.secretKey, busy: () => !MINE.canNotify() }); // sauvegarde cloud silencieuse (progression retrouvable avec un code)
-MINE.init({ tele: TELE.run, eloReport: RANK.eloReport, goal: (n, d) => { GOALS.event(n, d); TELE.goal(n, d); }, back: () => { if (!MINE.isNew()) HOME.hint(); }, vib, toast, today, time: (sec) => { QS.time(); RANK.reportTime(sec); }, track: QS.track, quests: QS.html, refresh, submit: RANK.submit, rank: RANK.open, challenge: RANK.challenge, challengeCancel: RANK.challengeCancel, name: RANK.name, rival: RANK.rival, runOf: RANK.runOf, askName: RANK.askName, named: () => !!RANK.name(), online: RANK.ready });
+MINE.init({ tele: TELE.run, eloReport: RANK.eloReport, goal: (n, d) => { GOALS.event(n, d); TELE.goal(n, d); }, back: () => { if (!MINE.isNew()) setTimeout(() => {
+  if (tutoReady() && MINE.stats().firstFinish) INSTALL.maybe(HOME.hint);
+  else if (tutoReady()) HOME.hint();
+}, 700); }, vib, toast, today, time: (sec) => { QS.time(); RANK.reportTime(sec); }, track: QS.track, quests: QS.html, refresh, submit: RANK.submit, rank: RANK.open, challenge: RANK.challenge, challengeCancel: RANK.challengeCancel, name: RANK.name, rival: RANK.rival, runOf: RANK.runOf, askName: RANK.askName, named: () => !!RANK.name(), online: RANK.ready });
 RANK.init({ view: MINE.viewCard, level: () => MINE.levelInfo().level, unlockLv: () => { const L = MINE.levelInfo(); return Math.max(L.level, L.oldLv); }, oldLv: () => MINE.levelInfo().oldLv, replay: MINE.openReplay, invite: MINE.inviteDuel, joinDuel: MINE.joinDuel, canNotify: MINE.canNotify, track: (...a) => { QS.track(...a); if (a[0] === 'likes') GOALS.event('like'); }, receive: (d, x, note, pack, n) => { if (d) MINE.grant(d, note || 'Cadeau'); if (x) MINE.giveXp(x); if (pack && n) MINE.packAdd(pack, n); toast('Cadeau reçu : ' + [d && d.toLocaleString('fr-FR') + ' Voidium', x && x + ' XP', pack && n && `${n} pack${n > 1 ? 's' : ''}`].filter(Boolean).join(' + ') + (note ? ' · ' + note : '')); }, toast, vib, today, astres: MINE.astres, astreInfo: MINE.astreInfo, paint: MINE.paintAstre, codexN: MINE.codexN, tierName: MINE.tierName, local: MINE.localStats }); RANK.whenNamed(MINE.rankLine);
 const menu = $('#s-title .menu');
-for (const [id, label, sub, f] of [['b-duel', 'Duel 1v1', 'Affronte un ami avec un code', MINE.openDuel], ['b-goals', 'Défis', ' ', GOALS.open], ['b-sandbox', 'Bac à sable', 'Tous tes astres, sans limite', MINE.openSandbox], ['b-daily', 'Défi du jour', ' ', MINE.openDaily], ['b-blitz', 'Blitz', 'Chrono · tempo', MINE.openBlitz], ['b-shaker', 'Shaker', 'Secoue ton téléphone', MINE.openShaker], ['b-themes', 'Thèmes', 'Change le décor', MINE.openThemes], ['b-codex', 'Codex', '', MINE.openCodex], ['b-profile', 'Profil', '', RANK.openMyProfile]]) {
+for (const [id, label, sub, f] of [['b-goals', 'Défis', ' ', GOALS.open], ['b-sandbox', 'Bac à sable', 'Tous tes astres, sans limite', MINE.openSandbox], ['b-daily', 'Défi du jour', ' ', MINE.openDaily], ['b-blitz', 'Blitz', 'Chrono · tempo', MINE.openBlitz], ['b-themes', 'Thèmes', 'Change le décor', MINE.openThemes], ['b-codex', 'Codex', '', MINE.openCodex], ['b-profile', 'Profil', '', RANK.openMyProfile]]) {
   const b = document.createElement('button'); b.id = id; b.className = 'big glass'; b.innerHTML = `<span>${label}</span>` + (sub ? `<small>${sub}</small>` : ''); menu.appendChild(b); b.addEventListener('click', () => { A.ui(); vib(9); f(); });
 }
 QS.init({ today, grant: MINE.grant, toast, vib, playtime: MINE.playtime, giveTheme: MINE.giveTheme, themeName: MINE.themeName });
@@ -106,7 +109,7 @@ const vdIcon = VOID.icon('vd-ic');
 let shopUi = null;
 // tutoriel imposé de la Boutique : après la présentation et la partie guidée (nouveaux joueurs), ou au lancement (joueurs déjà là)
 const tutoApi = { zn: ZN, shop: () => shopUi, tab: (i) => { const b = document.querySelectorAll('.hm-tab')[i]; if (b) b.click(); }, codexOn: () => COLL.openTab('familles'), toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), equipped: (t) => { clearTier(t, 'zn'); applySkins(); } };
-const tutoReady = () => !document.getElementById('splash') && !document.documentElement.classList.contains('mn-open') && (!MINE.isNew() || INTRO.seen()) && !document.querySelector('.modal.on, #ob, .shx, .stu-gift');
+const tutoReady = () => !document.getElementById('splash') && !document.documentElement.classList.contains('mn-open') && !MINE.isNew() && !document.querySelector('.modal.on, #ob, .shx, .stu-gift');
 const maybeShopTuto = () => { if (STUTO.done() || !tutoReady()) return false; STUTO.maybeStart(tutoApi).catch(() => {}); return true; };
 new MutationObserver(() => { if (!STUTO.done() && !document.documentElement.classList.contains('mn-open')) setTimeout(maybeShopTuto, 1200); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 const openThemes = () => SHOP.themesSheet({ list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview, toast, sfx: A.ui, dust: () => MINE.packInfo().dust, after: () => { const n = $('#o-thn'); const t = MINE.themeList().find((x) => x.on); if (n) n.textContent = t ? t.n : ''; } });
@@ -115,7 +118,7 @@ PASS.init({ level: MINE.levelInfo, zn: ZN, grant: MINE.grant, thumb: SHOP.thumb,
   changed: () => { refresh(); if (shopUi && !document.querySelector('.ps')) shopUi.render(); } }); // Pass astral : récompenses par niveau (js/pass.js)
 HOME.init({
   skyTheme: MINE.theme,
-  shaker: MINE.shakerInfo, paint: MINE.paintAstre, sfx: A.ui, levelInfo: MINE.levelInfo, pass: () => PASS.open(), openProfile: RANK.openEditorNow, event: ev, economy: () => VOID.modal(MINE.dust(), MINE.ledger()), goShop: () => goShop(),
+  daily: MINE.daily, flame: MINE.flame, track: TELE.ev, paint: MINE.paintAstre, sfx: A.ui, levelInfo: MINE.levelInfo, pass: () => PASS.open(), openProfile: RANK.openEditorNow, event: ev, economy: () => VOID.modal(MINE.dust(), MINE.ledger()), goShop: () => goShop(),
   shop: (el) => (shopUi = SHOP.mount(el, { passCard: PASS.card, passSig: PASS.sig, zn: ZN, isAdmin: RANK.isAdmin, call: RANK.admin, toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), tierName: MINE.tierName, dust: () => MINE.packInfo().dust, mountPacks: packMount, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, atelier: () => CRAFT.state().items, skins: applySkins, equipped: (t) => { clearTier(t, 'zn'); applySkins(); }, sandbox: MINE.openSandbox, paint: MINE.paintAstre, tuto: () => { const it = shopUi && shopUi.items().find((x) => /lune\s+organique/i.test(x.def.name)); if (it) ZN.revoke(it.id); STUTO.reset(); STUTO.maybeStart(tutoApi, true).catch(() => {}); }, themesOpen: () => openThemes() })),
   collection: (el) => COLL.mount(el, { atelier: { can: RANK.canCraft, open: openAtelier }, tierName: MINE.tierName, shop: (t) => [...ZN.cached(), ...ZN.owned().filter((o) => !ZN.cached().some((c) => c.id === o.id)).map((o) => ({ id: o.id, def: o.def, price: 0 }))].filter((z) => (z.def.tier | 0) === t).map((z) => ({ ...z, own: ZN.owns(z.id), eq: ZN.equippedOn(t) === z.id })), shopThumb: SHOP.thumb, openShop: goShop, fx: { info: MINE.fxInfo, equip: MINE.fxEquip }, frag: { have: MINE.fragments, info: MINE.craftInfo, craft: MINE.craft }, entries: MINE.collectionEntries, paint: MINE.paintAstre, live: MINE.liveAstre, view: MINE.viewCard, skin: { equipable, equip: MINE.equip, of: MINE.skinOf, zn: (t) => ZN.equippedOn(t), znEquip: (id, on) => { ZN.equip(id, on); const t = ZN.tierOf(id); if (on) clearTier(t, 'zn'); applySkins(); } }, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, mountPacks: packMount, toast, vib, sfx: A.ui, icon: vdIcon }),
   challenges: (el) => CHP.mount(el, { goals: { list: GOALS.list, claimGoal: GOALS.claimGoal, claimAll: GOALS.claimAll }, quests: { data: QS.data, claimReward: QS.claimReward, claimAll: QS.claimAll }, daily: { info: MINE.daily, play: MINE.openDaily }, toast, vib, sfx: A.ui, icon: vdIcon }) });
@@ -142,8 +145,18 @@ async function enterHome() {
   await new Promise(requestAnimationFrame);
   await reveal();
   sp.remove();
-  // premier lancement : présentation animée puis partie guidée ; sinon, simple indice de glissement dans le menu
-  INSTALL.maybe(() => { if (MINE.isNew() && !INTRO.seen()) INTRO.show({ paint: MINE.paintAstre, sfx: A.ui, onPlay: () => MINE.open(), onSkip: () => setTimeout(HOME.hint, 600) }); else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400); }); // d'abord le guide d'installation (téléphone, app non installée), puis la présentation
+  const visit = () => {
+    if (document.hidden) return;
+    const change = MINE.ignite();
+    if (change?.reward && change.state.count > 1) toast('Jour ' + change.state.count + ' · ' + change.reward[2]);
+    if (change?.protectedDay) toast('Série préservée grâce à ta protection');
+  };
+  visit();
+  document.addEventListener('visibilitychange', visit);
+  setInterval(visit, 30000);
+  TELE.ev('home_ready_ms', performance.now());
+  if (MINE.isNew() && !MINE.stats().guideStarted) MINE.open();
+  else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400);
 }
 enterHome();
 

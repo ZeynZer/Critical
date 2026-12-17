@@ -1,3 +1,5 @@
+import {advance, trial, rules} from './stellar.js';
+import {ev as track} from './telemetry.js';
 // Critical — le jeu : rendu et interface (logique dans fusion.js, pure et testée).
 // On fusionne des astres : débris → astéroïde → lune → planète → géante gazeuse → étoiles → trou noir.
 // Habillage : le verre liquide du reste du jeu, sur fond d'espace profond.
@@ -79,9 +81,9 @@ function frostEdges() { // givre qui gagne les coins et les bords de la cuve (un
 }
 export const theme = () => (WINTER ? WTH : THEMES.find((t) => t.id === sv.theme) || THEMES[0]);
 // Défis du jour : [objectif, valeur, secondes, texte]. Durées réglées sur un joueur simulé rapide (tools/test.mjs ne les couvre pas).
-const CHAL = [['tier', 7, 75, 'Crée un Soleil en moins de 1 min 15'], ['tier', 8, 120, 'Crée une Géante rouge en moins de 2 min'], ['tier', 9, 180, 'Crée une Étoile à neutrons en moins de 3 min'],
-  ['chain', 5, 90, 'Déclenche une chaîne ×5 en moins de 1 min 30'], ['depth', 2, 60, 'Atteins le secteur 3 en moins de 1 min'], ['score', 6000, 60, 'Marque 6 000 points en moins de 1 min']];
-const TUT = ['Pose ton doigt dans la cuve, glisse pour viser, puis relâche.', 'Lâche un astre identique contre le premier : ils fusionnent !', 'Bravo ! Chaque fusion remplit la jauge du bas. Encore deux fusions.', 'Touche RÉSERVE pour garder un astre de côté et le ressortir plus tard.', 'Voici le classement mondial. Choisis un pseudo pour y participer.'];
+
+
+const TUT = ['Pose ton doigt dans la cuve, glisse pour viser, puis relâche.', 'Lâche un astre identique contre le premier : ils fusionnent !', 'Bravo ! Chaque fusion remplit la jauge du bas. Encore deux fusions.', 'Touche RÉSERVE pour garder un astre de côté et le ressortir plus tard.'];
 let tutShown = -1, tutXp = 0;
 const sectorName = (d) => (d < F.STRATA.length ? F.STRATA[d] : `Origine +${d - F.STRATA.length + 1}`);
 
@@ -113,6 +115,7 @@ function onEvents() {
   for (const e of G.ev) {
     const x = sx(e.x || 0), y = sy(e.y || 0);
     if (e.t === 'merge') {
+      if (!sv.firstMerge && !G.nop) { sv.firstMerge = true; track('first_merge', G.t); }
       const col = BODIES[e.tier][1], r = F.TIERS[e.tier].r * B.u;
       const fast = !!G.blitz || G.rep?.speed > 1 || G.bot?.speed > 1 || LQ.orbsOn();
       mergeFX.start(e, T, col, F.TIERS[e.tier].r, { light: lowFx, fast, reduced: RM });
@@ -734,7 +737,7 @@ function draw() {
   ctx.drawImage(hud, 0, ty - 44, W, 64);
   if (!G.shared) txt(`SECTEUR ${G.depth + 1} · ${sectorName(G.depth).toUpperCase()}`, cx, ty + 20, 10.5, rgba(CY, 0.95), 'center', 'Orbitron', 700);
   if (G.blitz) blitzHud(cx, ty);
-  else if (G.chal) { const left = Math.max(0, G.chal[2] - G.t), m = Math.floor(left / 60); txt(`DÉFI · ${m}:${String(Math.floor(left % 60)).padStart(2, '0')}`, cx, ty + 37, 13, left < 15 ? '#ff6a8a' : '#ffc247', 'center', 'Orbitron', 900); }
+  else if (G.chal) { const left = Math.max(0, G.chal[2] - G.t), m = Math.floor(left / 60); txt(`${G.chal[3]} · ${m}:${String(Math.floor(left % 60)).padStart(2, '0')}`, cx, ty + 37, 13, left < 15 ? '#ff6a8a' : '#ffc247', 'center', 'Orbitron', 900); }
   else if (G.shared && duel) sharedHud(cx, ty);
   else if (G.duel && duel) txt(duel.phase === 'done' ? 'DUEL TERMINÉ' : 'DUEL · ' + fmtT(Math.max(0, duel.dur - G.n / 120)), cx, ty + 35, 11, AM, 'center', 'Orbitron', 900);
   else if (G.rep) { txt('REDIFFUSION · ' + G.rep.run.name.toUpperCase(), cx, ty + 35, 9.5, AM, 'center', 'Orbitron', 700); if (G.rep.run.thoughts) thoughts(G.rep.run.thoughts); }
@@ -757,7 +760,8 @@ function draw() {
   txt('SUIVANT', nx - 62, by - 6, 9, 'rgba(255,255,255,.6)', 'center', 'Orbitron', 700);
   if (!lq) glassBox(nx - 124, by, 124, hr.h, 20);
   const gp = clamp(1 - (T - giftT) * 2, 0, 1);
-  beadOr(G.queue[0], nx - 84, by + hr.h / 2, 1 + gp * 0.5, miniU(G.queue[0])); ctx.globalAlpha = 0.55; beadOr(G.queue[1], nx - 32, by + hr.h / 2, 0.7, miniU(G.queue[1])); ctx.globalAlpha = 1;
+  if (G.rule === 'eclipse') txt('?    ?', nx - 58, by + hr.h / 2, 20, '#fff');
+  else {  beadOr(G.queue[0], nx - 84, by + hr.h / 2, 1 + gp * 0.5, miniU(G.queue[0])); ctx.globalAlpha = 0.55; beadOr(G.queue[1], nx - 32, by + hr.h / 2, 0.7, miniU(G.queue[1])); ctx.globalAlpha = 1; }
   }
   // annonce (chaîne, saut, nouvel astre)
   if (reveal) drawReveal();
@@ -789,15 +793,16 @@ function update(dt) {
   if (!G.nop && !ended && !paused && !document.hidden) { fpsN++; fpsT += dt; sv.time += dt; tAcc += dt; if (tAcc >= 10) { tAcc = 0; save(); H.time(sv.time); } } // temps de jeu : seulement quand on joue vraiment (ni pause, ni écran de fin, ni arrière-plan)
   if (tut >= 0) tutorial();
   if (G.chal && !ended) { // défi du jour : objectif atteint avant la fin du chrono ?
-    const c = G.chal, val = c[0] === 'tier' ? G.maxTier : c[0] === 'chain' ? G.maxChain : c[0] === 'depth' ? G.depth : G.score;
-    if (val >= c[1]) { G.won = true; endRun(); } else if (G.t >= c[2]) endRun();
+    const c = G.chal, val = c[0] === 'tier' ? G.maxTier : c[0] === 'chain' ? G.maxChain : c[0] === 'depth' ? G.depth : c[0] === 'fusions' ? G.fusions : G.score;
+    if (val >= c[1] && G.t <= c[2]) { G.won = true; endRun(); } else if (G.t >= c[2]) endRun();
   }
   aimX += (aimT - aimX) * Math.min(1, dt * 26); // l'astre suit le doigt en douceur
   if (G.cur !== lastCur) { lastCur = G.cur; if (G.cur && (G.cur.k === 'j' || G.cur.k === 'b') && !G.rep && !G.nop && tut < 0) { giftDur = G.cur.k === 'j' ? 1.3 : 0.8; giftLock = T + giftDur; H.vib([10, 30, 10]); } }
   if (want && T < giftLock) want = false; // touches de réflexe ignorées pendant le verrou
   const turnOk = !G.shared || (duel && duel.phase === 'play' && G.shared.turn === duel.my); // duel de cuve : seulement à mon tour (mais tout de suite après le lâcher de l'autre)
   if (G.shaker) checkMotion();
-  if (want && G.cool <= 0 && !ended && !paused) { want = false; if (!(G.duel && duel.phase !== 'play') && turnOk && F.drop(G, aimT)) { aimX = aimT; A.release(); H.vib(6); saveRun(); if (G.duel) dsendDrop(); } } if (G.duel && (duel.phase !== 'play' || !turnOk)) want = false; // un relâché pendant le temps de recharge est mémorisé
+  if (want && G.cool <= 0 && !ended && !paused) { want = false; if (!(G.duel && duel.phase !== 'play') && turnOk && F.drop(G, aimT)) { if (!G.nop && !sv.firstDrop) { sv.firstDrop = true; track('first_drop', performance.now()); }
+    aimX = aimT; A.release(); H.vib(6); saveRun(); if (G.duel) dsendDrop(); } } if (G.duel && (duel.phase !== 'play' || !turnOk)) want = false; // un relâché pendant le temps de recharge est mémorisé
 }
 function thoughts(TH) { // rediffusion d'une partie de l'IA (Labo) : ce qu'elle « pense » du prochain lâcher — valeur prévue par dixième de cuve, colonne choisie, prévision
   const th = TH[Math.min(G.drops, TH.length - 1)]; if (!th) return;
@@ -985,7 +990,24 @@ function showCodex() {
   $('#mn-cxs').textContent = `${n}/${all.length} découvertes. Les variantes rares triplent les points et rapportent des Voidium.`;
   $('#mn-m-codex').classList.add('on');
 }
-const note = (n, l) => { sv.ledger = (sv.ledger || []).concat({ t: Date.now(), n, l: l || '' }).slice(-30); }; // registre des 30 derniers mouvements de Voidium
+const note = (n, l) => { track(n > 0 ? 'voidium_in' : 'voidium_out', Math.abs(n)); sv.ledger = (sv.ledger || []).concat({ t: Date.now(), n, l: l || '' }).slice(-30); }; // registre des 30 derniers mouvements de Voidium
+export const flame = () => sv.flame;
+export function ignite() {
+  const change = advance(sv.flame, H.today());
+  if (!change) return;
+  const {state, reward, reset, protectedDay} = change;
+  sv.flame = state;
+  const gift = reward?.[3];
+  if (typeof gift === 'number') { sv.dust += gift; note(gift, 'Série · jour ' + state.count); }
+  else if (gift) sv.pk[gift] = (sv.pk[gift] || 0) + 1;
+  save();
+  track('streak', state.count);
+  if (reset) track('streak_reset', 1);
+  if (protectedDay) track('streak_saved', 1);
+  if (reward) track('streak_reward', state.count);
+  H.refresh();
+  return change;
+}
 export function grant(n, label = '') { if (n > 0) { sv.dust += n; note(n, label); save(); H.toast(`+${fmt(n)} Voidium${label ? ' · ' + label : ''}`); H.refresh(); } }
 export const spend = (n, label) => { if (sv.dust < n) return false; sv.dust -= n; note(-n, label); save(); H.refresh(); return true; };
 export const ledger = () => (sv.ledger || []).slice(); // poussière d'étoile : la monnaie des thèmes
@@ -1022,6 +1044,7 @@ export function packOpen(id, preview = false, force = null) {
     for (const c of res.cards) { sv.inv[c.key] = (sv.inv[c.key] | 0) + 1; sv.cx[c.key] = 1; }
     res.frag = syncFrags(); // doublons → fragments (annoncés après l'animation, pour ne rien dévoiler)
     addXp(8 + 6 * res.cards.filter((c) => c.isNew).length, true); save(); H.refresh(); H.goal('pack', { best: res.tell.best });
+    track('pack_open:' + id, 1); track('pack_duplicates', res.cards.filter(c => !c.isNew).length);
   }
   return res;
 }
@@ -1063,8 +1086,11 @@ export function giveTheme(id) {
   if (!sv.themes[id]) { sv.themes[id] = 1; save(); H.refresh(); return `Thème « ${t.n} » débloqué`; }
   const back = Math.round(t.cost / 2); grant(back, 'Thème déjà possédé'); return `Thème déjà possédé : +${fmt(back)} Voidium`;
 }
-const todayChal = () => CHAL[hash('critical:defi:' + H.today()) % CHAL.length];
-export const daily = () => ({ txt: todayChal()[3], done: sv.daily.day === H.today() && sv.daily.done });
+const todayChal = () => trial(H.today());
+export function daily() {
+  const c = todayChal();
+  return {title:c[4], art:c[6], txt:[c[3], c[2] + ' s', rules[c[5]]].filter(Boolean).join(' · '), done:sv.daily.day === H.today() && sv.daily.done, best:sv.daily.best};
+}
 const bacOk = (e) => e.tier >= 0 && (e.ok || (!e.v && e.tier <= 4)); // les astres de base, plus tout ce qui est dans le codex
 export function openSandbox() { // tous les astres débloqués en illimité ; ni mort, ni score, ni déblocage
   open(true); newRun(hash('bac:' + Date.now()), true, { sandbox: true }); G.cur = { k: 'c', tier: 0, v: 0 };
@@ -1146,7 +1172,12 @@ function endBot() { // résultat du robot : rien n'est enregistré
   }, 600);
 }
 export function openDaily() { // même tirage pour tout le monde ; on peut retenter, la récompense tombe une fois par jour
-  open(true); const d = H.today(); newRun(hash('critical:defi:seed:' + d), true, { daily: true }); G.chal = todayChal(); G.day = d; say('DÉFI DU JOUR', G.chal[3].toUpperCase(), AM);
+  open(true);
+  const d = H.today(), c = todayChal();
+  track(sv.dailyAttempt === d ? 'daily_retry' : 'daily_start', 1);
+  sv.dailyAttempt = d; save();
+  newRun(hash('critical:defi:seed:' + d), true, {daily:true, rule:c[5]});
+  G.chal = c; G.day = d; say(c[4].toUpperCase(), c[3].toUpperCase(), AM);
 }
 function share() {
   const t = `Critical — défi du jour réussi avec ${sv.daily.best.toLocaleString('fr-FR')} s d'avance : « ${todayChal()[3]} ». À toi !`;
@@ -1228,6 +1259,7 @@ export function openThemes() {
 }
 // Première partie guidée : chaque étape attend que le joueur fasse le geste demandé.
 function tutEnd(win) {
+  track(win ? 'tutorial_complete' : 'tutorial_skip', G.t);
   tut = -1; tutShown = -1; sv.tut = 1; save(); $('#mn').classList.remove('tut');
   const xp = tutXp; tutXp = 0; if (xp) setTimeout(() => addXp(xp), win ? 1800 : 0); // l'expérience gagnée pendant la partie guidée, annoncée après « Bien joué »
   if (win) { grant(500, 'Cadeau de bienvenue'); say('BIEN JOUÉ !', '+500 VOIDIUM OFFERTS', AM); A.win(); H.vib([20, 40, 20]); } else H.toast('Tu peux jouer librement');
@@ -1235,11 +1267,11 @@ function tutEnd(win) {
 function tutorial() {
   const orb = () => ({ k: 'c', tier: 1 });
   if (tut <= 2) { G.cur = orb(); G.queue = [orb(), orb()]; } // tirage imposé : des orbes, pour que les fusions soient certaines
-  const done = [G.drops >= 1, G.fusions >= 1, G.fusions >= 3, !!G.hold, !$('#rk-ask').classList.contains('on')][tut];
-  if (done) { tut++; if (tut < 5) { A.star(2); H.vib(10); } if (tut === 4) { if (H.online() && !H.named()) H.askName(); else tut = 5; } }
-  if (tut >= 5) return tutEnd(true);
+  const done = [G.drops >= 1, G.fusions >= 1, G.fusions >= 3, !!G.hold][tut];
+  if (done) { tut++; if (tut < TUT.length) { A.star(2); H.vib(10); } }
+  if (tut >= TUT.length) return tutEnd(true);
   if (tutShown !== tut) { // nouvelle étape : carte, indicateur, doigt animé
-    tutShown = tut; $('#mn-tut').innerHTML = `<div class="tut-h"><span>${tut + 1}/5</span><em>${[0, 1, 2, 3, 4].map((i) => `<i class="${i < tut ? 'ok' : i === tut ? 'on' : ''}"></i>`).join('')}</em><button id="mn-tutx">Passer</button></div><p>${TUT[tut]}</p>`;
+    tutShown = tut; $('#mn-tut').innerHTML = `<div class="tut-h"><span>${tut + 1}/${TUT.length}</span><em>${TUT.map((i) => `<i class="${i < tut ? 'ok' : i === tut ? 'on' : ''}"></i>`).join('')}</em><button id="mn-tutx">Passer</button></div><p>${TUT[tut]}</p>`;
     $('#mn-fg').className = tut === 0 ? 'drag' : '';
     $('#mn-tut').style.top = (tut === 3 ? B.y + B.h * 0.38 : B.y + B.h * 0.5) + 'px'; // la carte reste dans le vide de la cuve, loin de l'astre qui tombe
   }
@@ -1257,7 +1289,11 @@ function savedRun() {
 }
 const dropRun = () => { try { localStorage.removeItem(RUN); } catch (e) { /* ignore */ } };
 function rankLine(r) { const e = $('#mn-rk'); if (e) e.textContent = r ? `${G && G.blitz ? 'Classement Blitz' : 'Classement mondial'} : n° ${fmt(r.rank)} sur ${fmt(r.total)}` : H.online() && !H.named() ? 'Choisis un pseudo pour entrer dans le classement mondial.' : ''; }
-const teleRun = (m, x) => H.tele({ m, s: G.score | 0, t: G.maxTier | 0, x: G.depth + 1, d: Math.round(G.t), n: G.drops | 0, o: !!G.over, f: fpsT > 1 ? Math.round(fpsN / fpsT) : 0, ...x }); // statistiques anonymes
+const teleRun = (m, x) => {
+  track('run_end:' + m, G.t);
+  if (!sv.firstFinish && !G.abandoned) { sv.firstFinish = true; track('first_run_end', G.t); }
+  H.tele({ m, s: G.score | 0, t: G.maxTier | 0, x: G.depth + 1, d: Math.round(G.t), n: G.drops | 0, o: !!G.over, f: fpsT > 1 ? Math.round(fpsN / fpsT) : 0, ...x });
+};
 function endRun() {
   if (ended || !G) return; ended = true; const c = G.chal;
   if (!c && !G.blitz && !G.shaker) dropRun(); // un défi, un Blitz ou un Shaker ne touche pas à la partie normale en attente
@@ -1305,15 +1341,22 @@ function endChal(c) { // fin d'un défi du jour : réussi (objectif atteint à t
   const won = !!G.won, left = Math.max(0, Math.round((c[2] - G.t) * 10) / 10), first = won && !(sv.daily.day === G.day && sv.daily.done);
   if (won) { sv.daily = { day: G.day, done: true, best: sv.daily.day === G.day ? Math.max(sv.daily.best, left) : left }; save(); A.win(); } else A.fail();
   rankLine(null); if (won) H.submit({ daily: G.day, score: Math.round(left * 100), sector: G.depth + 1, tier: G.maxTier, seed: G.seed, log: G.log, steps: G.n });
+  if (won) track('daily_win', left);
+  if (first) { grant(1500, 'Défi du jour'); addXp(300); H.track('daily', 1); H.goal('daily'); }
+  const token = runTok;
   setTimeout(() => {
-    if (first) { grant(1500, 'Défi du jour'); addXp(300); H.track('daily', 1); H.goal('daily'); }
+    if (token !== runTok || !isOpen) return;
+
     $('#mn-xp').innerHTML = '';
     $('#mn-ot').textContent = won ? 'Défi réussi !' : 'Défi manqué'; $('#mn-share').hidden = !won; $('#mn-again').textContent = won ? 'Rejouer le défi' : 'Réessayer';
     $('#mn-os').textContent = won ? `Il te restait ${left.toLocaleString('fr-FR')} s. ${first ? '' : 'Récompense déjà reçue aujourd\'hui.'}` : c[3] + '.';
     overPanel({}); H.refresh();
   }, 900);
 }
+const modeOf = g => g?.daily || g?.chal ? 'daily' : g?.blitz ? 'blitz' : g?.sandbox ? 'sandbox' : 'classic';
 function newRun(seed, keep, opt) {
+  if (!opt?.rep && !opt?.duel && !opt?.bot) track(opt?.resume ? 'run_resume' : 'run_start:' + modeOf(opt), 1);
+  $('#mn-rkb').textContent = opt?.daily ? 'Classement du jour' : opt?.blitz ? 'Classement Blitz' : 'Classement mondial';
   if (!keep) dropRun(); fpsN = fpsT = 0; G = F.newGame(seed, opt); G.nop = !!(opt && (opt.sandbox || opt.rep || opt.duel)); G.duel = !!(opt && opt.duel); $('#mn').classList.toggle('sbx', !!G.sandbox); $('#mn').classList.toggle('rpl', !!(opt && opt.rep)); G.bonus = 0; warp = slow = 0; want = false; reveal = null; aimT = F.W / 2; A.setMood(0); ended = false; parts = []; rings = []; labels = []; mergeFX.clear(); callout = null; shown = 0; ghosts = []; shake = flash = 0; aimX = F.W / 2; aiming = false;
   resize(); // la hauteur de la cuve dépend du mode (Blitz : plus basse)
   $('#mn-bot').hidden = !(opt && opt.bot);
@@ -1549,8 +1592,8 @@ export function open(fresh) { // fresh : on va lancer autre chose qu'une partie 
   resize(); if (REALON) REAL.warm(); else for (let t = 0; t <= F.MAX_TIER; t++) { try { sprite(t, 0); } catch (e) { /* ignore */ } } // tous les astres préparés d'avance : plus d'à-coup quand un nouveau rang apparaît
   tut = -1; $('#mn').classList.remove('tut');
   if (fresh === true) { /* l'appelant crée sa partie */ }
-  else if (!sv.tut) { newRun(7); tut = 0; $('#mn').classList.add('tut'); } // première fois : partie guidée
-  else if (old) { newRun(1, true); G = old; G.ev = []; shown = G.score; texB = makeTex(G.depth); H.toast('Partie reprise'); }
+  else if (!sv.tut) { sv.guideStarted = true; save(); track('tutorial_start', 1); newRun(7); tut = 0; $('#mn').classList.add('tut'); } // première fois : partie guidée
+  else if (old) { newRun(1, true, {resume:true}); G = old; G.ev = []; shown = G.score; texB = makeTex(G.depth); H.toast('Partie reprise'); }
   else newRun();
   last = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
 }
@@ -1577,9 +1620,9 @@ export function init(opts) {
   click('#dl-join', () => duelJoin($('#dl-in').value));
   click('#dl-x', () => { $('#mn-m-duel').classList.remove('on'); if (isOpen && G && G.duel) close(); else duelClose(); });
   click('#mn-sbc', () => { if (G && G.sandbox) { G.bodies.length = 0; A.select(); } });
-  click('#mn-back', () => { saveRun(); close(); }); // la partie est gardée : on la reprend en revenant
-  click('#mn-quit', () => { $('#mn-m-help').classList.remove('on'); paused = false; if (G && !G.nop && !ended && G.drops > 0) endRun(); else close(); });
-  click('#mn-rkb', () => (H.online() && !H.named() ? H.askName() : H.rank()));
+  click('#mn-back', () => { if (G && !ended && !G.nop) track((G.chal || G.blitz || tut >= 0 ? 'run_abandon:' : 'run_suspend:') + modeOf(G), G.t); saveRun(); close(); }); // la partie est gardée : on la reprend en revenant
+  click('#mn-quit', () => { $('#mn-m-help').classList.remove('on'); paused = false; if (G && !G.nop && !ended) { G.abandoned = true; track('run_abandon:' + modeOf(G), G.t); } if (G && !G.nop && !ended && G.drops > 0) endRun(); else close(); });
+  click('#mn-rkb', () => (H.online() && !H.named() ? H.askName() : H.rank(G?.chal ? 'day' : G?.blitz ? 'blitz' : 'all')));
   click('#mn-help', () => { $('#mn-quit').textContent = G && G.nop ? 'Quitter' : 'Abandonner la partie'; const l = $('#mn-lad'); if (!l.firstChild) BODIES.forEach((b, i) => { const c = document.createElement('canvas'); c.title = b[0]; paintAstre(c, i + ':0', 44); l.append(c); }); $('#mn-m-help').classList.add('on'); paused = true; });
   click('#mn-hok', () => { $('#mn-m-help').classList.remove('on'); paused = false; }); click('#mn-again', () => (G && G.bot ? botWatch({ level: G.bot.level, mode: G.bot.mode, speed: G.bot.speed }) : G && G.blitz ? openBlitz() : G && G.shaker ? openShaker() : G && G.chal ? openDaily() : newRun())); click('#mn-share', share); click('#mn-thok', () => $('#mn-m-themes').classList.remove('on')); click('#mn-cxb', showCodex); click('#mn-cxok', () => $('#mn-m-codex').classList.remove('on')); click('#mn-menu', close);
   // bouton principal de l'accueil (home.js le transforme en héros) ; Cascade devient un lien discret

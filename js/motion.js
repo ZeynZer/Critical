@@ -123,7 +123,7 @@ export function installPanelMotion(home) {
     ['.hm-lv', '.ps:not(.out)'],
     ['.hm-cv', '.vd-card'],
     ['.hm-ev', '#ev'],
-    ['.hm-modes', '.hm-picker[open]']
+    ['.hm-flame', '#flame-panel']
   ];
   let opening;
   home.addEventListener('click', event => {
@@ -134,7 +134,7 @@ export function installPanelMotion(home) {
     const el = document.querySelector(target[1]);
     if (!el) return;
     const panel = el.closest('.modal') || el;
-    const content = panel.querySelector(':scope > .card, :scope > .hm-sheet');
+    const content = panel.querySelector(':scope > .card');
     // Remplacer les anciens fondus et rebonds sans toucher aux animations internes.
     for (const node of [panel, content]) {
       for (const a of node?.getAnimations() || []) {
@@ -226,7 +226,6 @@ export function dive(slot, mode) {
   }
   root.classList.add('entering');
   game.classList.add('from-menu');
-  // Préserver l'activation utilisateur pour le capteur du Shaker sur iOS.
   try { mode.btn.click(); } catch (error) { clean(); throw error; }
   if (!game.classList.contains('on')) { clean(); return; }
   let start;

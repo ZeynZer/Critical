@@ -34,6 +34,24 @@ export function init() {
   addEventListener('unhandledrejection', (e) => err('promesse : ' + String((e.reason && e.reason.message) || e.reason || '')));
   addEventListener('appinstalled', () => ev('installed', 1));
   try { if (self.caches) caches.keys().then((k) => { const v = k.find((x) => /^critical-v/.test(x)); if (v) ver = v.replace('critical-', ''); }).catch(() => {}); } catch (e) { /* ignore */ }
+  // Échantillon de 500 ms par ouverture, aucune boucle permanente.
+  document.addEventListener('click', e => {
+    if (st.off || document.hidden) return;
+    const panel = e.target.closest?.('.hm-tab,.hm-pf,.hm-lv,.hm-flame,#b-set2,.hm-daily,.hm-fast,.hm-deck');
+    if (!panel) return;
+    const id = panel.id || (panel.matches('.hm-tab') ? 'tab' + [...document.querySelectorAll('.hm-tab')].indexOf(panel) :
+      [...panel.classList].find(c => c.startsWith('hm-') && c !== 'hm-in'));
+    const start = performance.now();
+    let last = start, slow = 0;
+    const sample = now => {
+      if (document.hidden || st.off) return;
+      if (now - last > 50) slow++;
+      last = now;
+      if (now - start < 500) requestAnimationFrame(sample);
+      else ev('slow_frames:' + id, slow);
+    };
+    requestAnimationFrame(sample);
+  }, true);
   // écrans ouverts : un seul écouteur sur la page, aucun module à modifier
   const MAP = [['.hm-tab', (b) => 'tab:' + (b.textContent || '').trim().toLowerCase()], ['.hub-tabs [data-b]', (b) => 'hub:' + b.dataset.b], ['.co-tabs button', (b) => 'coll:' + (b.textContent || '').trim().toLowerCase()], ['.hm-ev', () => 'event_open'], ['#ev-cl', () => 'event_claim'],
     ['.hm-pf', () => 'profile_open'], ['.hm-pill', () => 'voidium_open'], ['#b-set2', () => 'settings_open'], ['#o-install', () => 'install_guide'], ['.id-send', () => 'idea_send'], ['.ad-tabs button', () => '']];

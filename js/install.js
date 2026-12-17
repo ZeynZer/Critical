@@ -2,6 +2,7 @@
 // comment ajouter le jeu à l'écran d'accueil. Montré à l'ouverture tant que l'app n'est pas installée (« Plus tard » le repousse de 3 jours).
 // maybe(cb) : montre le guide si utile puis appelle cb ; open() : le rouvre à la demande (Réglages) ; canInstall() : l'app n'est pas déjà installée.
 const KEY = 'critical.install.v1', DAY = 864e5;
+import {ev} from './telemetry.js';
 let st = { snooze: 0, never: false, done: false };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ignore */ } };
@@ -86,6 +87,6 @@ export function open(cb, opts = {}) {
 // à appeler une fois au lancement : guide si utile (téléphone, app non installée, pas repoussé), puis cb
 export function maybe(cb) {
   const d = detect(); if (d.os === 'desktop' || installed() || st.done || st.never || st.snooze > Date.now()) return cb && cb();
-  open(cb);
+  ev('install_prompt',1); open(cb);
 }
 export const show = () => open(null, { manual: true });

@@ -50,7 +50,7 @@ const DEFS = [
   c('fus2000', 2, 'Machine', 'Réalise 2 000 fusions au total.', 'fusions', 2000),
   c('forge1', 2, 'Alchimiste', 'Fabrique un astre prismatique.', 'forges', 1),
   c('nova1', 2, 'Big Bang', 'Fais fusionner deux galaxies.', 'novas', 1),
-  c('duel1', 2, 'Duelliste', 'Gagne un duel 1v1.', 'duelwins', 1),
+
   lvl('lv20', 2, 'Niveau 20', 20),
   // — Légendaire
   e('2quasars', 3, 'Deux quasars', 'Fusionne deux quasars.', (t, x) => t === 'merge' && x.tier === 12, [3000, 300]),
@@ -59,7 +59,7 @@ const DEFS = [
   c('sec15', 3, 'Secteur 15', 'Atteins le secteur 15.', 'sector', 15),
   c('sc500k', 3, '500 000 points', 'Marque 500 000 points en une partie.', 'score', 500000),
   c('forge5', 3, 'Collectionneur prismatique', 'Fabrique 5 astres prismatiques.', 'forges', 5, [5000, 500]),
-  c('duel10', 3, 'Champion', 'Gagne 10 duels.', 'duelwins', 10),
+
   lvl('lv40', 3, 'Niveau 40', 40, [6000, 600]),
   // — Packs
   c('pack1', 0, 'Premier pack', 'Ouvre un pack d\'astres.', 'packs', 1),

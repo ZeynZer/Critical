@@ -75,7 +75,7 @@ try {
   await panel('#b-set2', '#m-settings.on', '#o-close');
   await panel('.hm-lv', '.ps', '.ps-x');
   await panel('.hm-cv', '.modal.on:has(.vd-card)', '.vd-card button');
-  await panel('.hm-modes', '.hm-picker[open]', '.hm-dismiss');
+  await panel('.hm-flame', '#flame-panel', '#flame-close');
   const deck = page.locator('button.hm-deck');
   assert.equal(await deck.locator('.hm-cta svg').isVisible(), false);
   assert.equal(await deck.locator('.hm-cta span').textContent(), 'Toucher pour jouer');
@@ -112,21 +112,11 @@ try {
   await page.setViewportSize({ width: 320, height: 568 });
   await tabs.nth(1).press('Enter');
   await check(1);
-  for (let i = 0; i < 6; i++) {
-    await page.locator('.hm-modes').tap();
-    assert.ok(await page.locator('.hm-sheet').evaluate(el => el.scrollHeight <= el.clientHeight),
-      'Les six modes doivent tenir sur un écran de 320 × 568');
-    await page.locator('.hm-choice').nth(i).tap();
-    await page.locator('.hm-modes').tap();
-    assert.equal(await page.locator('.hm-choice').nth(i).getAttribute('aria-pressed'), 'true');
-    await page.keyboard.press('Escape');
-  }
+  assert.equal(await page.locator('.hm-daily,.hm-fast').count(),2);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await panel('#b-set2', '#m-settings.on', '#o-close', true);
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.locator('.hm-modes').tap();
-  await page.locator('.hm-choice').nth(2).tap(); // Blitz
   await page.evaluate(() => {
     const game = document.querySelector('#mn');
     window.entryFrames = [];
@@ -141,13 +131,13 @@ try {
   await page.locator('.flight').waitFor({ state: 'detached' });
   const frames = await page.evaluate(() => window.entryFrames);
   assert.ok(new Set(frames.map(([circle]) => circle)).size > 1, 'Ouverture progressive de la cuve');
-  assert.ok(frames.every(([, n]) => n === 0), 'Le chrono de Blitz attend la fin de la transition');
+  assert.ok(frames.every(([, n]) => n === 0), 'La simulation attend la fin de la transition');
   await page.waitForFunction(() => window.__mine.G.n > 0, null, { timeout: 3000 });
   assert.equal(await page.locator('html.entering, #mn[style*="clip-path"]').count(), 0);
   await page.locator('.hm-bg.hm-paused').waitFor({ state: 'attached' });
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
   assert.deepEqual(errors, []);
-  console.log('Navigation OK · glissements animés, appuis rapides, glissement, clavier, six modes et chrono de Blitz');
+  console.log('Navigation OK · glissements animés, appuis rapides, glissement, clavier, flamme et entrée Univers');
 } finally {
   await browser.close();
 }
