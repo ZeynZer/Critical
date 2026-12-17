@@ -1495,7 +1495,7 @@ function refreshTitle() {
   H.refresh();
 }
 export const busy = () => isOpen;
-// Préchauffage, pendant l'écran « Zeyn's Games » : polices du jeu chargées, moteur physique déjà « rodé » (le navigateur optimise
+// Préchauffage, pendant l'écran « Zeyn’s game » : polices du jeu chargées, moteur physique déjà « rodé » (le navigateur optimise
 // le code qui a déjà tourné), par petits morceaux pour ne pas gêner l'animation. Avant, ce rodage se faisait pendant la première partie.
 export function warmUp() {
   try { if (document.fonts) { document.fonts.load('900 20px Orbitron'); document.fonts.load('700 12px Orbitron'); } } catch (e) { /* ignore */ }

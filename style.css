@@ -131,27 +131,33 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #hud.endless #b-hint{display:none}
 #hud.endless .hud-title b{font-size:19px}
 
-/* Concentration de matière puis révélation de l'accueil */
-#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden}
-#splash::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,#1c103c,#07081b 48%,#01030a 85%);opacity:1}
-#splash b{position:absolute;bottom:15%;font:600 14px var(--font);letter-spacing:.33em;color:#e4defb;opacity:1}
+/* Le nom reste lisible sur fond noir jusqu'à ce que l'accueil soit prêt. */
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:#000}
+#splash b{white-space:nowrap;color:#f8f8fc;font:600 clamp(21px,6.6vw,34px)/1.6 var(--font);letter-spacing:.1em;padding-left:.1em}
+.word-dust,.word-dust canvas{position:absolute;pointer-events:none}
+.word-dust canvas{top:0;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  #splash b{animation:studio-name .82s both}
+  #splash.dissolve{animation:studio-reveal 1.06s both}
+  #splash.dissolve b{
+    -webkit-mask:linear-gradient(to right,transparent 38%,#000 62%) right / 270% 100% no-repeat;
+    mask:linear-gradient(to right,transparent 38%,#000 62%) right / 270% 100% no-repeat;
+    animation:studio-erase .47s linear both;
+  }
+  #splash.dissolve canvas{animation:studio-grains .69s var(--delay) both}
+}
+@keyframes studio-name{from{opacity:0}48%,100%{opacity:1}}
+@keyframes studio-erase{
+  from{-webkit-mask-position:right;mask-position:right}
+  to{-webkit-mask-position:left;mask-position:left}
+}
+@keyframes studio-grains{
+  0%{opacity:0;transform:none}
+  12%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.27,.01,.4,1)}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(1.7)}
+}
+@keyframes studio-reveal{0%,41%{opacity:1}100%{opacity:0}}
 .flight,.finger-light{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}
-.infall{position:absolute;top:45%;left:50%;width:min(116vw,78vh,600px);aspect-ratio:1;translate:-50% -50%;animation:collect .82s cubic-bezier(.36,.03,.54,1) both}
-.infall canvas{position:absolute;inset:0;width:100%;height:100%;animation:drift 5s linear infinite}
-.infall canvas:nth-child(2){animation:drift 8s linear infinite reverse;rotate:115deg}
-.infall canvas:nth-child(3){animation-duration:3.6s;rotate:240deg}
-#splash.gather::after{content:'';position:absolute;left:50%;top:45%;translate:-50% -50%;width:min(72vw,330px);aspect-ratio:1;background:radial-gradient(circle,#fff 0%,#fff5d5 7%,#ffb171 12%,#ff548eaa 16%,#c7449940 26%,#933eff22 44%,transparent 70%);animation:ignite .82s ease-in both,pulse-core 1.5s .82s ease-in-out infinite alternate}
-@keyframes collect{from{transform:scale(1.42) rotate(-75deg);opacity:0}25%{opacity:1}to{transform:scale(.24) rotate(45deg)}}
-@keyframes drift{to{transform:rotate(360deg)}}
-@keyframes ignite{from{scale:.06;opacity:0}to{scale:1;opacity:1}}
-@keyframes pulse-core{to{transform:scale(1.1)}}
-#splash.burst{animation:critical-reveal .58s both}
-#splash.burst .infall{animation:scatter .58s both}
-#splash.burst::after{animation:flare .58s both}
-@keyframes scatter{0%{transform:scale(.24) rotate(45deg)}22%{transform:scale(.11) rotate(53deg)}100%{transform:scale(1.85) rotate(65deg);opacity:0}}
-@keyframes flare{0%{transform:scale(1)}22%{transform:scale(.55)}46%{opacity:1}100%{transform:scale(3);opacity:0}}
-@keyframes critical-reveal{0%,32%{opacity:1}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){#splash.gather::after,#splash.gather,#splash .infall,#splash .infall canvas{animation:none!important}}
 .flight{z-index:99997;pointer-events:auto;touch-action:none}
 .finger-light{z-index:99999}
 .credits{font-size:11px!important;line-height:1.6;color:rgba(238,244,255,.38)!important;margin-top:4px!important}.credits a{color:inherit;text-decoration:none}

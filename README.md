@@ -18,11 +18,11 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Entrée en jeu · v145
+## Entrée en jeu · v146
 
 Les panneaux Profil, Réglages, Pass astral, Voidium, Modes et Événement se déploient depuis le centre du bouton en 420 ms. Le navigateur anime la découpe circulaire du panneau. Si la réduction des animations est active, le panneau apparaît immédiatement.
 
-Au démarrage, la poussière se condense en un noyau lumineux. Quand l’accueil est prêt, le noyau se comprime puis éclate. Le navigateur anime deux ou trois couches de poussière dessinées une seule fois. L’éclat révèle directement la page Jouer.
+Au démarrage, « Zeyn’s game » apparaît au centre sur fond noir. Dès que l’accueil est prêt, les lettres se dispersent en poussière et la page Jouer apparaît en fondu. Le navigateur anime les grains préparés au chargement.
 
 Le trou noir sert à lancer ou reprendre une partie. L’indication « Toucher pour jouer » disparaît après deux parties Univers terminées. Une sauvegarde affiche « Reprendre » sous le trou noir. La cuve apparaît au cœur de l’astre et s’ouvre en 730 ms. La simulation et le chrono attendent la fin de la transition. En Duel, l’appui ouvre le choix du salon. Un glissement vertical sélectionne un mode et un glissement horizontal change de page.
 
@@ -149,7 +149,7 @@ Les tables sont fermées (RLS sans policy) : la clé publique ne peut appeler qu
 ## Application Android (Google Play)
 - Paquet `zeynzer.critical`, construit avec PWABuilder (Trusted Web Activity) à partir de zeynzer.com. `.well-known/assetlinks.json` (+ `.nojekyll`) prouve que le site appartient à l'appli : sans lui, une barre d'adresse s'affiche. L'empreinte est celle de la clé de signature Google Play (Console › Intégrité de l'appli).
 - Plein écran : le manifeste demande `display: fullscreen` (pris en compte à la prochaine génération de l'appli) ; en attendant, dans l'appli Android, le jeu passe en plein écran (sans barre d'état) au premier appui et y revient après un retour d'arrière-plan.
-- Fluidité : pendant l'écran « Zeyn's Games », le moteur est préchauffé et les polices chargées ; à l'ouverture d'une partie, tous les astres sont préparés d'avance ; l'accueil (Défis, Collection) n'est plus reconstruit pendant une partie, seulement à la sortie (c'était la cause des gros à-coups en jeu).
+- Fluidité : pendant l'écran « Zeyn’s game », le moteur est préchauffé et les polices chargées ; à l'ouverture d'une partie, tous les astres sont préparés d'avance ; l'accueil (Défis, Collection) n'est plus reconstruit pendant une partie, seulement à la sortie (c'était la cause des gros à-coups en jeu).
 
 ## Logo et icônes
 `icons/logo.png` est le logo (1024 px) ; toutes les tailles (`icons/icon-*.png`, versions maskable, `favicon.ico`, `assets/social.png`) en sont dérivées, et `assets/hole.webp` (le trou noir de l'accueil) en est l'anneau détouré.

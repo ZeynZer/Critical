@@ -12,11 +12,26 @@ try {
   const origin = 'http://127.0.0.1:8000';
   await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
   await page.addInitScript(() => {
+    document.addEventListener('animationstart', e => {
+      if (e.animationName !== 'studio-reveal') return;
+      const label = e.target.querySelector('b');
+      const r = label.getBoundingClientRect();
+      window.intro = {
+        name: label.textContent,
+        black: getComputedStyle(e.target).backgroundColor === 'rgb(0, 0, 0)',
+        centered: Math.hypot(r.left+r.width/2-innerWidth/2, r.top+r.height/2-innerHeight/2) < 1,
+        dust: !!e.target.querySelector('.word-dust canvas'),
+        ready: !!document.querySelector('.hm-deck')
+      };
+    });
     const initial = { 'rank.v1': { name: 'Orion' }, 'forage.v2': { tut: 1 }, 'intro.v1': 1, 'hint.v1': 1, 'shoptuto.v1': { done: 1 }, 'install.v1': { never: true } };
     for (const [k,v] of Object.entries(initial)) localStorage.setItem('critical.' + k, JSON.stringify(v));
   });
   await page.goto(origin);
   await page.locator('#splash').waitFor({ state: 'detached', timeout: 8000 });
+  assert.deepEqual(await page.evaluate(() => window.intro), {
+    name: 'Zeyn’s game', black: true, centered: true, dust: true, ready: true
+  });
   const tabs = page.locator('.hm-tabs .hm-tab');
   const pager = page.locator('.hm-pager');
   await tabs.nth(1).waitFor();
