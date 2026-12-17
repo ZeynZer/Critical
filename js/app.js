@@ -109,7 +109,7 @@ const vdIcon = VOID.icon('vd-ic');
 let shopUi = null;
 // tutoriel imposé de la Boutique : après la présentation et la partie guidée (nouveaux joueurs), ou au lancement (joueurs déjà là)
 const tutoApi = { zn: ZN, shop: () => shopUi, tab: (i) => { const b = document.querySelectorAll('.hm-tab')[i]; if (b) b.click(); }, codexOn: () => COLL.openTab('familles'), toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), equipped: (t) => { clearTier(t, 'zn'); applySkins(); } };
-const tutoReady = () => !document.getElementById('splash') && !document.documentElement.classList.contains('mn-open') && !MINE.isNew() && !document.querySelector('.modal.on, #ob, .shx, .stu-gift');
+const tutoReady = () => !document.getElementById('splash') && !document.documentElement.classList.contains('mn-open') && !MINE.isNew() && !document.querySelector('#bowl-news[open], .modal.on, #ob, .shx, .stu-gift');
 const maybeShopTuto = () => { if (STUTO.done() || !tutoReady()) return false; STUTO.maybeStart(tutoApi).catch(() => {}); return true; };
 new MutationObserver(() => { if (!STUTO.done() && !document.documentElement.classList.contains('mn-open')) setTimeout(maybeShopTuto, 1200); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 const openThemes = () => SHOP.themesSheet({ list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview, toast, sfx: A.ui, dust: () => MINE.packInfo().dust, after: () => { const n = $('#o-thn'); const t = MINE.themeList().find((x) => x.on); if (n) n.textContent = t ? t.n : ''; } });
@@ -155,8 +155,23 @@ async function enterHome() {
   document.addEventListener('visibilitychange', visit);
   setInterval(visit, 30000);
   TELE.ev('home_ready_ms', performance.now());
-  if (MINE.isNew() && !MINE.stats().guideStarted) MINE.open();
-  else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400);
+  // Un nouveau joueur découvre le bol au retour de la partie guidée.
+  const profile = MINE.stats();
+  if (MINE.isNew() && !profile.guideStarted) MINE.open();
+  if (!profile.bowlNews) {
+    const announce = () => {
+      if (document.hidden || MINE.busy() || document.querySelector('.modal.on')) return;
+      watch.disconnect();
+      document.removeEventListener('visibilitychange',announce);
+      HOME.announceBowl();
+      MINE.markBowlNews();
+    };
+    const watch = new MutationObserver(announce);
+    watch.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+    for (const modal of document.querySelectorAll('.modal.on')) watch.observe(modal,{attributes:true,attributeFilter:['class']});
+    document.addEventListener('visibilitychange',announce);
+    announce();
+  } else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400);
 }
 enterHome();
 

@@ -1,3 +1,4 @@
+import {showBowlNews} from './bowlnews.js';
 import {modeLogo} from './modeart.js';
 import {mountFlame} from './flame.js';
 import { dive, installPanelMotion } from './motion.js';
@@ -323,6 +324,7 @@ function winterAurora(c, W, H, T) {
 }
 // Les trois ciels sont peints une fois par taille et par thème. Un seul bouge.
 let refreshSky;
+export let announceBowl;
 const ORB_CSS = `
 .hm-space{visibility:hidden;opacity:0;transition:opacity .34s,visibility 0s .34s}
 #s-title:not([data-sky=social],[data-sky=challenges]) .sky-play,
@@ -497,45 +499,73 @@ export function init(o = {}) {
     {id:'blitz', name:'Blitz', col:[119,206,255], btn:bz},
     {id:'bowl', name:'Soupe astrale', col:[106,255,219], btn:bowl}
   ];
-  const rail = make('div','hm-selector');
+  const rail = make('div','hm-dots');
+  rail.setAttribute('role','group');
+  rail.setAttribute('aria-label','Modes de jeu');
+  stage.append(rail);
   const detail = make('p','hm-detail');
   nm.setAttribute('aria-live','polite');
-  info.append(nm,ds,detail,rail);
+  info.append(nm,ds,detail);
   let selected = 0, lastDisplay, seenDay;
   const items = modes.map((m,i) => {
     const item = i ? make('div','hm-it','<div class="hm-ib">'+modeLogo(m.id)+'</div>') : art;
     if (i) slot.append(item);
-    const button = make('button','hm-mode',modeLogo(m.id,true)+'<span>'+m.name+'</span>');
+    const button = make('button','hm-mode');
+    button.setAttribute('aria-label',m.name);
     button.dataset.mode = m.id;
     button.style.setProperty('--tone',m.col.join(','));
-    if (m.id==='bowl') button.append(make('b','hm-new','NEW'));
     button.onclick = () => select(i);
     rail.append(button);
     return item;
   });
-  const position = (index, animate) => {
-    items.forEach((item,i) => {
-      const offset = Math.max(-1, Math.min(1, i-index));
-      const distance = Math.abs(offset);
-      item.style.transition = animate && !motion.matches ? 'transform .32s cubic-bezier(.2,.8,.2,1), opacity .24s' : 'none';
-      item.style.transform = motion.matches ? '' : 'translateY('+offset*51+'%) scale('+(1-.46*distance)+')';
-      item.style.opacity = 1-distance;
-      item.classList.toggle('on',i===selected);
-    });
-  };
-  const select = i => {
-    const next = Math.max(0, Math.min(modes.length-1, i));
-    if (next !== selected) {
+  // La position est fractionnaire pendant le geste et la décélération.
+  // Une nouvelle prise repart de l'image affichée, même en plein élan.
+  let pos = 0, target = 0, glide = 0, wheelTimer;
+  const bound = n => Math.min(modes.length-1,Math.max(0,n));
+  const stride = () => Math.max(70,slot.clientHeight*.31);
+  const position = index => {
+    pos = bound(index);
+    const next = Math.round(pos);
+    if (selected !== next) {
       selected = next;
       opts.sfx();
-      opts.track('mode_view:'+modes[selected].id,1);
+      deckTexts();
     }
-    position(selected,true);
-    deckTexts();
+    const size = stride();
+    items.forEach((item,i) => {
+      const o = Math.max(-1,Math.min(1,i-pos)), d = Math.abs(o);
+      item.style.transform = motion.matches ? '' :
+        'translate3d(0,'+o*size+'px,'+(-150*d)+'px) rotateX('+o*22+'deg) scale('+(1-.4*d)+')';
+      item.style.opacity = motion.matches ? Number(i===selected) : 1-d;
+      item.classList.toggle('on',i===selected);
+      rail.children[i].style.setProperty('--weight',1-d);
+    });
   };
+  const stop = () => {
+    cancelAnimationFrame(glide);
+    glide = 0;
+    clearTimeout(wheelTimer);
+  };
+  const select = (i, instant=false) => {
+    stop();
+    target = bound(Math.round(i));
+    if (target !== selected || pos !== target) opts.track('mode_view:'+modes[target].id,1);
+    if (instant || motion.matches || pos === target) return position(target);
+    const from = pos, start = performance.now(), duration = 180+65*Math.abs(target-pos);
+    const frame = now => {
+      const t = Math.max(0,Math.min(1,(now-start)/duration));
+      position(from+(target-from)*(1-(1-t)**3));
+      glide = t<1 ? requestAnimationFrame(frame) : 0;
+    };
+    glide = requestAnimationFrame(frame);
+  };
+  announceBowl = () => showBowlNews(opts, () => {
+    select(modes.findIndex(m => m.id==='bowl'),true);
+    dive(slot,modes[selected]);
+  });
   const impression = () => {
     const day = opts.flame()?.day;
-    if (!day || day === seenDay || document.hidden || !pager || document.querySelector('#splash,html.mn-open,.modal.on')) return;
+    if (modes[selected].id!=='daily' || !day || day === seenDay || document.hidden || !pager || document.querySelector('#splash,html.mn-open,.modal.on')) return;
     if (Math.abs(pager.scrollLeft - pager.clientWidth) > 2) return;
     seenDay = day;
     opts.track('daily_view',1);
@@ -550,6 +580,7 @@ export function init(o = {}) {
     if (f?.day !== seenDay) requestAnimationFrame(impression);
     const resume = m.id==='play' ? rec?.dataset.resume === '1' : soup?.resume;
     nm.textContent = m.name;
+    if (m.id==='bowl') nm.append(make('b','hm-new','NEW'));
     ds.textContent = soup?.text || (m.id==='daily' ? c.txt : m.id==='blitz' ? 'Enchaîne les fusions pour gagner du temps' : rec?.textContent || '');
     $('span',cta).textContent = resume ? 'Reprendre' : selected || Number(rec?.dataset.runs || 0)<2 ? 'Toucher pour jouer' : '';
     slot.setAttribute('aria-label',(resume ? 'Reprendre ' : 'Lancer ')+m.name);
@@ -561,17 +592,18 @@ export function init(o = {}) {
       m.id==='play' ? 'Glisse vers le haut pour changer de mode' : m.id==='bowl' ? 'Cuve arrondie · Sans chrono' : 'Cuve basse · Combo ×5';
     [...rail.children].forEach((el,i) => el.setAttribute('aria-pressed',i===selected));
   };
-  position(0,false);
+  position(0);
   slot.addEventListener('keydown', e => {
     if (!['ArrowDown','ArrowUp'].includes(e.key)) return;
-    e.preventDefault(); select(selected+(e.key==='ArrowDown'?1:-1));
+    e.preventDefault(); select((glide ? target : selected)+(e.key==='ArrowDown'?1:-1));
   });
-  let wheelAt = 0;
-  slot.addEventListener('wheel',e => {
-    if (Math.abs(e.deltaY)<5 || e.ctrlKey) return;
+  stage.addEventListener('wheel',e => {
+    if (!e.deltaY || e.ctrlKey || drag) return;
     e.preventDefault();
-    if (performance.now()-wheelAt>220) select(selected+Math.sign(e.deltaY));
-    wheelAt=performance.now();
+    stop();
+    const delta = e.deltaY * (e.deltaMode===1 ? 18 : e.deltaMode===2 ? stride() : 1);
+    position(pos+delta/stride());
+    wheelTimer = setTimeout(()=>select(pos),110);
   },{passive:false});
   new MutationObserver(impression).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   pager.addEventListener('scrollend',impression);
@@ -581,7 +613,9 @@ export function init(o = {}) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) deckTexts(); });
   let drag = null, pgRaf = 0, suppressClick = false;
   slot.addEventListener('click', e => {
-    if (!e.detail || !suppressClick) dive(slot,modes[selected]);
+    if (e.detail && suppressClick) return;
+    select(selected,true);
+    dive(slot,modes[selected]);
   });
   const pgStop = () => { if (pgRaf) { cancelAnimationFrame(pgRaf); pgRaf = 0; destination = null; } };
   // L'appui et le glissement déplacent le même pager. Un nouvel appui
@@ -608,30 +642,36 @@ export function init(o = {}) {
   pager.addEventListener('pointerdown', (e) => { if (pgRaf && !slot.contains(e.target)) { pgStop(); pager.style.scrollSnapType = ''; } }, true); // un doigt posé ailleurs reprend le défilement natif
   slot.addEventListener('pointerdown', (e) => {
     if (drag || e.button !== 0 || !e.isPrimary) return;
-    suppressClick = false;
+    suppressClick = !!glide && Math.abs(pos-target)>.1;
+    stop();
     slot.classList.add('pressed');
-    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, s0: 0, axis: null, moved: false, y: e.clientY, x: e.clientX, tm: performance.now(), v: 0 }; try { slot.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }  });
+    drag = { id: e.pointerId, start:pos, x0: e.clientX, y0: e.clientY, s0: 0, axis: null, moved: false, y: e.clientY, x: e.clientX, tm: performance.now(), v: 0 }; try { slot.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }  });
   slot.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.axis) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return; drag.axis = Math.abs(dy) > Math.abs(dx) * 0.75 ? 'v' : 'h'; drag.moved = true; suppressClick = true; slot.classList.remove('pressed'); if (drag.axis === 'h') { pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; drag.s0 = pager.scrollLeft + dx; drag.p0pg = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); } }
     const now = performance.now(), dt = Math.max(1, now - drag.tm);
     if (drag.axis === 'v') {
-      const step = Math.max(100,slot.clientHeight*.49);
-      position(Math.max(0, Math.min(modes.length-1, selected - Math.max(-1,Math.min(1,dy/step)))),false);
+      drag.v = .6*(drag.y-e.clientY)/dt + .4*drag.v;
+      drag.y = e.clientY; drag.tm = now;
+      position(drag.start-dy/stride());
     }
     if (drag.axis === "h") { drag.v = 0.6 * ((e.clientX - drag.x) / dt) + 0.4 * drag.v; drag.x = e.clientX; drag.tm = now; pager.scrollLeft = drag.s0 - dx; }
   });
   const end = (e) => {
     if (!drag || e.pointerId !== drag.id) return; slot.classList.remove('pressed'); const d = drag; drag = null; const w = pager.clientWidth || 1;
-    if (d.axis === 'h') { // page visée : là où la page va avec son élan, au plus une page plus loin ; plus de 20 % tirés suffisent
+    if (d.axis === 'h') { select(pos); // page visée : là où la page va avec son élan, au plus une page plus loin ; plus de 20 % tirés suffisent
       const cur = pager.scrollLeft / w, p0 = d.p0pg, last = Math.max(0, Math.round(pager.scrollWidth / w) - 1); let to = Math.round(cur - (d.v * 170) / w); if (Math.abs(cur - p0) > 0.2 && to === p0) to = p0 + Math.sign(cur - p0); to = Math.max(0, Math.min(last, Math.max(p0 - 1, Math.min(p0 + 1, to))));
       if (e.type === 'pointercancel') to = Math.max(0, Math.min(last, Math.round(cur))); pgGo(to); return;
     }
     if (d.axis === 'v') {
-      const dy = e.clientY-d.y0;
-      select(selected + (e.type==='pointerup' && Math.abs(dy)>28 ? -Math.sign(dy) : 0));
+      const speed = e.type==='pointerup' && performance.now()-d.tm<85 ? d.v : 0;
+      const fling = Math.abs(speed)>.25 ? speed*200/stride() : 0;
+      select(pos+fling);
     }
-    if (!d.moved) { suppressClick = Math.hypot(e.clientX-d.x0,e.clientY-d.y0) >= 10; return; }
+    if (!d.moved) {
+      suppressClick ||= Math.hypot(e.clientX-d.x0,e.clientY-d.y0) >= 10;
+      select(pos);
+    }
   };
   slot.addEventListener('pointerup', end); slot.addEventListener('pointercancel', end);
   // L’événement éventuel conserve sa place au-dessus de l’astre.

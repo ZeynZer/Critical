@@ -32,6 +32,7 @@ try {
   assert.deepEqual(await page.evaluate(() => window.intro), {
     name: 'Zeyn’s game', black: true, centered: true, dust: true, ready: true
   });
+  await page.locator('#bowl-news .bowl-close').tap();
   const tabs = page.locator('.hm-tabs .hm-tab');
   const pager = page.locator('.hm-pager');
   await tabs.nth(1).waitFor();
@@ -84,12 +85,20 @@ try {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y - 100, { steps: 10 });
+  await page.waitForTimeout(100);
   await page.mouse.up();
   await page.locator('.finger-light').waitFor({ state: 'detached' });
   assert.equal(await page.locator('.flight, #mn.on').count(), 0, 'Un glissement ne lance pas la partie');
   assert.equal(await deck.getAttribute('aria-label'),'Lancer Défi du jour');
-  await deck.press('ArrowUp');
-  assert.equal(await deck.getAttribute('aria-label'),'Lancer Univers');
+  await page.mouse.move(x, y+120);
+  await page.mouse.down();
+  await page.mouse.move(x, y-150, {steps:12});
+  assert.equal(await deck.getAttribute('aria-label'),'Lancer Soupe astrale');
+  await page.mouse.up();
+  assert.equal(await page.locator('.hm-dn .hm-new').textContent(),'NEW');
+  assert.equal(await page.locator('.hm-selector').count(),0);
+  await page.locator('.hm-dots [data-mode=play]').tap();
+  await page.waitForFunction(()=>document.querySelector('.hm-deck').ariaLabel==='Lancer Univers');
   for (const n of [4, 0]) {
     await page.evaluate(() => { window.positions.length = 0; });
     await tabs.nth(n).tap();
@@ -115,8 +124,8 @@ try {
   await page.setViewportSize({ width: 320, height: 568 });
   await tabs.nth(1).press('Enter');
   await check(1);
-  assert.equal(await page.locator('.hm-mode svg').count(),4);
-  assert.equal(await page.locator('[data-mode=bowl] .hm-new').textContent(),'NEW');
+  assert.equal(await page.locator('.hm-dots button').count(),4);
+  assert.equal(await page.locator('.hm-new').count(),0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await panel('#b-set2', '#m-settings.on', '#o-close', true);
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);

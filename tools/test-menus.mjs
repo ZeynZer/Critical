@@ -27,6 +27,20 @@ try {
   assert.equal((await state()).flame.count,1);
   await page.locator('#mn-tutx').tap();
   assert.equal((await state()).tut,1);
+  await page.locator('#mn-back').tap();
+  const preview = page.locator('#bowl-news canvas');
+  await preview.waitFor();
+  assert.ok(await preview.evaluate(c => {
+    const x = c.getContext('2d');
+    return x.getImageData(c.width/2,c.height-24,1,1).data[3]>0 &&
+      x.getImageData(34,c.height-34,1,1).data[3]===0;
+  }), 'Le fond du bol est arrondi dans la présentation');
+  await page.locator('#bowl-news .bowl-play').tap();
+  assert.ok(await page.evaluate(()=>window.__mine.G.bowl));
+  await page.locator('#mn-back').tap();
+  await page.reload();
+  await ready();
+  assert.equal(await page.locator('#bowl-news').count(),0);
   // Un joueur déjà passé par la v148 doit aussi recevoir le nouveau décor.
   await page.evaluate(() => localStorage.setItem('critical.forage.v2', JSON.stringify({
     tut:1, season:1, eco:1, quartzGranted:true, themes:{base:1,quartz:1}, theme:'quartz'
@@ -41,6 +55,7 @@ try {
   })));
   await page.reload();
   await ready();
+  await page.locator('#bowl-news .bowl-close').tap();
   const after = await state();
   assert.equal(after.theme, 'base');
   assert.deepEqual(after.themes, {base:1,braise:1,quartz:1});

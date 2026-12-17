@@ -9,7 +9,7 @@ const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: 
 const p = await c.newPage(); await p.route(/supabase\.co/, (r) => r.abort());
 p.on('pageerror', (e) => { throw e; });
 await p.addInitScript(() => {
-  localStorage.setItem('critical.forage.v2', JSON.stringify({ tut: 1 }));
+  localStorage.setItem('critical.forage.v2', JSON.stringify({ bowlNews:true,tut: 1 }));
   window.__a = { osc: 0, types: [], audios: 0, ctxs: [] };
   let t = 'auto'; Object.defineProperty(navigator, 'audioSession', { value: { get type() { return t; }, set type(v) { window.__a.types.push(v); t = v; } } }); // iOS 16.4+ simulé
   const AC = window.AudioContext, co = AC.prototype.createOscillator, NA = window.Audio;

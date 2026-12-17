@@ -22,13 +22,19 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
+## Défilement des modes · v153
+
+Un geste vertical sur le symbole central permet de traverser plusieurs modes selon sa vitesse et sa distance. Les points à droite suivent le glissement et permettent aussi de choisir directement un mode. Le badge NEW accompagne le titre de Soupe astrale.
+
+À la première ouverture après la mise à jour, une annonce propose de jouer à Soupe astrale. Pour un nouveau joueur, elle attend le retour de la partie guidée. Son aperçu utilise une simulation indépendante qui s’arrête à la fermeture ou après quelques secondes. Il reste fixe si la réduction des animations est activée. La sauvegarde du profil mémorise la présentation.
+
 ## Chargement des décors · v152
 
 L’accueil et la cuve partagent le décodage de la texture de Nébuleuse. Si elle arrive après l’écran de démarrage, le jeu actualise automatiquement les fonds visibles et conserve le thème choisi.
 
 ## Sélection des modes et Soupe astrale · v151
 
-Dans Jouer, glisse verticalement sur le symbole central ou touche une des quatre icônes. Les flèches du clavier et la molette permettent aussi de choisir. Touche le grand symbole pour lancer ou reprendre une partie. Le glissement horizontal change toujours de page.
+Dans Jouer, glisse verticalement sur le symbole central. Les flèches du clavier et la molette permettent aussi de choisir. Touche le grand symbole pour lancer ou reprendre une partie. Le glissement horizontal change toujours de page.
 
 **Soupe astrale** propose une cuve de 11 unités de haut et 10 de large terminée par un demi-cercle de rayon 5. Vise un bord pour que les astres roulent vers le centre. La gravité évolue selon le secteur et la largeur reste fixe. Le jeu conserve une partie locale distincte dans `critical.bowl.run` et un record personnel dans la sauvegarde du profil. Les scores de ce mode ne participent pas au classement Univers.
 

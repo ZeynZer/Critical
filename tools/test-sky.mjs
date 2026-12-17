@@ -12,7 +12,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*',r => r.request().url().startsWith(origin+'/') ? r.continue() : r.abort());
   await page.addInitScript(() => {
-    localStorage.setItem('critical.forage.v2',JSON.stringify({tut:1,theme:'base'}));
+    localStorage.setItem('critical.forage.v2',JSON.stringify({bowlNews:true,tut:1,theme:'base'}));
     localStorage.setItem('critical.shoptuto.v1','{"done":true}');
     localStorage.setItem('critical.tele.v1','{"off":true}');
     const isDust = img => img.src?.endsWith('/nebula.webp');

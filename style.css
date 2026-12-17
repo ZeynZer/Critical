@@ -204,14 +204,11 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .hm-ib>svg{width:87%;height:87%;overflow:visible;color:rgb(var(--c));filter:drop-shadow(0 0 12px rgba(var(--c),.65))}
 .hm-lab,.fl-profile{display:flex;align-items:center;text-align:left;color:#fff;font:600 14px var(--font);gap:10px}
 .hm-detail{font:600 12px var(--font);color:rgb(var(--c));margin:6px 0 0}
-.hm-selector{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin-top:clamp(20px,3.8vh,38px)}
-.hm-mode{position:relative;display:grid;justify-items:center;align-content:center;gap:6px;min-height:54px;color:#d4cde8;font:600 clamp(10px,2.85vw,12px) var(--font);padding:0}
-.hm-mode svg{width:32px;color:rgb(var(--tone));opacity:.8}
-.hm-mode[aria-pressed=true]{color:#fff}
-.hm-mode[aria-pressed=true] svg{opacity:1;filter:drop-shadow(0 0 7px rgb(var(--tone)))}
-.hm-mode[aria-pressed=true]::after{content:'';position:absolute;bottom:-6px;background:rgb(var(--tone));width:22px;height:2px;border-radius:4px}
-.hm-new{position:absolute;top:-11px;right:3%;background:#90ffe4;color:#072835;font:900 9px var(--font);letter-spacing:.06em;padding:2px 6px;border-radius:6px;transform:rotate(6deg)}
-.hm-mode:active{transform:scale(.94)}
+.hm-dots{position:absolute;right:-12px;top:50%;transform:translateY(-50%);z-index:3;display:grid}
+.hm-mode{display:grid;place-items:center;width:34px;height:26px;background:none;border:0;padding:0}
+.hm-mode::before{content:'';width:5px;height:18px;border-radius:6px;transform:scaleY(calc(.28 + .72 * var(--weight)));opacity:calc(.36 + .64 * var(--weight));background:#dddafa}
+.hm-mode[aria-pressed=true]::before{background:rgb(var(--tone));box-shadow:0 0 10px rgba(var(--tone),.65)}
+.hm-new{display:inline-block;vertical-align:middle;letter-spacing:.06em;margin-left:8px;transform:rotate(-5deg);background:#90ffe4;color:#072835;font:900 10px var(--font);padding:3px 6px;border-radius:6px}
 .hm-hd:has(.hm-lab){position:relative}
 .hm-lab{position:absolute;right:0;top:-6px;background:#b9daff17;border:1px solid #bddcff42;border-radius:22px;padding:0 14px;height:40px;font-size:13px}
 #s-title.hm .hm-toolbar .hm-flame{display:flex;align-items:center;justify-content:center;height:44px;min-width:44px;padding:0 6px;border-radius:24px;color:var(--fire);font:800 13px var(--font)}
@@ -239,7 +236,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 }
 @media(max-height:700px),(max-width:359px){
  #s-title.hm .hm-play .tag{display:none}
- .hm-detail{font-size:11px!important}.hm-selector{margin-top:16px!important}.hm-mode svg{width:26px!important}
+ .hm-detail{font-size:11px!important}
 }
 @media(max-height:700px){
  #flame-panel .card{padding:14px 18px;gap:4px}
@@ -249,4 +246,21 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
  #flame-panel .fl-week{margin:4px 0}
  #flame-panel small{font-size:11px}
  #flame-close{min-height:44px;margin:3px 0 0}
+}
+
+/* Présentation unique de la cuve arrondie */
+#bowl-news::backdrop{background:#030519c9}
+#bowl-news{margin:auto;padding:26px 22px 10px;width:min(90vw,366px);max-height:92dvh;overflow:auto;overscroll-behavior:contain;color:#fff;text-align:center;border-radius:32px;border:1px solid #acf8ee47;background:radial-gradient(ellipse at 50% 34%,#21657566,transparent 58%),linear-gradient(180deg,#06142aaa,#090d23 82%),url('assets/nebula.webp') center/cover #070e24}
+#bowl-news small{font:800 11px var(--font);color:#99ffea;letter-spacing:.22em;text-transform:uppercase}
+#bowl-news h2{margin:8px 0 2px;font:900 clamp(21px,6.6vw,28px) var(--disp)}
+#bowl-news canvas{display:block;width:auto;height:min(32dvh,252px);margin:8px auto}
+#bowl-news p{font:500 15px/1.45 var(--font);color:#e0e6fa;margin:0 auto 20px;max-width:31ch}
+#bowl-news button{display:block;width:100%;height:48px;font-weight:700}
+#bowl-news button:focus-visible{outline:2px solid #afffee;outline-offset:3px}
+.bowl-play{color:#081632;background:#92ffe3;border-radius:16px}
+.bowl-close{color:#c3cae5;font-size:14px}
+@media(max-height:650px){#bowl-news{padding:16px 16px 5px}#bowl-news p{font-size:14px;margin-bottom:12px}}
+@media(prefers-reduced-motion:no-preference){
+ #bowl-news[open]{animation:bowl-show .36s cubic-bezier(.15,.83,.26,1)}
+ @keyframes bowl-show{from{opacity:0;transform:translateY(18px) scale(.96)}}
 }

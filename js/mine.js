@@ -1329,6 +1329,7 @@ function endRun() {
   refreshTitle();
 }
 const petGain = () => { if (!G || G.nop || !H.pet) return; const n = H.pet({ fusions: G.fusions, depth: G.depth }); if (n) setTimeout(() => H.toast(`+${n} poussière stellaire pour ton astre (Élevage)`), 2400); }; // nourriture d'élevage gagnée en jouant
+export function markBowlNews() { sv.bowlNews = true; save(); }
 export function bowlInfo() {
   const run = savedRun(BOWL_RUN);
   return run ? {resume:true, text:fmt(run.score)+' pts · secteur '+(run.depth+1)}
