@@ -18,11 +18,11 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Menus et décor · v148
+## Menus et décor · v149
 
 Les fenêtres partagent un fond nébuleux sombre et des commandes lavande. Les réglages gardent leur bouton de fermeture visible pendant le défilement. Dans Pause, Reprendre passe en premier.
 
-À la première ouverture de cette version, chaque sauvegarde reçoit et équipe gratuitement Rose quartz. Le marqueur `quartzGranted` suit la sauvegarde, y compris dans le cloud. Les changements de décor ultérieurs sont conservés. Le doublon de la récompense du jour 30 garde sa contrepartie de 7 500 Voidium.
+À la première ouverture de la v149, Nébuleuse est équipé une seule fois sur chaque sauvegarde, quel que soit le décor précédent. Rose quartz reste débloqué gratuitement. Les changements de décor ultérieurs sont conservés. Le doublon de la récompense du jour 30 garde sa contrepartie de 7 500 Voidium.
 
 ## Entrée en jeu · v147
 

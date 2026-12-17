@@ -18,7 +18,7 @@ import * as IM from './immersive.js';
 import { channel } from './realtime.js';
 
 const KEY = 'critical.forage.v2', TAU = Math.PI * 2;
-const sv = { best: 0, depth: 0, chain: 0, tier: 0, runs: 0, tut: 0, cx: {}, xp: 0, inv: {}, skin: {}, power: {}, ledger: [], pk: { etoile: 0, nebuleuse: 0, galaxie: 0 }, pity: {}, pkDay: '', pkN: 0, dust: 0, themes: { base: 1, quartz: 1 }, theme: 'quartz', time: 0, daily: { day: '', done: false, best: 0 } };
+const sv = { best: 0, depth: 0, chain: 0, tier: 0, runs: 0, tut: 0, cx: {}, xp: 0, inv: {}, skin: {}, power: {}, ledger: [], pk: { etoile: 0, nebuleuse: 0, galaxie: 0 }, pity: {}, pkDay: '', pkN: 0, dust: 0, themes: { base: 1, quartz: 1 }, theme: 'base', time: 0, daily: { day: '', done: false, best: 0 } };
 try { Object.assign(sv, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ }
 // Pass astral (déc. 2026) : saison 1. Les niveaux d'avant sont gardés (« ancien niveau », sv.oldXp / sv.oldLv) puis tout le monde repart du niveau 0.
 if (!sv.season) { const ox = Math.max(0, sv.xp | 0); let l = 1, x = ox; while (x >= 100 + 40 * (l - 1)) { x -= 100 + 40 * (l - 1); l++; } sv.oldXp = ox; sv.oldLv = ox > 0 ? l : 0; sv.xp = 0; sv.season = 1; try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { /* ignore */ } }
@@ -26,10 +26,11 @@ if (!Object.keys(sv.inv).length) for (const k of Object.keys(sv.cx)) if (/^\d+:[
 if (!sv.eco) { sv.eco = 1; sv.dust = Math.round((sv.dust || 0) * 10); } // l'économie est passée à l'échelle ×10 (Voidium) : on convertit l'ancien solde une seule fois
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { /* ignore */ } };
 // Une fois par sauvegarde, y compris après restauration d'un ancien profil.
-// Le prix de référence reste utilisé pour la compensation du jour 30.
-if (!sv.quartzGranted) {
+// Conserver le cadeau de la v148 même si le joueur saute cette version.
+if (!sv.nebulaApplied) {
   sv.themes = { ...sv.themes, base: 1, quartz: 1 };
-  sv.theme = 'quartz';
+  sv.theme = 'base';
+  sv.nebulaApplied = true;
   sv.quartzGranted = true;
   save();
 }

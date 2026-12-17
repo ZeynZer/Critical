@@ -21,7 +21,15 @@ try {
   const ready = () => page.locator('#splash').waitFor({state:'detached'});
   await page.goto(origin);
   await ready();
-  assert.equal((await state()).theme, 'quartz');
+  assert.equal((await state()).theme, 'base');
+  // Un joueur déjà passé par la v148 doit aussi recevoir le nouveau décor.
+  await page.evaluate(() => localStorage.setItem('critical.forage.v2', JSON.stringify({
+    tut:1, season:1, eco:1, quartzGranted:true, themes:{base:1,quartz:1}, theme:'quartz'
+  })));
+  await page.reload();
+  await ready();
+  assert.equal((await state()).theme, 'base');
+  assert.equal((await state()).themes.quartz, 1);
   // Ancienne sauvegarde avec un autre décor acheté et équipé.
   await page.evaluate(() => localStorage.setItem('critical.forage.v2', JSON.stringify({
     tut:1, season:1, eco:1, best:456, dust:1234, themes:{base:1,braise:1}, theme:'braise'
@@ -29,13 +37,13 @@ try {
   await page.reload();
   await ready();
   const after = await state();
-  assert.equal(after.theme, 'quartz');
+  assert.equal(after.theme, 'base');
   assert.deepEqual(after.themes, {base:1,braise:1,quartz:1});
   assert.equal(after.dust, 1234);
   assert.equal(after.best, 456);
   const tap = selector => page.locator(selector).tap();
   await tap('#b-set2');
-  assert.equal(await page.locator('#o-thn').textContent(), 'Rose quartz');
+  assert.equal(await page.locator('#o-thn').textContent(), 'Nébuleuse');
   await tap('#o-theme');
   await page.locator('.sh-th > div').filter({hasText:'Braise'}).locator('button').tap();
   await page.reload();
@@ -50,7 +58,7 @@ try {
   await tap('#mn-hok');
   assert.equal(await page.locator('#mn-m-help').isVisible(), false);
   assert.deepEqual(errors, []);
-  console.log('Menus OK · Rose quartz, migration, rééquipement, pause et codex');
+  console.log('Menus OK · Nébuleuse, migration, rééquipement, pause et codex');
 } finally {
   await browser.close();
 }
