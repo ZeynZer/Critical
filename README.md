@@ -18,7 +18,9 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Entrée en jeu · v144
+## Entrée en jeu · v145
+
+Les panneaux Profil, Réglages, Pass astral, Voidium, Modes et Événement se déploient depuis le centre du bouton en 420 ms. Le navigateur anime la découpe circulaire du panneau. Si la réduction des animations est active, le panneau apparaît immédiatement.
 
 Au démarrage, la poussière se condense en un noyau lumineux. Quand l’accueil est prêt, le noyau se comprime puis éclate. Le navigateur anime deux ou trois couches de poussière dessinées une seule fois. L’éclat révèle directement la page Jouer.
 

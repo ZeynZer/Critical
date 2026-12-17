@@ -90,6 +90,62 @@ export async function reveal() {
   await wait(sp.getAnimations().find(a => a.animationName==='critical-reveal'));
 }
 
+// Les actions de l'accueil montent leur panneau pendant le clic. À la
+// remontée de l'événement, il est prêt mais n'a pas encore été peint.
+export function installPanelMotion(home) {
+  const targets = [
+    ['.hm-pf', '#rk-edit.on, #rk-ask.on'],
+    ['#b-set2', '#m-settings.on'],
+    ['.hm-lv', '.ps:not(.out)'],
+    ['.hm-cv', '.vd-card'],
+    ['.hm-ev', '#ev'],
+    ['.hm-modes', '.hm-picker[open]']
+  ];
+  let opening;
+  home.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || !button.animate) return;
+    const target = targets.find(([selector]) => button.matches(selector));
+    if (!target) return;
+    const el = document.querySelector(target[1]);
+    if (!el) return;
+    const panel = el.closest('.modal') || el;
+    const content = panel.querySelector(':scope > .card, :scope > .hm-sheet');
+    // Remplacer les anciens fondus et rebonds sans toucher aux animations internes.
+    for (const node of [panel, content]) {
+      for (const a of node?.getAnimations() || []) {
+        if (['fade','rise','ps-in','ev-in'].includes(a.animationName)) a.cancel();
+      }
+    }
+    opening?.cancel();
+    if (reduced.matches || !CSS.supports('clip-path','circle(1px)')) return;
+
+    const box = button.getBoundingClientRect();
+    const x = box.left + box.width/2, y = box.top + box.height/2;
+    const radius = Math.hypot(Math.max(x,innerWidth-x), Math.max(y,innerHeight-y)) + 2;
+    const circle = r => 'circle('+r+'px at '+x+'px '+y+'px)';
+    const timing = {duration:420, easing:'cubic-bezier(.27,.06,.17,1)'};
+    // Découper directement le panneau, sans capture ni canvas par image.
+    const wave = panel.animate([
+      {clipPath:circle(Math.min(box.width,box.height)/2)},
+      {clipPath:circle(radius)}
+    ], timing);
+    opening = wave;
+    if (content) content.animate([
+      {transform:'translateY('+(y-innerHeight/2)*.05+'px) scale(.97)'},
+      {transform:'none'}
+    ], timing);
+    // Les zones pas encore recouvertes ne doivent pas ouvrir un second panneau.
+    home.classList.add('hm-opening');
+    const clear = () => {
+      if (opening !== wave) return;
+      home.classList.remove('hm-opening');
+      opening = null;
+    };
+    wave.finished.then(clear, clear);
+  });
+}
+
 // La cuve est déjà en place derrière l'ouverture. Le bord de l'astre
 // et la découpe de la cuve suivent exactement la même courbe.
 export function dive(slot, mode) {

@@ -12,7 +12,7 @@ try {
   const origin = 'http://127.0.0.1:8000';
   await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
   await page.addInitScript(() => {
-    const initial = { 'forage.v2': { tut: 1 }, 'intro.v1': 1, 'hint.v1': 1, 'shoptuto.v1': { done: 1 }, 'install.v1': { never: true } };
+    const initial = { 'rank.v1': { name: 'Orion' }, 'forage.v2': { tut: 1 }, 'intro.v1': 1, 'hint.v1': 1, 'shoptuto.v1': { done: 1 }, 'install.v1': { never: true } };
     for (const [k,v] of Object.entries(initial)) localStorage.setItem('critical.' + k, JSON.stringify(v));
   });
   await page.goto(origin);
@@ -32,6 +32,31 @@ try {
     assert.equal(await page.locator('.hm-tab[aria-current]').count(), 1);
   }
   await check(1);
+  // Inspecter l'animation dans le même clic, même sur une machine lente.
+  async function panel(button, selector, close, reduced = false) {
+    const wave = await page.locator(button).evaluate((b, selector) => {
+      const r = b.getBoundingClientRect();
+      b.click();
+      const p = document.querySelector(selector);
+      const a = p.getAnimations().find(a => a.effect.getKeyframes()[0].clipPath);
+      if (!a) return null;
+      const frames = a.effect.getKeyframes();
+      const [radius,x,y] = frames[0].clipPath.match(/[\d.]+/g).map(Number);
+      return { radius, centered: Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)<1,
+        covers: parseFloat(frames.at(-1).clipPath.slice(7)) >=
+          Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)) };
+    }, selector);
+    if (reduced) assert.equal(wave, null);
+    else assert.ok(wave?.centered && wave.covers && wave.radius > 0, 'Ouverture de ' + selector);
+    await page.locator('#s-title.hm-opening').waitFor({state:'detached'});
+    await page.locator(close).tap();
+    await page.locator(selector).waitFor({state:'hidden'});
+  }
+  await panel('.hm-pf', '#rk-edit.on', '#ed-cancel');
+  await panel('#b-set2', '#m-settings.on', '#o-close');
+  await panel('.hm-lv', '.ps', '.ps-x');
+  await panel('.hm-cv', '.modal.on:has(.vd-card)', '.vd-card button');
+  await panel('.hm-modes', '.hm-picker[open]', '.hm-dismiss');
   const deck = page.locator('button.hm-deck');
   assert.equal(await deck.locator('.hm-cta svg').isVisible(), false);
   assert.equal(await deck.locator('.hm-cta span').textContent(), 'Toucher pour jouer');
@@ -70,7 +95,7 @@ try {
   await check(1);
   for (let i = 0; i < 6; i++) {
     await page.locator('.hm-modes').tap();
-    assert.ok(await page.locator('.hm-picker').evaluate(el => el.scrollHeight <= el.clientHeight),
+    assert.ok(await page.locator('.hm-sheet').evaluate(el => el.scrollHeight <= el.clientHeight),
       'Les six modes doivent tenir sur un écran de 320 × 568');
     await page.locator('.hm-choice').nth(i).tap();
     await page.locator('.hm-modes').tap();
@@ -78,6 +103,7 @@ try {
     await page.keyboard.press('Escape');
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await panel('#b-set2', '#m-settings.on', '#o-close', true);
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('.hm-modes').tap();

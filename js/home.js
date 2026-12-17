@@ -1,4 +1,4 @@
-import { dive } from './motion.js';
+import { dive, installPanelMotion } from './motion.js';
 import { paintSky, hasDust, skyReady } from './scenery.js';
 import { backgroundUpdate } from './liquid.js';
 import * as VD from './voidium.js';
@@ -113,8 +113,12 @@ const CSS = `
 @media(prefers-reduced-motion:reduce){.hm-deck.pressed,.hm-deck{transition:none;transform:none}}
 .hm-modes{background:#24233cc4;border:1px solid #c9caff42;color:#f5f4ff;font:700 15px var(--font);box-shadow:inset 0 1px 0 #ffffff14}
 .hm-modes .hm-ic{width:19px;height:19px;stroke:#eadaff}
-.hm-picker{background:linear-gradient(160deg,#152240,#0b0d24 62%);color:#fff;border:1px solid #dcd7ff36;border-radius:28px;width:min(92vw,420px);max-width:none;max-height:calc(100% - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:16px;overscroll-behavior:contain}
-.hm-picker::backdrop{background:#030414dc}
+#s-title.hm-opening,#s-title.hm-opening *{pointer-events:none!important}
+.hm-picker{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#030414dc}
+.hm-picker[open]{display:grid;place-items:center}
+.hm-picker::backdrop{background:transparent}
+.hm-sheet{background:linear-gradient(160deg,#152240,#0b0d24 62%);color:#fff;border:1px solid #dcd7ff36;border-radius:28px;width:min(92vw,420px);max-width:none;max-height:calc(100% - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:16px;overscroll-behavior:contain}
+
 .hm-picker header{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px 5px}
 .hm-picker h2{margin:0;font:800 clamp(16px,4.7vw,21px) var(--disp)}
 .hm-dismiss{width:44px;height:44px;border-radius:50%;background:#ffffff0d;display:grid;place-items:center}
@@ -182,7 +186,7 @@ const CSS = `
 .hm-camp .hm-tx small{white-space:normal;color:#d4def2;line-height:1.32}
 .hm-choice:focus-visible,.hm-camp:focus-visible,.chp button:focus-visible{outline:2px solid #94eeff;outline-offset:-2px}
 @media(max-width:365px){.hm-camp{padding:0 12px;gap:10px}.hm-camp .hm-sbi{width:43px;height:43px}.hm-camp .hm-tx .hm-t{font-size:14px}.hm-camp .hm-tx small{font-size:12px}.hm-choice small{font-size:11px}}
-@media(max-height:650px){.hm-picker{padding:10px}.hm-picker header{margin-bottom:6px}.hm-choice{padding:6px 3px 10px}.hm-grid{gap:7px}}
+@media(max-height:650px){.hm-sheet{padding:10px}.hm-picker header{margin-bottom:6px}.hm-choice{padding:6px 3px 10px}.hm-grid{gap:7px}}
 .hm-av{width:44px;height:44px;border-radius:50%;display:block}
 .set-h{align-self:flex-start;margin:12px 2px 0!important;font:700 11px var(--disp);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.5)!important}
 .sw small{display:block;margin-top:3px;font-size:12px;font-weight:500;line-height:1.3;color:rgba(255,255,255,.55);max-width:220px}
@@ -495,6 +499,7 @@ export function init(o = {}) {
   const pf = make('button', 'gl hm-pf hm-in', '<span class="hm-pfa"></span><b>Profil</b>'); pf.setAttribute('aria-label', 'Mon profil'); pf.style.setProperty('--e', '.12s'); scr.append(pf); pf.addEventListener('click', () => { opts.sfx && opts.sfx(); opts.openProfile && opts.openProfile(); });
   const toolbar = make('div', 'hm-toolbar');
   toolbar.append(...[stars, pf, lv, gear].filter(Boolean)); scr.append(toolbar);
+  installPanelMotion(scr);
   // pages
   pager = make('div', 'hm-pager'); const pg = PAGES.map(() => make('section', 'hm-pg')); pager.append(...pg);
   const head = (p, t, s) => p.append(make('div', 'hm-hd', `<h2>${t}</h2><p>${s}</p>`));
@@ -590,15 +595,12 @@ export function init(o = {}) {
   // Un accès direct à chaque mode, sans parcourir le carrousel ni lancer la partie.
   const picker = make('dialog', 'hm-picker');
   picker.setAttribute('aria-labelledby', 'hm-picker-title');
-  picker.innerHTML = '<header><h2 id="hm-picker-title">Modes de jeu</h2><button class="hm-dismiss" aria-label="Fermer">' + ico('<path d="M6 6l12 12M6 18L18 6"/>') + '</button></header>';
-  const grid = make('div', 'hm-grid'); picker.append(grid); document.body.append(picker);
+  const sheet = make('div', 'hm-sheet');
+  sheet.innerHTML = '<header><h2 id="hm-picker-title">Modes de jeu</h2><button class="hm-dismiss" aria-label="Fermer">' + ico('<path d="M6 6l12 12M6 18L18 6"/>') + '</button></header>';
+  const grid = make('div', 'hm-grid'); sheet.append(grid); picker.append(sheet); document.body.append(picker);
   picker.addEventListener('close', () => { scr.classList.remove('hm-selecting'); wakeDeck(); });
   $('.hm-dismiss', picker).onclick = () => picker.close();
-  picker.addEventListener('click', e => {
-    if (e.target !== picker) return;
-    const r = picker.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) picker.close();
-  });
+  picker.addEventListener('click', e => { if (e.target === picker) picker.close(); });
   modes.onclick = () => {
     if (!grid.children.length) MODES.forEach((m, i) => {
       const choice = make('button', 'hm-choice', ico(ICONS.goal));
