@@ -1,10 +1,22 @@
 // Le ciel et les parois sont composés hors écran, jamais recalculés à chaque image.
 const TAU = Math.PI * 2;
 const dust = new Image();
-dust.src = 'assets/nebula.webp';
-export const skyDecoded = () => dust.decode?.();
-export const skyReady = fn => dust.addEventListener('load', fn, { once: true });
-export const hasDust = () => dust.naturalWidth > 0;
+// La taille du WebP peut être connue alors que drawImage ne peint encore
+// rien. L'accueil et la cuve partagent le même signal pour invalider leurs caches.
+let dustReady = false;
+const decoded = new Promise(resolve => {
+  dust.onload = async () => {
+    try { await dust.decode?.(); }
+    catch { /* Certains navigateurs refusent decode() malgré un chargement réussi. */ }
+    dustReady = dust.complete && dust.naturalWidth > 0;
+    resolve(dustReady);
+  };
+  dust.onerror = () => resolve(false);
+  dust.src = 'assets/nebula.webp';
+});
+export const skyDecoded = () => decoded;
+export const skyReady = fn => { decoded.then(ready => { if (ready) fn(); }); };
+export const hasDust = () => dustReady;
 const tint = (hue, light, opacity = 1) => 'hsla(' + hue + ',92%,' + light + '%,' + opacity + ')';
 const rnd = n => { const x = Math.sin(n * 157.11 + 222.4) * 43758; return x - Math.floor(x); };
 

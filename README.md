@@ -14,12 +14,17 @@ node tools/test.mjs              # moteur : déterminisme, physique, reprise, re
 node tools/test-nav.mjs          # navigation et ouverture des panneaux (Playwright et serveur local)
 node tools/test-menus.mjs        # démarrage, migrations, défi et reprise (Playwright et serveur local)
 node tools/test-stellar.mjs      # calendrier, protection, récompenses et règles du jour
+node tools/test-sky.mjs          # décodage tardif de Nébuleuse (Playwright et serveur local)
 node tools/test-bowl.mjs         # trajectoires, roulement, fusions et reprise de Soupe astrale
 node tools/test-mergefx.mjs      # trajectoires, impacts, reflets et mouvement réduit
 node tools/test-audio.mjs        # son dans un vrai navigateur (playwright + serveur local) : veille en arrière-plan, mode silencieux
 node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et « viseur », durée, score, gains (mesure seulement)
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
+
+## Chargement des décors · v152
+
+L’accueil et la cuve partagent le décodage de la texture de Nébuleuse. Si elle arrive après l’écran de démarrage, le jeu actualise automatiquement les fonds visibles et conserve le thème choisi.
 
 ## Sélection des modes et Soupe astrale · v151
 
