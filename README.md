@@ -18,13 +18,15 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Entrée en jeu · v142
+## Entrée en jeu · v143
 
-Le trou noir attire des poussières qui forment le logo Critical. Sur la page Jouer, l’astre est le bouton de lancement et de reprise. Un appui ouvre le passage vers la cuve. Un glissement vertical sélectionne un mode et un glissement horizontal change de page.
+Au démarrage, la poussière se condense en un noyau lumineux. Quand l’accueil est prêt, le noyau se comprime puis éclate. Une partie des grains dessine le titre Critical à son emplacement sur la page Jouer.
 
-Le sillage lumineux suit chaque doigt puis s’efface en 255 ms. Le rendu s’arrête après le dernier point. La réduction des animations du système désactive le sillage, la formation du logo et la traversée des anneaux.
+L’astre central sert à lancer ou reprendre une partie. La cuve apparaît au cœur de l’astre et s’ouvre en 730 ms. La simulation et le chrono attendent la fin de la transition. En Duel, l’appui ouvre le choix du salon. Un glissement vertical sélectionne un mode et un glissement horizontal change de page.
 
-Après le chargement, le trou noir rejoint automatiquement sa position sur la page Jouer. Le premier geste active le son et peut demander le plein écran sur Android. La barre en verre retrouve sa loupe au glissement et ses cinq couleurs. Un appui direct ne traverse aucune page intermédiaire.
+Le sillage lumineux suit chaque doigt puis s’efface en 255 ms. Le rendu s’arrête après le dernier point. La réduction des animations du système désactive le sillage, la formation du logo et le zoom vers la cuve.
+
+Le premier geste active le son et peut demander le plein écran sur Android. La barre en verre retrouve sa loupe au glissement et ses cinq couleurs. Un appui direct ne traverse aucune page intermédiaire.
 
 ## Ciels de secteur · v140
 

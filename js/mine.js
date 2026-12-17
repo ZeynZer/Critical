@@ -835,10 +835,19 @@ function bang() { // milieu du saut : le nouveau secteur naît
   A.rumble(); A.mult(Math.min(8, m[2])); H.vib([30, 40, 70]);
 }
 const land = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+let entryBoard;
 function frame(now) {
   raf = 0; if (!isOpen) return; FN++;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!land.matches) { update(dt); draw(); } // en paysage (téléphone) le jeu se fige derrière la consigne « tourne ton téléphone »
+  if (!land.matches) {
+    if (document.documentElement.classList.contains('entering')) {
+      // La cuve est immobile pendant le zoom. Seul un redimensionnement change B.
+      if (entryBoard !== B) { draw(); entryBoard = B; }
+    } else {
+      update(dt);
+      draw();
+    }
+  } // en paysage (téléphone) le jeu se fige derrière la consigne « tourne ton téléphone »
   raf = requestAnimationFrame(frame);
 }
 
@@ -860,7 +869,11 @@ const CSS = `#mn-bot{position:absolute;z-index:7;left:10px;right:10px;bottom:cal
 
 #mn{position:fixed;inset:0;z-index:9;background:#05060f;display:none}#mn.on{display:block;animation:fade .3s}
 /* pendant une partie, l'accueil (flous, animations) et le canvas principal sont masqués et figés : ils coûtaient cher derrière l'écran de jeu */
-.mn-open #s-title,.mn-open #cv{visibility:hidden}.mn-open #s-title,.mn-open #s-title *{animation-play-state:paused!important}
+.mn-open:not(.entering) #s-title,.mn-open #cv{visibility:hidden}
+#mn.on.from-menu{animation:none}
+.entering #mn.on{clip-path:circle(0)}
+.entering #mn-cv{transform:scale(var(--approach,1));transform-origin:50% 45%}
+.mn-open #s-title,.mn-open #s-title *{animation-play-state:paused!important}
 #mn-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #mn .icon{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px)}#mn-back{left:14px}#mn-help{right:14px}#mn.tut .icon{display:none}
 #mn-tut{position:absolute;left:18px;right:18px;top:calc(env(safe-area-inset-top,0px) + 112px);padding:12px 16px 14px;border-radius:24px;display:none;pointer-events:none;z-index:2}#mn.tut #mn-tut{display:block;animation:fade .3s}
@@ -1503,7 +1516,7 @@ export function open(fresh) { // fresh : on va lancer autre chose qu'une partie 
   else newRun();
   last = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
 }
-function close() { $('#mn-bot').hidden = true; if (duel) duelClose(); H.back(); save(); H.time(sv.time); A.setMood(0); isOpen = false; document.documentElement.classList.remove('mn-open'); $('#mn').classList.remove('on'); $('#mn-m-over').classList.remove('on'); refreshTitle(); }
+function close() { $('#mn-bot').hidden = true; if (duel) duelClose(); H.back(); save(); H.time(sv.time); A.setMood(0); isOpen = false; document.documentElement.classList.remove('mn-open'); $('#mn').classList.remove('on','from-menu'); $('#mn-m-over').classList.remove('on'); refreshTitle(); }
 export function init(opts) {
   Object.assign(H, opts); DPR = Math.min(window.devicePixelRatio || 1, 2); // pour les vignettes dessinées avant la première partie
   { const retro = syncFrags(); if (retro && !sv.frTold) { sv.frTold = 1; save(); setTimeout(() => H.toast(`Tes doublons valent maintenant +${fmt(retro)} fragments stellaires`), 4500); } else if (!sv.frTold) { sv.frTold = 1; save(); } } // conversion unique des anciens doublons

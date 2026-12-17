@@ -102,6 +102,9 @@ const CSS = `
 .hm-cta svg{width:13px;height:13px;fill:currentColor}
 .hm-deck.core .hm-cta{bottom:54%;transform:translate(-50%,50%);flex-direction:column;gap:7px;padding:0;border:0;background:none;text-shadow:0 0 14px #ff96eb;font-size:clamp(10px,min(3.2vw,1.65vh),15px)}
 .hm-deck.core .hm-cta svg{width:clamp(15px,3vh,26px);height:auto;filter:drop-shadow(0 0 8px #f7a4fe)}
+.entering .hm-deck{transition:none}
+.entering #s-title.hm :is(.hm-toolbar,.hm-tabs,.hm-hd,.hm-di,.hm-dots,.hm-orbits,.hm-cta,.hm-play .tag,.hm-play .logo,.hm-ev){opacity:0;transition:opacity .17s ease-out}
+.entering #s-title.hm .hm-bg{transform:scale(1.19);transition:transform .65s ease-in}
 .hm-deck.pressed .hm-orbits circle{stroke:#ffe6ff;stroke-width:1.6}
 @media(prefers-reduced-motion:reduce){.hm-deck.pressed,.hm-deck{transition:none;transform:none}}
 .hm-modes{background:#24233cc4;border:1px solid #c9caff42;color:#f5f4ff;font:700 15px var(--font);box-shadow:inset 0 1px 0 #ffffff14}
@@ -380,7 +383,7 @@ html.winter #s-title .sky-play{visibility:visible;opacity:1;transition-delay:0s}
 .hm-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}.hm-snow b{position:absolute;top:0;will-change:transform;animation:hm-fall linear infinite}.hm-snow i{display:block;background-size:100% 100%;will-change:transform;animation:hm-sway ease-in-out infinite alternate}
 @keyframes hm-fall{from{transform:translate3d(0,-8vh,0)}to{transform:translate3d(0,108vh,0)}}@keyframes hm-sway{from{transform:translateX(-14px) rotate(-40deg)}to{transform:translateX(14px) rotate(40deg)}}
 .hm-selecting .hm-bg *,.hm-selecting .hm-deck *,.hm-bg.hm-paused *{animation-play-state:paused!important}
-.hm-bg [hidden],.mn-open #s-title.hm .hm-bg{display:none!important}
+.hm-bg [hidden],.mn-open:not(.entering) #s-title.hm .hm-bg{display:none!important}
 @media (prefers-reduced-motion:reduce){.hm-bg *{animation:none!important;transition:none!important}}`;
 function space(cv, scr) {
   const bg = cv.parentNode;

@@ -135,12 +135,12 @@ const inApp = (() => { try { if (document.referrer.startsWith('android-app://'))
 const goFull = () => { const d = document.documentElement; if (!inApp || document.fullscreenElement || !d.requestFullscreen) return; d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* refusé : on réessaiera au prochain appui */ }); };
 document.addEventListener('pointerup', goFull, true);
 async function enterHome() {
-  const logo = sp.querySelector('img');
-  const ready = [logo.decode?.(), skyDecoded(), document.fonts?.ready];
+  const logo = document.querySelector('.hm-deck .bh img');
+  const ready = [logo?.decode?.(), skyDecoded(), document.fonts?.ready];
   // Une police indisponible ne doit jamais bloquer le démarrage.
   await Promise.race([Promise.allSettled(ready), new Promise(resolve => setTimeout(resolve, 2200))]);
   await new Promise(requestAnimationFrame);
-  await reveal(document.querySelector('.hm-deck .bh img'));
+  await reveal(logo);
   sp.remove();
   // premier lancement : présentation animée puis partie guidée ; sinon, simple indice de glissement dans le menu
   INSTALL.maybe(() => { if (MINE.isNew() && !INTRO.seen()) INTRO.show({ paint: MINE.paintAstre, sfx: A.ui, onPlay: () => MINE.open(), onSkip: () => setTimeout(HOME.hint, 600) }); else setTimeout(() => { if (!maybeShopTuto()) HOME.hint(); }, 1400); }); // d'abord le guide d'installation (téléphone, app non installée), puis la présentation

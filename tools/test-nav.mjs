@@ -77,14 +77,28 @@ try {
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('.hm-modes').tap();
-  await page.locator('.hm-choice').first().tap();
-  await page.locator('button.hm-deck').tap();
+  await page.locator('.hm-choice').nth(2).tap(); // Blitz
+  await page.evaluate(() => {
+    const game = document.querySelector('#mn');
+    window.entryFrames = [];
+    const observer = new MutationObserver(() => {
+      if (game.style.clipPath) window.entryFrames.push([game.style.clipPath, window.__mine.G.n]);
+      else observer.disconnect();
+    });
+    observer.observe(game, { attributes: true, attributeFilter: ['style'] });
+  });
+  await deck.tap();
   await page.locator('#mn-cv').waitFor();
   await page.locator('.flight').waitFor({ state: 'detached' });
+  const frames = await page.evaluate(() => window.entryFrames);
+  assert.ok(new Set(frames.map(([circle]) => circle)).size > 1, 'Ouverture progressive de la cuve');
+  assert.ok(frames.every(([, n]) => n === 0), 'Le chrono de Blitz attend la fin de la transition');
+  await page.waitForFunction(() => window.__mine.G.n > 0, null, { timeout: 3000 });
+  assert.equal(await page.locator('html.entering, #mn[style*="clip-path"]').count(), 0);
   await page.locator('.hm-bg.hm-paused').waitFor({ state: 'attached' });
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);
   assert.deepEqual(errors, []);
-  console.log('Navigation OK · sauts directs, appuis rapides, glissement, clavier et six modes');
+  console.log('Navigation OK · sauts directs, appuis rapides, glissement, clavier, six modes et chrono de Blitz');
 } finally {
   await browser.close();
 }
