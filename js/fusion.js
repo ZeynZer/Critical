@@ -52,6 +52,7 @@ const hyp = (G, x, y) => (G.shared || G.ver >= 2 ? Math.sqrt(x * x + y * y) : Ma
 export const ENGINE = 2;
 const modOf = (G, d) => { const m = mod(d); if (G.blitz && m.inset < BLITZ.inset) m.inset = BLITZ.inset; if (G.shared && m.inset < SHARED.inset) m.inset = SHARED.inset; if (G.rule === 'moon') m.g *= .65;
   if (G.rule === 'narrow') m.inset = Math.max(1.1, m.inset);
+  if (G.bowl && m.inset) { m.inset = 0; m.n = ''; }
   return m; };
 export const radiusOf = (b) => (b.k === 'c' ? RAD[b.tier] : R_SPECIAL);
 
@@ -72,6 +73,7 @@ export function newGame(seed = (Math.random() * 2 ** 32) >>> 0, opt = {}) {
     chain: 0, chainT: 0, maxChain: 0, maxTier: 0, fusions: 0, drops: 0, danger: 0, near: false, cool: 0, over: false,
     cur: null, queue: [], hold: null, swapped: false, ev: [], pend: [], mod: mod(0), inset: 0, eaten: 0, ht: opt.blitz ? BLITZ.ht : opt.shared ? SHARED.ht : HT, shared: opt.shared ? { turn: 0, last: 0, hot: -1, loser: -1, drops: [0, 0] } : null, powers: null, blitz: opt.blitz ? { left: BLITZ.start, started: false, combo: 0, mult: 1, maxMult: 1, last: -9 } : null, timeout: false, shaker: opt.shake ? { cool: 0, n: 0 } : null, sandbox: !!opt.sandbox, // bac à sable : jamais de défaite, pas de score, pas de tirage rare, l'astre choisi reste en main
   };
+  if (opt.bowl) { G.bowl = true; G.ht = 11; }
   if (opt.daily) G.rule = opt.rule;
   G.mod = modOf(G, 0); G.inset = G.mod.inset; G.cur = nextItem(G); G.queue = [nextItem(G), nextItem(G)];
   // version du moteur, consignée en tête du journal (une rediffusion part en « ancien moteur » et lit cette entrée)
@@ -177,6 +179,7 @@ function fuse(G, a, b) {
   const n = add(G, 'c', tier + 1, x, y, (a.vx + b.vx) / 2, (a.vy + b.vy) / 2);
   if (G.shared) n.o = a.fresh && a.o != null ? a.o : b.fresh && b.o != null ? b.o : G.shared.last; // le nouvel astre appartient à celui qui a lancé la fusion
   n.x = Math.max(n.r, Math.min(W - n.r, n.x)); n.y = Math.min(hh(G) - n.r, n.y); n.hit = true; n.age = 0.5;
+  if (G.bowl) walls(G,n);
   if (G.sandbox) { /* aucun tirage : une variante rare ne se débloque pas ici */ }
   else if (tier + 1 === MAX_TIER) { let x0 = rnd(G), v = 0; while (v < GALAXY.length - 1 && (x0 -= GALAXY[v]) >= 0) v++; n.v = v; G.ev.push({ t: 'rare', x, y, tier: tier + 1, v, p: GALAXY[v] }); }
   else {
@@ -278,6 +281,27 @@ function walls(G, b) {
   const L = G.inset + b.r, R = W - G.inset - b.r;
   if (b.x < L) { b.x = L; if (b.vx < 0) b.vx *= -REST; }
   else if (b.x > R) { b.x = R; if (b.vx > 0) b.vx *= -REST; }
+  // Un demi-cercle tangent aux parois. Seule la vitesse normale rebondit.
+  if (G.bowl) {
+    const dx = b.x - W/2, dy = b.y - (G.ht - W/2);
+    const limit = W/2 - b.r;
+    if (dy <= 0 || dx*dx + dy*dy <= limit*limit) return;
+    const dist = Math.sqrt(dx*dx + dy*dy), nx = dx/dist, ny = dy/dist;
+    b.x = W/2 + nx*limit;
+    b.y = G.ht - W/2 + ny*limit;
+    b.touch = true;
+    const impact = nx*b.vx + ny*b.vy;
+    if (!b.hit) {
+      b.hit = true;
+      if (impact > 3) G.ev.push({t:'land', x:b.x+nx*b.r, y:b.y+ny*b.r, v:impact});
+      if (b.k === 'b') b.fuse = true;
+    }
+    if (impact > 0) {
+      b.vx -= (1+REST)*impact*nx;
+      b.vy -= (1+REST)*impact*ny;
+    }
+    return;
+  }
   if (b.y > hh(G) - b.r) {
     b.y = hh(G) - b.r; b.touch = true;
     if (!b.hit) { b.hit = true; if (b.vy > 3) G.ev.push({ t: 'land', x: b.x, y: hh(G), v: b.vy }); if (b.k === 'b') b.fuse = true; }
@@ -290,9 +314,12 @@ const fall = (G) => GRAV * G.mod.g;
 // Trajectoire prévue du prochain lâcher (pour la visée) : une verticale, jusqu'au premier contact. [x, y, x, y, …]
 export function trace(G, x0) {
   const it = G.cur, r = itemR(it), x = clampX(it, x0, G.inset), pts = []; let y = DROP_Y, v = 0;
+  const floor = G.bowl ? G.ht - W/2 + Math.sqrt(Math.max(0,(W/2-r)**2 - (x-W/2)**2)) : hh(G)-r;
   for (let i = 0; i < 150; i++) {
-    v += fall(G) / 60; y += v / 60; if (i % 2 === 0) pts.push(x, y);
-    if (y > hh(G) - r) break;
+    v += fall(G) / 60; y += v / 60;
+    if (G.bowl && y >= floor) { pts.push(x,floor); break; }
+    if (i % 2 === 0) pts.push(x, y);
+    if (y > floor) break;
     let hit = false; for (const b of G.bodies) if (hyp(G, b.x - x, b.y - y) < b.r + r) { hit = true; break; }
     if (hit) break;
   }
@@ -333,7 +360,15 @@ function sub(G) {
   }
   // frottement de repos : un astre en contact et presque immobile s'arrête, au lieu de glisser lentement sous la pression
   // résistance de roulement au sol, UNE fois par pas (elle était appliquée à chaque passe de résolution, donc multipliée par 3 puis 6)
-  for (const b of G.bodies) if (b.y >= hh(G) - b.r - 1e-6) { b.vx *= 0.995; b.av = b.av * 0.9 + (b.vx / b.r) * 0.1; }
+  if (G.bowl) {
+    for (const b of G.bodies) {
+      const dx = b.x-W/2, dy = b.y-G.ht+W/2;
+      if (dy <= 0 || dx*dx+dy*dy < (W/2-b.r-1e-6)**2) continue;
+      const speed = (b.vx*dy-b.vy*dx)/(W/2-b.r);
+      b.vx *= .994; b.vy *= .994;
+      b.av = b.av*.9 + speed/b.r*.1;
+    }
+  } else for (const b of G.bodies) if (b.y >= hh(G) - b.r - 1e-6) { b.vx *= 0.995; b.av = b.av * 0.9 + (b.vx / b.r) * 0.1; }
   // … et gel des micro-mouvements (< 0,008 unité/s) d'un astre en contact, sinon les piles rampent ; assez bas pour ne jamais retenir un astre qui veut rouler
   for (const b of G.bodies) if (b.touch) {
     b.av *= 0.96;

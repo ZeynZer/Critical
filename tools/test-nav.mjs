@@ -87,6 +87,9 @@ try {
   await page.mouse.up();
   await page.locator('.finger-light').waitFor({ state: 'detached' });
   assert.equal(await page.locator('.flight, #mn.on').count(), 0, 'Un glissement ne lance pas la partie');
+  assert.equal(await deck.getAttribute('aria-label'),'Lancer Défi du jour');
+  await deck.press('ArrowUp');
+  assert.equal(await deck.getAttribute('aria-label'),'Lancer Univers');
   for (const n of [4, 0]) {
     await page.evaluate(() => { window.positions.length = 0; });
     await tabs.nth(n).tap();
@@ -112,7 +115,8 @@ try {
   await page.setViewportSize({ width: 320, height: 568 });
   await tabs.nth(1).press('Enter');
   await check(1);
-  assert.equal(await page.locator('.hm-daily,.hm-fast').count(),2);
+  assert.equal(await page.locator('.hm-mode svg').count(),4);
+  assert.equal(await page.locator('[data-mode=bowl] .hm-new').textContent(),'NEW');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await panel('#b-set2', '#m-settings.on', '#o-close', true);
   assert.equal(await page.locator('.hm-bg').evaluate(el => el.getAnimations({subtree:true}).length), 0);

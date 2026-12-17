@@ -43,6 +43,7 @@ const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return 
 const NF = new Intl.NumberFormat('fr-FR'), NF1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }); // formateurs créés une fois (toLocaleString à chaque image coûte cher sur Android)
 const fmt = (n) => NF.format(Math.round(n));
 const H = { tele: () => {}, vib: () => {}, toast: () => {}, today: () => '', time: () => {}, track: () => {}, quests: () => '', refresh: () => {}, submit: () => Promise.resolve(null), rank: () => {}, askName: () => {}, named: () => true, online: () => false, name: () => '', goal: () => {}, back: () => {}, challenge: () => Promise.resolve(), challengeCancel: () => {}, rival: () => Promise.resolve(null), runOf: () => Promise.resolve(null) };
+const BOWL_RUN = 'critical.bowl.run';
 const RUN = 'critical.genese.run'; // partie en cours, pour la reprendre après fermeture de l'application
 const SECRETS = { binaire: ['Étoile binaire', 'Fusionne deux soleils pendant une chaîne ×3'], festin: ['Festin cosmique', 'Tes trous noirs, quasars et galaxies avalent 5 astres en une partie'], bigbang: ['Big Bang', 'Fusionne deux galaxies : tout disparaît'] };
 const BANG = 0.42; // part du saut passée en implosion, avant le bang
@@ -522,9 +523,9 @@ function resize() {
   B = { u, w: u * F.W, h: u * ht, x: (W - u * F.W) / 2, y: top + (availH - u * ht) / 2 };
   // Le bord supérieur du décor laisse le score dégagé sur écran court.
   vesselTop = Math.max(B.y - 40, SAT + 88);
-  const height = B.y + B.h + 4 - vesselTop, key = [B.w, height, DPR].join('/');
+  const height = B.y + B.h + 4 - vesselTop, key = [B.w, height, DPR, !!G?.bowl].join('/');
   if (height > 44 && B.w > 44 && key !== vesselKey) {
-    vessel = makeVessel(B.w + 8, height, DPR);
+    vessel = makeVessel(B.w + 8, height, DPR, G?.bowl);
     vesselKey = key;
   }
   holdR = { x: B.x, y: B.y + B.h + 36, w: 78, h: 60 };
@@ -660,7 +661,7 @@ function draw() {
   }
   ctx.save(); ctx.translate(ox, oy);
   if (q >= 0) { const z = im ? 1 - 0.12 * p * p : 1 + 0.1 * (1 - p) ** 3; ctx.translate(mx, my); ctx.scale(z, z); ctx.translate(-mx, -my); } // la cuve est aspirée puis rebondit
-  if (LQ.paneOn()) {
+  if (!G.bowl && LQ.paneOn()) {
     ctx.fillStyle = 'rgba(4,6,20,.42)'; rr(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); ctx.fill();
   } else if (vessel) vessel(ctx, B.x - 4, vesselTop);
   if (G.inset > 0.02) { const iw = G.inset * B.u; ctx.fillStyle = 'rgba(255,79,216,.16)'; ctx.fillRect(B.x, B.y - 30, iw, B.h + 30); ctx.fillRect(B.x + B.w - iw, B.y - 30, iw, B.h + 30); } // parois resserrées
@@ -706,9 +707,15 @@ function draw() {
   const og = gh && !G.nop ? gh.G : G.duel && duel && duel.op ? duel.op.G : null;
   if (og) { ctx.lineWidth = 1.4; ctx.strokeStyle = G.duel ? 'rgba(255,170,90,.42)' : 'rgba(160,190,255,.34)'; ctx.beginPath(); for (const b of og.bodies) { const gx = sx(b.x), gy = sy(b.y), gr = b.r * B.u; ctx.moveTo(gx + gr, gy); ctx.arc(gx, gy, gr, 0, TAU); } ctx.stroke(); } // fantôme : contours des astres du rival
   mergeFX.draw(ctx, B, drawItem);
-  sectorFront();
-  if (WINTER) frostEdges();
-  lqPane(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); // vitre de verre liquide devant les astres (si activée)
+  if (G.bowl && curFx()) {
+    const radius = B.w/2;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(B.x,vesselTop);
+    ctx.lineTo(B.x+B.w,vesselTop);
+    ctx.arc(B.x+radius,B.y+B.h-radius,radius,0,Math.PI);
+    ctx.closePath(); ctx.clip(); sectorFront(); ctx.restore();
+  } else sectorFront();
+  if (WINTER && !G.bowl) frostEdges();
+  if (!G.bowl) lqPane(B.x - 4, B.y - 40, B.w + 8, B.h + 44, 22); // vitre de verre liquide devant les astres (si activée)
   // ligne de défaite, PAR-DESSUS les astres : la pile peut la dépasser (on ne perd que si un astre est entièrement au-dessus), elle doit rester visible
   if (!G.sandbox) drawLimit(ctx, B, ly, dg, G.near, RM ? 0 : T);
   if (!G.sandbox && !G.shared && !reveal) mergeFX.drawScore(ctx, B, ly);
@@ -736,7 +743,8 @@ function draw() {
   if (sc !== hudKey || !hud) { hudKey = sc; if (!hud) hud = document.createElement('canvas'); hud.width = Math.ceil(W * DPR); hud.height = Math.ceil(64 * DPR); const hx = hud.getContext('2d'); hx.scale(DPR, DPR); hx.font = '900 32px Orbitron,system-ui,sans-serif'; hx.textAlign = 'center'; hx.shadowColor = 'rgba(77,243,255,.7)'; hx.shadowBlur = lowFx ? 0 : 16; hx.fillStyle = '#fff'; hx.fillText(sc, W / 2, 44); }
   ctx.drawImage(hud, 0, ty - 44, W, 64);
   if (!G.shared) txt(`SECTEUR ${G.depth + 1} · ${sectorName(G.depth).toUpperCase()}`, cx, ty + 20, 10.5, rgba(CY, 0.95), 'center', 'Orbitron', 700);
-  if (G.blitz) blitzHud(cx, ty);
+  if (G.bowl) txt('SOUPE ASTRALE · RECORD ' + fmt(sv.bowlBest || 0), cx, ty+35, 10, '#8afae3', 'center','Orbitron',700);
+  else if (G.blitz) blitzHud(cx, ty);
   else if (G.chal) { const left = Math.max(0, G.chal[2] - G.t), m = Math.floor(left / 60); txt(`${G.chal[3]} · ${m}:${String(Math.floor(left % 60)).padStart(2, '0')}`, cx, ty + 37, 13, left < 15 ? '#ff6a8a' : '#ffc247', 'center', 'Orbitron', 900); }
   else if (G.shared && duel) sharedHud(cx, ty);
   else if (G.duel && duel) txt(duel.phase === 'done' ? 'DUEL TERMINÉ' : 'DUEL · ' + fmtT(Math.max(0, duel.dur - G.n / 120)), cx, ty + 35, 11, AM, 'center', 'Orbitron', 900);
@@ -745,7 +753,7 @@ function draw() {
   else if (sv.best) txt(G.score > sv.best ? 'NOUVEAU RECORD' : 'RECORD ' + fmt(sv.best), cx, ty + 35, 9.5, G.score > sv.best ? '#5dffc0' : 'rgba(255,255,255,.5)', 'center', 'Orbitron', 700);
   }
   if (G.duel && duel && duel.op) { const o = duel.op, os = o.final != null ? o.final : o.G.score, d = G.score - os; txt(`VS ${duel.oppName.toUpperCase()} · ${fmt(os)} · ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`, cx, ty + 52, 9.5, d >= 0 ? '#5dffc0' : '#ff6a8a', 'center', 'Orbitron', 700); }
-  else if (!G.nop && !G.chal && !G.blitz && !G.shaker && tut < 0) { // cible : le rival juste au-dessus de moi (vrai joueur du classement)
+  else if (!G.nop && !G.bowl && !G.chal && !G.blitz && !G.shaker && tut < 0) { // cible : le rival juste au-dessus de moi (vrai joueur du classement)
     if (gh) { const d = G.score - gh.G.score; txt(`FANTÔME ${gh.name.toUpperCase()} · ${fmt(gh.G.score)} · ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`, cx, ty + 52, 9.5, d >= 0 ? '#5dffc0' : '#ff6a8a', 'center', 'Orbitron', 700); }
     else if (rv && !rvDone) txt(`CIBLE · ${rv.name.toUpperCase()} · encore ${fmt(rv.score - G.score)}`, cx, ty + 52, 9.5, '#ffc247', 'center', 'Orbitron', 700);
   }
@@ -1280,14 +1288,14 @@ function tutorial() {
   fg.style.transform = `translate(${fx.toFixed(0)}px,${fy.toFixed(0)}px)`; fg.style.opacity = aiming || fx < 0 ? 0 : 1;
 }
 
-function saveRun() { try { if (G && !G.nop && !ended && !G.over && G.drops > 0 && !G.chal && !G.blitz && !G.shaker && tut < 0) localStorage.setItem(RUN, JSON.stringify(G)); } catch (e) { /* stockage plein : tant pis */ } }
-function savedRun() {
+function saveRun() { try { if (G && !G.nop && !ended && !G.over && G.drops > 0 && !G.chal && !G.blitz && !G.shaker && tut < 0) localStorage.setItem(G.bowl ? BOWL_RUN : RUN, JSON.stringify(G)); } catch (e) { /* stockage plein : tant pis */ } }
+function savedRun(key = RUN) {
   try {
-    const run = JSON.parse(localStorage.getItem(RUN) || 'null');
+    const run = JSON.parse(localStorage.getItem(key) || 'null');
     return run && Array.isArray(run.bodies) && Array.isArray(run.log) && !run.over ? run : null;
   } catch { return null; }
 }
-const dropRun = () => { try { localStorage.removeItem(RUN); } catch (e) { /* ignore */ } };
+const dropRun = (key = RUN) => { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } };
 function rankLine(r) { const e = $('#mn-rk'); if (e) e.textContent = r ? `${G && G.blitz ? 'Classement Blitz' : 'Classement mondial'} : n° ${fmt(r.rank)} sur ${fmt(r.total)}` : H.online() && !H.named() ? 'Choisis un pseudo pour entrer dans le classement mondial.' : ''; }
 const teleRun = (m, x) => {
   track('run_end:' + m, G.t);
@@ -1296,6 +1304,7 @@ const teleRun = (m, x) => {
 };
 function endRun() {
   if (ended || !G) return; ended = true; const c = G.chal;
+  if (G.bowl) return endBowl();
   if (!c && !G.blitz && !G.shaker) dropRun(); // un défi, un Blitz ou un Shaker ne touche pas à la partie normale en attente
   if (c) return endChal(c);
   if (G.blitz) return endBlitz();
@@ -1320,6 +1329,41 @@ function endRun() {
   refreshTitle();
 }
 const petGain = () => { if (!G || G.nop || !H.pet) return; const n = H.pet({ fusions: G.fusions, depth: G.depth }); if (n) setTimeout(() => H.toast(`+${n} poussière stellaire pour ton astre (Élevage)`), 2400); }; // nourriture d'élevage gagnée en jouant
+export function bowlInfo() {
+  const run = savedRun(BOWL_RUN);
+  return run ? {resume:true, text:fmt(run.score)+' pts · secteur '+(run.depth+1)}
+    : {resume:false, text:sv.bowlBest ? 'Record '+fmt(sv.bowlBest)+' pts' : 'Les astres roulent vers le centre du bol'};
+}
+export function openBowl() {
+  const old = savedRun(BOWL_RUN);
+  open(true);
+  newRun(old?.seed, true, {bowl:true, resume:!!old});
+  if (old) {
+    G = old; G.ev = []; shown = G.score; texB = makeTex(G.depth);
+    H.toast('Soupe astrale reprise');
+  } else say('SOUPE ASTRALE', 'VISE LES BORDS POUR FAIRE ROULER LES ASTRES', CY);
+}
+function endBowl() {
+  dropRun(BOWL_RUN);
+  const rec = G.score > (sv.bowlBest || 0);
+  if (rec) sv.bowlBest = G.score;
+  save();
+  track('bowl_score',G.score);
+  H.track('runs',1);
+  addXp(Math.min(400,Math.round(G.score/150)));
+  const gain = Math.min(500,Math.round(G.score/150));
+  grant(gain,'Soupe astrale');
+  if (G.over) A.fail();
+  const token = runTok;
+  setTimeout(() => {
+    if (token !== runTok || !isOpen) return;
+    $('#mn-rk').textContent = ''; $('#mn-xp').textContent = '+' + gain + ' Voidium';
+    $('#mn-ot').textContent = rec ? 'Nouveau record !' : 'Soupe astrale';
+    $('#mn-share').hidden = true; $('#mn-again').textContent = 'Rejouer';
+    $('#mn-os').textContent = 'Record personnel · ' + fmt(sv.bowlBest || 0) + ' pts';
+    overPanel({s:rec}); refreshTitle();
+  }, G.over ? 900 : 0);
+}
 function endBlitz() { // fin d'un Blitz : record propre au mode, classement Blitz, récompenses proportionnelles
   teleRun('blitz');
   const B2 = G.blitz, rec = G.score > (sv.blitz | 0), lv0 = levelOf(sv.xp).level; sv.blitzRuns = (sv.blitzRuns | 0) + 1; if (rec) sv.blitz = G.score; save();
@@ -1353,9 +1397,10 @@ function endChal(c) { // fin d'un défi du jour : réussi (objectif atteint à t
     overPanel({}); H.refresh();
   }, 900);
 }
-const modeOf = g => g?.daily || g?.chal ? 'daily' : g?.blitz ? 'blitz' : g?.sandbox ? 'sandbox' : 'classic';
+const modeOf = g => g?.bowl ? 'bowl' : g?.daily || g?.chal ? 'daily' : g?.blitz ? 'blitz' : g?.sandbox ? 'sandbox' : 'classic';
 function newRun(seed, keep, opt) {
-  if (!opt?.rep && !opt?.duel && !opt?.bot) track(opt?.resume ? 'run_resume' : 'run_start:' + modeOf(opt), 1);
+  if (!opt?.rep && !opt?.duel && !opt?.bot) track(opt?.resume ? (opt.bowl ? 'run_resume:bowl' : 'run_resume') : 'run_start:' + modeOf(opt), 1);
+  $('#mn-rkb').hidden = !!opt?.bowl;
   $('#mn-rkb').textContent = opt?.daily ? 'Classement du jour' : opt?.blitz ? 'Classement Blitz' : 'Classement mondial';
   if (!keep) dropRun(); fpsN = fpsT = 0; G = F.newGame(seed, opt); G.nop = !!(opt && (opt.sandbox || opt.rep || opt.duel)); G.duel = !!(opt && opt.duel); $('#mn').classList.toggle('sbx', !!G.sandbox); $('#mn').classList.toggle('rpl', !!(opt && opt.rep)); G.bonus = 0; warp = slow = 0; want = false; reveal = null; aimT = F.W / 2; A.setMood(0); ended = false; parts = []; rings = []; labels = []; mergeFX.clear(); callout = null; shown = 0; ghosts = []; shake = flash = 0; aimX = F.W / 2; aiming = false;
   resize(); // la hauteur de la cuve dépend du mode (Blitz : plus basse)
@@ -1624,7 +1669,7 @@ export function init(opts) {
   click('#mn-quit', () => { $('#mn-m-help').classList.remove('on'); paused = false; if (G && !G.nop && !ended) { G.abandoned = true; track('run_abandon:' + modeOf(G), G.t); } if (G && !G.nop && !ended && G.drops > 0) endRun(); else close(); });
   click('#mn-rkb', () => (H.online() && !H.named() ? H.askName() : H.rank(G?.chal ? 'day' : G?.blitz ? 'blitz' : 'all')));
   click('#mn-help', () => { $('#mn-quit').textContent = G && G.nop ? 'Quitter' : 'Abandonner la partie'; const l = $('#mn-lad'); if (!l.firstChild) BODIES.forEach((b, i) => { const c = document.createElement('canvas'); c.title = b[0]; paintAstre(c, i + ':0', 44); l.append(c); }); $('#mn-m-help').classList.add('on'); paused = true; });
-  click('#mn-hok', () => { $('#mn-m-help').classList.remove('on'); paused = false; }); click('#mn-again', () => (G && G.bot ? botWatch({ level: G.bot.level, mode: G.bot.mode, speed: G.bot.speed }) : G && G.blitz ? openBlitz() : G && G.shaker ? openShaker() : G && G.chal ? openDaily() : newRun())); click('#mn-share', share); click('#mn-thok', () => $('#mn-m-themes').classList.remove('on')); click('#mn-cxb', showCodex); click('#mn-cxok', () => $('#mn-m-codex').classList.remove('on')); click('#mn-menu', close);
+  click('#mn-hok', () => { $('#mn-m-help').classList.remove('on'); paused = false; }); click('#mn-again', () => (G && G.bot ? botWatch({ level: G.bot.level, mode: G.bot.mode, speed: G.bot.speed }) : G && G.bowl ? openBowl() : G && G.blitz ? openBlitz() : G && G.shaker ? openShaker() : G && G.chal ? openDaily() : newRun())); click('#mn-share', share); click('#mn-thok', () => $('#mn-m-themes').classList.remove('on')); click('#mn-cxb', showCodex); click('#mn-cxok', () => $('#mn-m-codex').classList.remove('on')); click('#mn-menu', close);
   // bouton principal de l'accueil (home.js le transforme en héros) ; Cascade devient un lien discret
   const menu = $('#s-title .menu');
   if (menu && !$('#b-mine')) { const b = document.createElement('button'); b.className = 'big primary hero'; b.id = 'b-mine'; b.innerHTML = '<span>Jouer</span><small id="b-mine-s"></small>'; menu.insertBefore(b, menu.firstChild); b.addEventListener('click', () => { A.ui(); H.vib(9); open(); }); }

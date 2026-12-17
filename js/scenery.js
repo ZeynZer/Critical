@@ -173,19 +173,26 @@ function outline(ctx, w, h, d, radius) {
 }
 
 // Un seul calque pour le verre fumé, ses chanfreins et les deux rails de lumière.
-export function makeVessel(w, h, dpr) {
+export function makeVessel(w, h, dpr, bowl = false) {
   const pad = 8, c = document.createElement('canvas'), ctx = c.getContext('2d');
   c.width = Math.ceil((w + 2 * pad) * dpr);
   c.height = Math.ceil((h + 2 * pad) * dpr);
   ctx.scale(dpr, dpr); ctx.translate(pad, pad);
   const vertical = stops => ramp(ctx.createLinearGradient(0, 0, 0, h), stops);
   const horizontal = stops => ramp(ctx.createLinearGradient(0, 0, w, 0), stops);
+  const path = d => {
+    if (!bowl) return outline(ctx,w,h,d,22);
+    ctx.beginPath(); ctx.moveTo(22,d);
+    ctx.arcTo(w-d,d,w-d,h,22-d);
+    ctx.arc(w/2,h-w/2,w/2-d,0,Math.PI);
+    ctx.arcTo(d,d,w-d,d,22-d); ctx.closePath();
+  };
   const edge = (d, width, style) => {
-    outline(ctx, w, h, d, 22);
+    path(d);
     ctx.strokeStyle = style; ctx.lineWidth = width; ctx.stroke();
   };
   edge(0, 5, '#06091dad');
-  outline(ctx, w, h, 0, 22);
+  path(0);
   ctx.fillStyle = vertical([[0,'#1b32605c'],[0.19,'#09133054'],[0.51,'#04082092'],[1,'#0d092e91']]);
   ctx.fill();
   ctx.fillStyle = horizontal([[0,'#8dcfff46'],[0.027,'#8dcfff0d'],[0.12,'#8dcfff00'],[0.88,'#847fff00'],[0.98,'#aa8dff10'],[1,'#aa8dff52']]);
@@ -198,7 +205,7 @@ export function makeVessel(w, h, dpr) {
   for (let side = 0; side < 2; side++) {
     ctx.save();
     if (side) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-    for (let bottom = 0; bottom < 2; bottom++) {
+    for (let bottom = 0; bottom < (bowl ? 1 : 2); bottom++) {
       ctx.save();
       if (bottom) { ctx.translate(0, h); ctx.scale(1, -1); }
       const col = bottom ? '#c29aff' : '#62edff';
@@ -217,8 +224,12 @@ export function makeVessel(w, h, dpr) {
       ctx.restore();
     }
     const rail = vertical([[0.08,'#47ceff00'],[0.24,'#65eaff'],[0.42,'#65eaff00'],[0.63,'#9478ff00'],[0.86,'#c099ff'],[0.94,'#c099ff00']]);
-    ctx.fillStyle = rail; ctx.fillRect(1.15, 0, 1.15, h);
+    ctx.fillStyle = rail; ctx.fillRect(1.15, 0, 1.15, bowl ? h-w/2 : h);
     ctx.restore();
+  }
+  if (bowl) {
+    ctx.shadowColor = '#5bf9e4'; ctx.shadowBlur = 6*dpr;
+    edge(1.7,2.3,vertical([[0,'#52fbdf00'],[.54,'#52fbdf00'],[.76,'#70fff4'],[1,'#e1fff6']]));
   }
   return (target, x, y) => target.drawImage(c, x - pad, y - pad, c.width / dpr, c.height / dpr);
 }

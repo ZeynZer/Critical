@@ -37,7 +37,7 @@ export function init() {
   // Échantillon de 500 ms par ouverture, aucune boucle permanente.
   document.addEventListener('click', e => {
     if (st.off || document.hidden) return;
-    const panel = e.target.closest?.('.hm-tab,.hm-pf,.hm-lv,.hm-flame,#b-set2,.hm-daily,.hm-fast,.hm-deck');
+    const panel = e.target.closest?.('.hm-tab,.hm-pf,.hm-lv,.hm-flame,#b-set2,.hm-mode,.hm-deck');
     if (!panel) return;
     const id = panel.id || (panel.matches('.hm-tab') ? 'tab' + [...document.querySelectorAll('.hm-tab')].indexOf(panel) :
       [...panel.classList].find(c => c.startsWith('hm-') && c !== 'hm-in'));

@@ -1,3 +1,4 @@
+import {modeLogo} from './modeart.js';
 import {mountFlame} from './flame.js';
 import { dive, installPanelMotion } from './motion.js';
 import { paintSky, hasDust, skyReady } from './scenery.js';
@@ -470,7 +471,8 @@ export function init(o = {}) {
   const rec = play && ($('#b-mine-s', play) || $('#b-endless-s', play));
 
   const hid = make('div','hm-hid');
-  hid.append(play, daily, bz); scr.append(hid);
+  const bowl = $('#b-bowl');
+  hid.append(play, daily, bz, bowl); scr.append(hid);
   const sandbox = $('#b-sandbox');
   sandbox.className = 'hm-lab'; sandbox.textContent = 'Bac à sable';
   $('.hm-hd', pg[3]).append(sandbox);
@@ -489,39 +491,88 @@ export function init(o = {}) {
   </svg>`);
 
   stage.append(slot); slot.append(cta);
-  const challenge = make('button','hm-daily','<canvas aria-hidden="true"></canvas><span><b>Défi du jour</b><strong></strong><small></small></span><i>›</i>');
-  const blitz = make('button','hm-fast','<b>ϟ &nbsp;Blitz</b><span>Course contre la montre</span><i>›</i>');
-  challenge.onclick = () => dive(challenge,{btn:daily,id:'daily',col:[255,190,108]});
-  blitz.onclick = () => dive(blitz,{btn:bz,id:'blitz',col:[129,220,255]});
-  info.append(nm,ds,challenge,blitz);
-  let painted, lastDisplay;
-  deckTexts = () => {
-    const now = new Date(), c = opts.daily(), f = opts.flame();
-    const display = [f?.day, f?.count, rec?.textContent, rec?.dataset.resume, rec?.dataset.runs, c.done, c.best, Math.floor(now.getTime()/60000)].join('|');
-    if (display === lastDisplay) return;
-    lastDisplay = display;
-    flame.update();
-    if (opts.flame()?.day !== seenDay) requestAnimationFrame(impression);
-    const resume = rec?.dataset.resume === '1';
-    nm.textContent = 'Univers'; ds.textContent = rec?.textContent || '';
-    $('span',cta).textContent = resume ? 'Reprendre' : Number(rec?.dataset.runs || 0) < 2 ? 'Toucher pour jouer' : '';
-    slot.setAttribute('aria-label', resume ? 'Reprendre Univers' : 'Lancer Univers');
-    const minutes = 1440 - now.getHours()*60 - now.getMinutes();
-    const time = 'reste ' + Math.floor(minutes/60) + ' h ' + String(minutes%60).padStart(2,'0');
-    $('b',challenge).textContent = (c.done ? 'Défi réussi' : 'Défi du jour') + '  ·  ' + time;
-    $('strong',challenge).textContent = c.txt;
-    $('small',challenge).textContent = c.done ? 'Rejouer · Record +' + c.best + ' s' : '+1 500 Voidium   ·   +300 XP';
-    if (painted !== c.art) { painted = c.art; opts.paint($('canvas',challenge), String(c.art), 64, false); }
+  const modes = [
+    {id:'play', name:'Univers', col:[255,164,203], btn:play},
+    {id:'daily', name:'Défi du jour', col:[255,194,96], btn:daily},
+    {id:'blitz', name:'Blitz', col:[119,206,255], btn:bz},
+    {id:'bowl', name:'Soupe astrale', col:[106,255,219], btn:bowl}
+  ];
+  const rail = make('div','hm-selector');
+  const detail = make('p','hm-detail');
+  nm.setAttribute('aria-live','polite');
+  info.append(nm,ds,detail,rail);
+  let selected = 0, lastDisplay, seenDay;
+  const items = modes.map((m,i) => {
+    const item = i ? make('div','hm-it','<div class="hm-ib">'+modeLogo(m.id)+'</div>') : art;
+    if (i) slot.append(item);
+    const button = make('button','hm-mode',modeLogo(m.id,true)+'<span>'+m.name+'</span>');
+    button.dataset.mode = m.id;
+    button.style.setProperty('--tone',m.col.join(','));
+    if (m.id==='bowl') button.append(make('b','hm-new','NEW'));
+    button.onclick = () => select(i);
+    rail.append(button);
+    return item;
+  });
+  const position = (index, animate) => {
+    items.forEach((item,i) => {
+      const offset = Math.max(-1, Math.min(1, i-index));
+      const distance = Math.abs(offset);
+      item.style.transition = animate && !motion.matches ? 'transform .32s cubic-bezier(.2,.8,.2,1), opacity .24s' : 'none';
+      item.style.transform = motion.matches ? '' : 'translateY('+offset*51+'%) scale('+(1-.46*distance)+')';
+      item.style.opacity = 1-distance;
+      item.classList.toggle('on',i===selected);
+    });
   };
-  // Une impression par journée et par session, seulement si le joueur voit le bandeau.
-  let seenDay;
+  const select = i => {
+    const next = Math.max(0, Math.min(modes.length-1, i));
+    if (next !== selected) {
+      selected = next;
+      opts.sfx();
+      opts.track('mode_view:'+modes[selected].id,1);
+    }
+    position(selected,true);
+    deckTexts();
+  };
   const impression = () => {
     const day = opts.flame()?.day;
-    if (!day || day === seenDay || document.hidden || document.querySelector('#splash,html.mn-open,.modal.on')) return;
+    if (!day || day === seenDay || document.hidden || !pager || document.querySelector('#splash,html.mn-open,.modal.on')) return;
     if (Math.abs(pager.scrollLeft - pager.clientWidth) > 2) return;
     seenDay = day;
     opts.track('daily_view',1);
   };
+  deckTexts = () => {
+    const now = new Date(), c = opts.daily(), f = opts.flame(), m = modes[selected];
+    const soup = m.id==='bowl' ? opts.bowl() : null;
+    const display = [selected,soup?.text,f?.day, f?.count, rec?.textContent, rec?.dataset.resume, rec?.dataset.runs, c.done, c.best, Math.floor(now.getTime()/60000)].join('|');
+    if (display === lastDisplay) return;
+    lastDisplay = display;
+    flame.update();
+    if (f?.day !== seenDay) requestAnimationFrame(impression);
+    const resume = m.id==='play' ? rec?.dataset.resume === '1' : soup?.resume;
+    nm.textContent = m.name;
+    ds.textContent = soup?.text || (m.id==='daily' ? c.txt : m.id==='blitz' ? 'Enchaîne les fusions pour gagner du temps' : rec?.textContent || '');
+    $('span',cta).textContent = resume ? 'Reprendre' : selected || Number(rec?.dataset.runs || 0)<2 ? 'Toucher pour jouer' : '';
+    slot.setAttribute('aria-label',(resume ? 'Reprendre ' : 'Lancer ')+m.name);
+    slot.style.setProperty('--c',m.col.join(','));
+    info.style.setProperty('--c',m.col.join(','));
+    const minutes = 1440 - now.getHours()*60 - now.getMinutes();
+    const time = Math.floor(minutes/60) + ' h ' + String(minutes%60).padStart(2,'0');
+    detail.textContent = m.id==='daily' ? (c.done ? 'Record +'+c.best+' s' : '+1 500 Voidium · +300 XP')+' · Reste '+time :
+      m.id==='play' ? 'Glisse vers le haut pour changer de mode' : m.id==='bowl' ? 'Cuve arrondie · Sans chrono' : 'Cuve basse · Combo ×5';
+    [...rail.children].forEach((el,i) => el.setAttribute('aria-pressed',i===selected));
+  };
+  position(0,false);
+  slot.addEventListener('keydown', e => {
+    if (!['ArrowDown','ArrowUp'].includes(e.key)) return;
+    e.preventDefault(); select(selected+(e.key==='ArrowDown'?1:-1));
+  });
+  let wheelAt = 0;
+  slot.addEventListener('wheel',e => {
+    if (Math.abs(e.deltaY)<5 || e.ctrlKey) return;
+    e.preventDefault();
+    if (performance.now()-wheelAt>220) select(selected+Math.sign(e.deltaY));
+    wheelAt=performance.now();
+  },{passive:false});
   new MutationObserver(impression).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   pager.addEventListener('scrollend',impression);
   document.addEventListener('visibilitychange',impression);
@@ -530,7 +581,7 @@ export function init(o = {}) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) deckTexts(); });
   let drag = null, pgRaf = 0, suppressClick = false;
   slot.addEventListener('click', e => {
-    if (!e.detail || !suppressClick) dive(slot,{btn:play,id:'play'});
+    if (!e.detail || !suppressClick) dive(slot,modes[selected]);
   });
   const pgStop = () => { if (pgRaf) { cancelAnimationFrame(pgRaf); pgRaf = 0; destination = null; } };
   // L'appui et le glissement déplacent le même pager. Un nouvel appui
@@ -564,6 +615,10 @@ export function init(o = {}) {
     if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.axis) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return; drag.axis = Math.abs(dy) > Math.abs(dx) * 0.75 ? 'v' : 'h'; drag.moved = true; suppressClick = true; slot.classList.remove('pressed'); if (drag.axis === 'h') { pgStop(); pager.style.scrollSnapType = 'none'; pager.style.scrollBehavior = 'auto'; drag.s0 = pager.scrollLeft + dx; drag.p0pg = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); } }
     const now = performance.now(), dt = Math.max(1, now - drag.tm);
+    if (drag.axis === 'v') {
+      const step = Math.max(100,slot.clientHeight*.49);
+      position(Math.max(0, Math.min(modes.length-1, selected - Math.max(-1,Math.min(1,dy/step)))),false);
+    }
     if (drag.axis === "h") { drag.v = 0.6 * ((e.clientX - drag.x) / dt) + 0.4 * drag.v; drag.x = e.clientX; drag.tm = now; pager.scrollLeft = drag.s0 - dx; }
   });
   const end = (e) => {
@@ -571,6 +626,10 @@ export function init(o = {}) {
     if (d.axis === 'h') { // page visée : là où la page va avec son élan, au plus une page plus loin ; plus de 20 % tirés suffisent
       const cur = pager.scrollLeft / w, p0 = d.p0pg, last = Math.max(0, Math.round(pager.scrollWidth / w) - 1); let to = Math.round(cur - (d.v * 170) / w); if (Math.abs(cur - p0) > 0.2 && to === p0) to = p0 + Math.sign(cur - p0); to = Math.max(0, Math.min(last, Math.max(p0 - 1, Math.min(p0 + 1, to))));
       if (e.type === 'pointercancel') to = Math.max(0, Math.min(last, Math.round(cur))); pgGo(to); return;
+    }
+    if (d.axis === 'v') {
+      const dy = e.clientY-d.y0;
+      select(selected + (e.type==='pointerup' && Math.abs(dy)>28 ? -Math.sign(dy) : 0));
     }
     if (!d.moved) { suppressClick = Math.hypot(e.clientX-d.x0,e.clientY-d.y0) >= 10; return; }
   };
