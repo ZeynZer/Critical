@@ -41,68 +41,45 @@ function particles(word,limit) {
   for(let i=3;i<mask.length;i+=4) {
     if(mask[i]<60) continue;
     const n=i>>2, x=n%280-140, y=Math.floor(n/280)-12;
-    points.push({x,y,delay:(x+140)/280*.28+rand()*.05,
-      size:.55+rand()*.85,dx:rand()*34-8,dy:-8-rand()*45});
+    points.push({x,y});
   }
-  for(let i=0;i<limit && i<points.length;i++) {
-    const j=i+Math.floor(rand()*(points.length-i));
-    [points[i],points[j]]=[points[j],points[i]];
-  }
-  return points.slice(0,limit);
+  if (!points.length) return [];
+  // Plusieurs grains peuvent se détacher du même trait, chacun avec son élan.
+  return Array.from({length:limit},()=>{
+    const {x,y}=points[Math.floor(rand()*points.length)];
+    const angle=rand()*Math.PI*2, radius=18+rand()**1.5*116;
+    return {x:x+rand(),y:y+rand(),delay:(x+140)/1000+rand()*.05,
+      size:.65+rand()**2*1.1,dx:Math.cos(angle)*radius*.48,
+      dy:Math.sin(angle)*radius-9,life:.42+rand()*.15};
+  });
 }
 
-// Le contour conserve les mêmes points de contrôle de la lame jusqu'au
-// trait du Z final. Les courbes s'aplatissent à mesure qu'il rétrécit.
-function silhouette(k) {
-  const p=new Path2D(), v=(a,b)=>a+(b-a)*k;
-  p.moveTo(v(-64,-50),v(-68,-76.4));
-  p.bezierCurveTo(v(-46,-20),v(-44,-76.4),v(16,20),v(-54,-76.4),v(61,50),v(-62,-76.4));
-  p.quadraticCurveTo(v(61,59),v(-62,-76.4),v(61,55.2),v(-62,-66.3));
-  p.quadraticCurveTo(v(8,9),v(-5,-1),v(-36,-37.6),v(49,63.6));
-  p.bezierCurveTo(v(-2,-8),v(43,63.6),v(55,20),v(60,63.6),v(66,50),v(31,63.6));
-  p.lineTo(v(66,50),v(31,76.4));
-  p.bezierCurveTo(v(50,15),v(74,76.4),v(-7,-15),v(47,76.4),v(-62,-50),v(68,76.4));
-  p.quadraticCurveTo(v(-62,-59),v(68,76.4),v(-62,-55.2),v(68,66.3));
-  p.quadraticCurveTo(v(-24,-9),v(12,1),v(28,37.6),v(-48,-63.6));
-  p.bezierCurveTo(v(-20,8),v(-43,-63.6),v(-53,-20),v(-42,-63.6),v(-64,-50),v(-68,-63.6));
-  p.closePath();
-  return p;
-}
-
+// Le même tracé sert à l’emblème et à la première lettre du nom.
+let initial;
 function silverZ(g,t,x) {
+  initial ??= new Path2D(letters.Z);
   const approach=(1-clamp(t/.63))**3;
   const white=smooth((t-.67)/.29), shrink=smooth((t-.9)/.54);
-  const size=(1.03+.65*approach)*(1-shrink)+.116*shrink;
-  const path=silhouette(shrink);
+  const height=(9+3*approach)*(1-shrink)+1.16*shrink;
   g.save();
   g.globalAlpha=smooth(t/.21);
-  g.translate(x,-58*approach);
-  g.rotate(-.16*approach);
-  g.scale(size*(1-.45*approach),size);
+  g.translate(x,-32*approach);
+  g.scale(height*(1.32-.32*shrink),height);
+  g.translate(-5,-7);
+  g.lineJoin=shrink>.5?'round':'bevel';
+  g.lineWidth=.72+.56*shrink;
   if (white<1) {
-    // Tranche sombre, chanfrein clair et bande de lumière mobile.
-    const sweep=-105+smooth((t-.07)/.81)*209;
-    const steel=g.createLinearGradient(-35,sweep-95,35,sweep+95);
+    const sweep=-5+smooth((t-.07)/.81)*24;
+    const steel=g.createLinearGradient(0,sweep-8,10,sweep+8);
     for(const [a,c] of [[0,'#677184'],[.16,'#e1e8f1'],[.32,'#808a98'],[.46,'#f8fcff'],
       [.5,'#fff'],[.57,'#acb8c5'],[.62,'#626b77'],[.84,'#e7edf5'],[1,'#858f9e']])
       steel.addColorStop(a,c);
-    const rim=g.createLinearGradient(0,-65,0,65);
-    rim.addColorStop(0,'#ffffff'); rim.addColorStop(.4,'#626876');
-    rim.addColorStop(.68,'#f1f8ff'); rim.addColorStop(1,'#89939f');
-    g.save();
-    g.translate((1+approach*5)*(1-white),2.4*(1-white));
-    g.fillStyle='#414958'; g.fill(path);
-    g.restore();
-    g.fillStyle=steel; g.fill(path);
-    g.save();
-    g.clip(path);
-    g.lineWidth=3.4; g.strokeStyle=rim; g.stroke(path);
-    g.translate(0,1.3);
-    g.lineWidth=1.2; g.strokeStyle='#ffffffad'; g.stroke(path);
-    g.restore();
+    g.strokeStyle=steel;
+    g.stroke(initial);
   }
   g.globalAlpha=white;
-  g.fillStyle='#f6f5ff'; g.fill(path);
+  g.strokeStyle='#f6f5ff';
+  g.stroke(initial);
   g.restore();
 }
 
@@ -130,7 +107,7 @@ function unfold(g,t,word) {
 export function studio(sp,light) {
   const scale=Math.min(light?1.5:2,devicePixelRatio||1);
   const word=wordmark(scale,sp.querySelector('b').textContent);
-  const points=particles(word,light?200:360);
+  const points=particles(word,light?520:1050);
   const holder=document.createElement('div');
   holder.className='word-dust';
   holder.setAttribute('aria-hidden','true');
@@ -155,10 +132,11 @@ export function studio(sp,light) {
 
     g.fillStyle='#f6f5ff';
     for (const p of points) {
-      const a=(out-p.delay)/.46;
+      const a=(out-p.delay)/p.life;
       if(a<=0 || a>=1) continue;
-      g.globalAlpha=.78*smooth(a*10)*(1-smooth(a));
-      g.fillRect(p.x+p.dx*a*a,p.y+p.dy*a,p.size,p.size);
+      const travel=a*(2-a);
+      g.globalAlpha=.95*smooth(a*12)*(1-smooth((a-.25)/.75));
+      g.fillRect(p.x+p.dx*travel,p.y+p.dy*travel,p.size,p.size);
     }
     g.globalAlpha=1;
   };
