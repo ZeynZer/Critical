@@ -62,7 +62,7 @@ export function openProblems(api) {
     api.paint(c,String(t),44,false,true);
     return c;
   }
-  let index,level,g,lane,history,shots,remaining,raf,last,carry,timer,won,aiming;
+  let index,level,g,aimX,selected,history,shots,remaining,raf,last,carry,timer,won,aiming;
   let completed=Math.min(levels.length,Math.max(0,api.done()|0));
   function orb(t,x,y,r,angle=0) {
     if (!r) return;
@@ -85,9 +85,9 @@ export function openProblems(api) {
       ctx.strokeStyle=shine;ctx.lineWidth=2*r;ctx.stroke();
       ctx.restore();
     }
-    if (!remaining && !won && shots.length<level.queue.length) {
-      const tier=level.queue[shots.length], r=TIERS[tier].r;
-      const x=clampX({k:'c',tier},lane);
+    if (!remaining && !won && g.pool.length) {
+      const tier=g.pool[selected], r=TIERS[tier].r;
+      const x=clampX({k:'c',tier},aimX);
       ctx.lineWidth=.035;ctx.setLineDash([.06,.16]);ctx.strokeStyle='#e7eaff7d';
       // Arrêter le guide au premier contact. Le joueur anticipe la déviation.
       let end=HEIGHT-r;
@@ -103,10 +103,6 @@ export function openProblems(api) {
         }
       }
       ctx.beginPath();ctx.moveTo(x,DROP_Y+r);ctx.lineTo(x,end);ctx.stroke();ctx.setLineDash([]);
-      for(let i=1;i<=9;i++){
-        ctx.fillStyle=i===lane?'#fff':'#c6caff90';
-        ctx.beginPath();ctx.arc(i,.25,i===lane ? .075 : .04,0,Math.PI*2);ctx.fill();
-      }
       orb(tier,x,DROP_Y,r);
     }
     for (const b of g.bodies) orb(b.tier,b.x,b.y,b.r*fx.scale(b.id),b.ang);
@@ -114,11 +110,24 @@ export function openProblems(api) {
     fx.draw(ctx,box,(b,x,y,k,angle)=>orb(b.tier,x,y,b.r*unit*k,angle));
   }
   function update() {
-    const count=level.queue.length-shots.length;
+    const count=g.pool.length;
     const queue=el('.pr-queue');
     queue.innerHTML='<small>'+count+' coup'+(count===1?'':'s')+' restant'+(count===1?'':'s')+'</small>';
     const row=document.createElement('div');
-    for (const t of level.queue.slice(shots.length)) row.append(thumbnail(t));
+    g.pool.forEach((tier,i)=>{
+      const button=document.createElement('button');
+      button.setAttribute('aria-label','Choisir '+api.name(tier));
+      button.setAttribute('aria-pressed',String(i===selected));
+      button.disabled=won;
+      button.append(thumbnail(tier));
+      button.onclick=()=>{
+        selected=i;
+        for (const b of row.children) b.setAttribute('aria-pressed',String(b===button));
+        note.textContent=api.name(tier)+' · Glisse pour viser, relâche pour lâcher.';
+        paint();
+      };
+      row.append(button);
+    });
     queue.append(row);
     undo.disabled=!history.length || won;
     hint.disabled=!!remaining || won;
@@ -130,7 +139,8 @@ export function openProblems(api) {
       if(!won) result.querySelector('button').onclick=()=>start(index);
     }
     note.textContent=won?'Niveau résolu':remaining?'':!count?'Annule un coup ou demande un indice.':
-      !index?'Vise le même astre et relâche pour fusionner.':level.glass.length?'Le verre dévie les astres. Vise puis relâche.':'Prépare la prochaine fusion.';
+      !index?'Déclenche une cascade pour réunir les deux soleils.':
+      count>1?'Choisis un astre, puis vise librement dans la cuve.':'Quel appui faut-il faire disparaître ?';
     paint();
   }
   function advance() {
@@ -139,11 +149,12 @@ export function openProblems(api) {
   }
   function frame(now) {
     if (game.hidden || !root.open) return;
-    carry+=Math.min(64,now-last)*(remaining>155 ? .16 : .32);
+    carry+=Math.min(64,now-last)*.12;
     last=now;
     while (carry>=1 && remaining) {
       step(g);carry--;remaining--;
       for(const e of g.ev) if(e.t==='merge') {
+        note.textContent=g.fusions+' fusion'+(g.fusions===1?'':'s')+' · '+api.name(e.tier);
         fx.start(e,g.t,api.color(e.tier),TIERS[e.tier].r,{light,reduced:reduced.matches,fast:false});
         A.fuse(Math.min(2,Math.floor(e.tier/3)),e.chain);
       }
@@ -165,8 +176,11 @@ export function openProblems(api) {
   function fire() {
     if (remaining || won || shots.length>=level.queue.length || game.hidden) return;
     const before=JSON.stringify(g);
-    if(!shoot(g,level,lane)) return;
-    history.push(before); shots.push(lane);
+    const tier=g.pool[selected];
+    if(!shoot(g,level,aimX,selected)) return;
+    history.push(before);
+    shots.push({x:g.log.at(-1)/1000,tier,selected});
+    selected=0;
     A.ui();fx.clear();remaining=STEPS;carry=0;last=performance.now();
     update();raf=requestAnimationFrame(frame);
   }
@@ -179,7 +193,7 @@ export function openProblems(api) {
   }
   function start(i) {
     stop();tabs(false);
-    index=i;level=levels[i];g=board(level);lane=5;
+    index=i;level=levels[i];g=board(level);aimX=5;selected=0;
     history=[];shots=[];fx.clear();remaining=0;won=false;
     el('.pr-level span').textContent='NIVEAU '+pad(i+1)+' / '+levels.length;
     el('.pr-level strong').textContent=level.name;
@@ -218,20 +232,25 @@ export function openProblems(api) {
   el('[data-action=retry]').onclick=()=>start(index);
   undo.onclick=()=>{
     if(!history.length || won) return;
-    stop();g=JSON.parse(history.pop());lane=shots.pop();remaining=0;fx.clear();update();
+    stop();g=JSON.parse(history.pop());
+    const previous=shots.pop();
+    aimX=previous.x;selected=previous.selected;remaining=0;fx.clear();update();
   };
   hint.onclick=()=>{
-    if(shots.length===level.queue.length || !level.hint.startsWith(shots.join(''))) {
+    if(!g.pool.length || shots.some((s,i)=>s.tier!==level.queue[i] || Math.abs(s.x-level.hint[i])>.4)) {
       note.textContent='Annule le dernier coup pour suivre l’indice.';
       return;
     }
-    lane=Number(level.hint[shots.length]);
-    note.textContent='Essaie la position '+lane+' en partant de la gauche.';
-    paint();
+    const i=shots.length, x=level.hint[i];
+    const side=x<2?'près du bord gauche':x<4?'à gauche':x<6?'au centre':x<8?'à droite':'près du bord droit';
+    note.textContent=api.name(level.queue[i])+' · Cherche un point d’appui '+side+'.';
   };
   function aim(e) {
     const box=cv.getBoundingClientRect();
-    lane=Math.max(1,Math.min(9,Math.round(((e.clientX-box.left)/box.width*(width+2*margin)-margin)/unit)));
+    if (e.clientX<box.left-6 || e.clientX>box.right+6 || e.clientY<box.top-40 || e.clientY>box.bottom+8) {
+      aiming=null;note.textContent='Geste annulé · Aucun coup utilisé.';return;
+    }
+    aimX=clampX({k:'c',tier:g.pool[selected]}, ((e.clientX-box.left)/box.width*(width+2*margin)-margin)/unit);
     paint();
   }
   cv.onpointerdown=e=>{
@@ -241,14 +260,16 @@ export function openProblems(api) {
   cv.onpointermove=e=>{if(aiming===e.pointerId) aim(e);};
   cv.onpointerup=e=>{
     if(aiming!==e.pointerId) return;
-    aiming=null;aim(e);fire();
+    aim(e);if(aiming===null) return;
+    aiming=null;fire();
   };
   cv.onlostpointercapture=cv.onpointercancel=()=>{aiming=null;};
   cv.onkeydown=e=>{
-    if(e.repeat || remaining || won) return;
+    if(remaining || won || !g.pool.length) return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight') {
-      e.preventDefault();lane=Math.max(1,Math.min(9,lane+(e.key==='ArrowRight'?1:-1)));paint();
-    } else if(e.key==='Enter'||e.key===' ') {e.preventDefault();fire();}
+      e.preventDefault();const delta=(e.key==='ArrowRight'?1:-1)*(e.shiftKey ? .02 : .1);
+      aimX=clampX({k:'c',tier:g.pool[selected]},aimX+delta);paint();
+    } else if(!e.repeat && (e.key==='Enter'||e.key===' ')) {e.preventDefault();fire();}
   };
   el('.pr-back').onclick=()=>root.close();
   root.onclose=()=>{

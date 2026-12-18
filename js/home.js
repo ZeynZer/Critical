@@ -591,7 +591,7 @@ export function init(o = {}) {
     info.style.setProperty('--c',m.col.join(','));
     const minutes = 1440 - now.getHours()*60 - now.getMinutes();
     const time = Math.floor(minutes/60) + ' h ' + String(minutes%60).padStart(2,'0');
-    detail.textContent = puzzle ? 'Trouve les coups qui créent le meilleur astre' : m.id==='daily' ? (c.done ? 'Record +'+c.best+' s' : '+1 500 Voidium · +300 XP')+' · Reste '+time :
+    detail.textContent = puzzle ? 'Déclenche une cascade pour réunir les géants' : m.id==='daily' ? (c.done ? 'Record +'+c.best+' s' : '+1 500 Voidium · +300 XP')+' · Reste '+time :
       m.id==='play' ? 'Glisse vers le haut pour changer de mode' : m.id==='bowl' ? 'Cuve arrondie · Sans chrono' : 'Cuve basse · Combo ×5';
     [...rail.children].forEach((el,i) => el.setAttribute('aria-pressed',i===selected));
   };

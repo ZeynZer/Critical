@@ -288,7 +288,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .pr-queue{text-align:right}
 .pr-queue>div{justify-content:flex-end;min-height:30px}
 .pr-queue canvas{width:30px!important;height:30px!important}
-.pr-queue canvas+canvas{opacity:.68}
+.pr-queue button{width:clamp(38px,11vw,46px);height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:15px}
+#problem .pr-queue button[aria-pressed=true]{border-color:#e2caffaa;background:#b58dff30;box-shadow:inset 0 0 10px #d2aaff26}
 .pr-target b{display:block;font-size:15px}
 .pr-goal small{font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:#c9c4df}
 .pr-goal{padding:0 6px 0 0}

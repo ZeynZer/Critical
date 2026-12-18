@@ -25,13 +25,13 @@ node tools/balance.mjs [30] [500] # banc d'équilibrage : robots « hasard » et
 ```
 Les tests du moteur et de la base (`supabase/tests/*.sql`, chacun sur une base neuve, schéma chargé deux fois pour vérifier qu'il est rejouable) tournent automatiquement sur GitHub à chaque envoi (`.github/workflows/tests.yml`).
 
-## Problème · bêta v165
+## Problème · bêta v166
 
-Dans Jouer, fais défiler les modes après Soupe astrale. Les 16 niveaux se répartissent en quatre chapitres. La cible est le plus grand astre que permettent les astres de départ et les un à quatre coups disponibles. Le premier astre de la file est celui que tu tiens. Glisse pour viser l’un des neuf axes, puis relâche. Au clavier, utilise les flèches et Entrée. Les rampes, les cloisons et les ponts de verre dévient les chutes. Le guide s’arrête au premier contact.
+Dans Jouer, fais défiler les modes après Soupe astrale. Les 16 niveaux se répartissent en quatre chapitres. Chaque pile contient deux gros astres séparés. Repère les petits astres qui les maintiennent à distance et déclenche une cascade pour les réunir. La cible correspond au rang maximal que permet la matière disponible.
 
-Une fusion réussie au rang demandé ouvre automatiquement le niveau suivant. Toutes les solutions sont acceptées. Tu peux annuler le dernier coup, demander un indice ou rejouer. Chaque indice suit une solution vérifiée. Si tu as pris un autre chemin, tu peux continuer ou revenir en arrière pour suivre cette solution.
+Tu as un à trois coups. Touche un astre de la réserve pour le choisir, puis glisse dans la cuve et relâche où tu veux sur toute sa largeur. Au clavier, utilise les flèches et Entrée. Les obstacles en verre dévient les chutes. L’indice suggère une zone de tir sans déplacer le viseur. Tu peux annuler le dernier coup ou rejouer. Toute fusion qui atteint la cible ouvre automatiquement le niveau suivant.
 
-L’onglet Progression montre les niveaux résolus, celui à jouer et les suivants encore verrouillés. Tu peux rejouer un niveau terminé. Seule l’avancée est conservée dans la sauvegarde du profil. Les essais ne touchent ni aux parties Univers et Soupe, ni aux classements, à la collection ou à la monnaie. Un tour simule exactement 300 pas du moteur, sans tirage aléatoire ni pouvoir de deck.
+L’onglet Progression permet de reprendre la campagne ou de rejouer les niveaux résolus. Cette nouvelle série commence au niveau 1 et conserve séparément les résultats de la v165. Seule l’avancée est sauvegardée. Les essais ne touchent ni aux parties Univers et Soupe, ni aux classements, à la collection ou à la monnaie. Un tour simule exactement 300 pas du moteur, sans tirage aléatoire ni pouvoir de deck.
 
 ## Défilement des modes · v153
 
