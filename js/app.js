@@ -2,6 +2,8 @@ import { reveal, enableDismiss } from './motion.js';
 import { skyDecoded } from './scenery.js';
 // Critical — coquille de l'application : écran de démarrage, réglages, messages, et branchement des modules.
 import * as A from './audio.js';
+import {openProblems} from './problemui.js';
+import {levels} from './problems.js';
 import * as MINE from './mine.js';
 import * as QS from './quests.js';
 import * as RANK from './rank.js';
@@ -77,8 +79,12 @@ MINE.init({ tele: TELE.run, eloReport: RANK.eloReport, goal: (n, d) => { GOALS.e
   else if (tutoReady()) HOME.hint();
 }, 700); }, vib, toast, today, time: (sec) => { QS.time(); RANK.reportTime(sec); }, track: QS.track, quests: QS.html, refresh, submit: RANK.submit, rank: RANK.open, challenge: RANK.challenge, challengeCancel: RANK.challengeCancel, name: RANK.name, rival: RANK.rival, runOf: RANK.runOf, askName: RANK.askName, named: () => !!RANK.name(), online: RANK.ready });
 RANK.init({ view: MINE.viewCard, level: () => MINE.levelInfo().level, unlockLv: () => { const L = MINE.levelInfo(); return Math.max(L.level, L.oldLv); }, oldLv: () => MINE.levelInfo().oldLv, replay: MINE.openReplay, invite: MINE.inviteDuel, joinDuel: MINE.joinDuel, canNotify: MINE.canNotify, track: (...a) => { QS.track(...a); if (a[0] === 'likes') GOALS.event('like'); }, receive: (d, x, note, pack, n) => { if (d) MINE.grant(d, note || 'Cadeau'); if (x) MINE.giveXp(x); if (pack && n) MINE.packAdd(pack, n); toast('Cadeau reçu : ' + [d && d.toLocaleString('fr-FR') + ' Voidium', x && x + ' XP', pack && n && `${n} pack${n > 1 ? 's' : ''}`].filter(Boolean).join(' + ') + (note ? ' · ' + note : '')); }, toast, vib, today, astres: MINE.astres, astreInfo: MINE.astreInfo, paint: MINE.paintAstre, codexN: MINE.codexN, tierName: MINE.tierName, local: MINE.localStats }); RANK.whenNamed(MINE.rankLine);
+const problem = () => openProblems({
+  paint:MINE.paintAstre, name:MINE.tierName, color:t=>MINE.BODIES[t][1], track:TELE.ev, refresh,
+  done:MINE.problemsDone, save:MINE.completeProblem
+});
 const menu = $('#s-title .menu');
-for (const [id, label, sub, f] of [['b-goals', 'Défis', ' ', GOALS.open], ['b-sandbox', 'Bac à sable', 'Tous tes astres, sans limite', MINE.openSandbox], ['b-daily', 'Défi du jour', ' ', MINE.openDaily], ['b-bowl', 'Soupe astrale', 'Cuve arrondie', MINE.openBowl], ['b-blitz', 'Blitz', 'Chrono · tempo', MINE.openBlitz], ['b-themes', 'Thèmes', 'Change le décor', MINE.openThemes], ['b-codex', 'Codex', '', MINE.openCodex], ['b-profile', 'Profil', '', RANK.openMyProfile]]) {
+for (const [id, label, sub, f] of [['b-goals', 'Défis', ' ', GOALS.open], ['b-sandbox', 'Bac à sable', 'Tous tes astres, sans limite', MINE.openSandbox], ['b-daily', 'Défi du jour', ' ', MINE.openDaily], ['b-problem', 'Problème', 'Bêta', problem], ['b-bowl', 'Soupe astrale', 'Cuve arrondie', MINE.openBowl], ['b-blitz', 'Blitz', 'Chrono · tempo', MINE.openBlitz], ['b-themes', 'Thèmes', 'Change le décor', MINE.openThemes], ['b-codex', 'Codex', '', MINE.openCodex], ['b-profile', 'Profil', '', RANK.openMyProfile]]) {
   const b = document.createElement('button'); b.id = id; b.className = 'big glass'; b.innerHTML = `<span>${label}</span>` + (sub ? `<small>${sub}</small>` : ''); menu.appendChild(b); b.addEventListener('click', () => { A.ui(); vib(9); f(); });
 }
 QS.init({ today, grant: MINE.grant, toast, vib, playtime: MINE.playtime, giveTheme: MINE.giveTheme, themeName: MINE.themeName });
@@ -118,6 +124,7 @@ PASS.init({ level: MINE.levelInfo, zn: ZN, grant: MINE.grant, thumb: SHOP.thumb,
   changed: () => { refresh(); if (shopUi && !document.querySelector('.ps')) shopUi.render(); } }); // Pass astral : récompenses par niveau (js/pass.js)
 HOME.init({
   skyTheme: MINE.theme,
+  problem: () => MINE.problemsDone()+' / '+levels.length+' niveaux résolus',
   daily: MINE.daily, bowl: MINE.bowlInfo, flame: MINE.flame, track: TELE.ev, paint: MINE.paintAstre, sfx: A.ui, levelInfo: MINE.levelInfo, pass: () => PASS.open(), openProfile: RANK.openEditorNow, event: ev, economy: () => VOID.modal(MINE.dust(), MINE.ledger()), goShop: () => goShop(),
   shop: (el) => (shopUi = SHOP.mount(el, { passCard: PASS.card, passSig: PASS.sig, zn: ZN, isAdmin: RANK.isAdmin, call: RANK.admin, toast, vib, sfx: (k) => (k === 'rare' ? A.rare(3) : A.ui()), tierName: MINE.tierName, dust: () => MINE.packInfo().dust, mountPacks: packMount, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, atelier: () => CRAFT.state().items, skins: applySkins, equipped: (t) => { clearTier(t, 'zn'); applySkins(); }, sandbox: MINE.openSandbox, paint: MINE.paintAstre, tuto: () => { const it = shopUi && shopUi.items().find((x) => /lune\s+organique/i.test(x.def.name)); if (it) ZN.revoke(it.id); STUTO.reset(); STUTO.maybeStart(tutoApi, true).catch(() => {}); }, themesOpen: () => openThemes() })),
   collection: (el) => COLL.mount(el, { atelier: { can: RANK.canCraft, open: openAtelier }, tierName: MINE.tierName, shop: (t) => [...ZN.cached(), ...ZN.owned().filter((o) => !ZN.cached().some((c) => c.id === o.id)).map((o) => ({ id: o.id, def: o.def, price: 0 }))].filter((z) => (z.def.tier | 0) === t).map((z) => ({ ...z, own: ZN.owns(z.id), eq: ZN.equippedOn(t) === z.id })), shopThumb: SHOP.thumb, openShop: goShop, fx: { info: MINE.fxInfo, equip: MINE.fxEquip }, frag: { have: MINE.fragments, info: MINE.craftInfo, craft: MINE.craft }, entries: MINE.collectionEntries, paint: MINE.paintAstre, live: MINE.liveAstre, view: MINE.viewCard, skin: { equipable, equip: MINE.equip, of: MINE.skinOf, zn: (t) => ZN.equippedOn(t), znEquip: (id, on) => { ZN.equip(id, on); const t = ZN.tierOf(id); if (on) clearTier(t, 'zn'); applySkins(); } }, themes: { list: MINE.themeList, use: MINE.themeUse, preview: MINE.themePreview }, mountPacks: packMount, toast, vib, sfx: A.ui, icon: vdIcon }),

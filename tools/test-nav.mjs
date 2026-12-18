@@ -161,7 +161,7 @@ try {
   await page.setViewportSize({ width: 320, height: 568 });
   await tabs.nth(1).press('Enter');
   await check(1);
-  assert.equal(await page.locator('.hm-dots button').count(),4);
+  assert.equal(await page.locator('.hm-dots button').count(),5);
   assert.equal(await page.locator('.hm-new').count(),0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await panel('#b-set2', '#m-settings.on', '#o-close', true);

@@ -473,8 +473,8 @@ export function init(o = {}) {
   const rec = play && ($('#b-mine-s', play) || $('#b-endless-s', play));
 
   const hid = make('div','hm-hid');
-  const bowl = $('#b-bowl');
-  hid.append(play, daily, bz, bowl); scr.append(hid);
+  const bowl = $('#b-bowl'), problem = $('#b-problem');
+  hid.append(play, daily, bz, bowl, problem); scr.append(hid);
   const sandbox = $('#b-sandbox');
   sandbox.className = 'hm-lab'; sandbox.textContent = 'Bac à sable';
   $('.hm-hd', pg[3]).append(sandbox);
@@ -497,7 +497,8 @@ export function init(o = {}) {
     {id:'play', name:'Univers', col:[255,164,203], btn:play},
     {id:'daily', name:'Défi du jour', col:[255,194,96], btn:daily},
     {id:'blitz', name:'Blitz', col:[119,206,255], btn:bz},
-    {id:'bowl', name:'Soupe astrale', col:[106,255,219], btn:bowl}
+    {id:'bowl', name:'Soupe astrale', col:[106,255,219], btn:bowl},
+    {id:'problem', name:'Problème', col:[201,162,255], btn:problem}
   ];
   const rail = make('div','hm-dots');
   rail.setAttribute('role','group');
@@ -573,7 +574,8 @@ export function init(o = {}) {
   deckTexts = () => {
     const now = new Date(), c = opts.daily(), f = opts.flame(), m = modes[selected];
     const soup = m.id==='bowl' ? opts.bowl() : null;
-    const display = [selected,soup?.text,f?.day, f?.count, rec?.textContent, rec?.dataset.resume, rec?.dataset.runs, c.done, c.best, Math.floor(now.getTime()/60000)].join('|');
+    const puzzle = m.id==='problem' ? opts.problem() : null;
+    const display = [selected,puzzle,soup?.text,f?.day, f?.count, rec?.textContent, rec?.dataset.resume, rec?.dataset.runs, c.done, c.best, Math.floor(now.getTime()/60000)].join('|');
     if (display === lastDisplay) return;
     lastDisplay = display;
     flame.update();
@@ -581,14 +583,15 @@ export function init(o = {}) {
     const resume = m.id==='play' ? rec?.dataset.resume === '1' : soup?.resume;
     nm.textContent = m.name;
     if (m.id==='bowl') nm.append(make('b','hm-new','NEW'));
-    ds.textContent = soup?.text || (m.id==='daily' ? c.txt : m.id==='blitz' ? 'Enchaîne les fusions pour gagner du temps' : rec?.textContent || '');
+    if (puzzle) nm.append(make('b','hm-new','BÊTA'));
+    ds.textContent = puzzle || soup?.text || (m.id==='daily' ? c.txt : m.id==='blitz' ? 'Enchaîne les fusions pour gagner du temps' : rec?.textContent || '');
     $('span',cta).textContent = resume ? 'Reprendre' : selected || Number(rec?.dataset.runs || 0)<2 ? 'Toucher pour jouer' : '';
     slot.setAttribute('aria-label',(resume ? 'Reprendre ' : 'Lancer ')+m.name);
     slot.style.setProperty('--c',m.col.join(','));
     info.style.setProperty('--c',m.col.join(','));
     const minutes = 1440 - now.getHours()*60 - now.getMinutes();
     const time = Math.floor(minutes/60) + ' h ' + String(minutes%60).padStart(2,'0');
-    detail.textContent = m.id==='daily' ? (c.done ? 'Record +'+c.best+' s' : '+1 500 Voidium · +300 XP')+' · Reste '+time :
+    detail.textContent = puzzle ? 'Trouve les coups qui créent le meilleur astre' : m.id==='daily' ? (c.done ? 'Record +'+c.best+' s' : '+1 500 Voidium · +300 XP')+' · Reste '+time :
       m.id==='play' ? 'Glisse vers le haut pour changer de mode' : m.id==='bowl' ? 'Cuve arrondie · Sans chrono' : 'Cuve basse · Combo ×5';
     [...rail.children].forEach((el,i) => el.setAttribute('aria-pressed',i===selected));
   };

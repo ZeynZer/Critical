@@ -277,7 +277,25 @@ function absorb(G) {
     if (G.eaten === 5) G.ev.push({ t: 'secret', id: 'festin', x: a.x, y: a.y });
   }
 }
+// Rails de verre du mode Problème : segment épaissi à extrémités rondes.
+// La composante tangentielle est conservée pour laisser rouler les astres.
+export const GLASS_RADIUS = .13;
+function glassWall(b, [x,y,x2,y2]) {
+  const dx=x2-x, dy=y2-y;
+  const u=Math.max(0,Math.min(1,((b.x-x)*dx+(b.y-y)*dy)/(dx*dx+dy*dy)));
+  const ax=b.x-x-u*dx, ay=b.y-y-u*dy, r=b.r+GLASS_RADIUS;
+  if (ax*ax+ay*ay>=r*r) return;
+  const d=Math.sqrt(ax*ax+ay*ay), nx=d?ax/d:0, ny=d?ay/d:-1;
+  b.x+=nx*(r-d); b.y+=ny*(r-d);
+  b.touch=b.hit=true;
+  const speed=b.vx*nx+b.vy*ny;
+  if (speed<0) {
+    b.vx-=(1+REST)*speed*nx;
+    b.vy-=(1+REST)*speed*ny;
+  }
+}
 function walls(G, b) {
+  if (G.glass) for (const rail of G.glass) glassWall(b,rail);
   const L = G.inset + b.r, R = W - G.inset - b.r;
   if (b.x < L) { b.x = L; if (b.vx < 0) b.vx *= -REST; }
   else if (b.x > R) { b.x = R; if (b.vx > 0) b.vx *= -REST; }

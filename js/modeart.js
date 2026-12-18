@@ -1,5 +1,6 @@
 // Symboles du carrousel de jeu.
 const paths = {
+  problem:'<path d="M11 73L39 49M60 49L89 73" fill="none" stroke-width="6"/><circle cx="50" cy="27" r="13"/><circle cx="25" cy="43" r="6"/><circle cx="75" cy="43" r="6"/><path d="M50 54l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z"/>',
   daily:'<g fill="none" stroke-width="5"><circle cx="50" cy="50" r="35" stroke-dasharray="48 7" transform="rotate(6 50 50)"/><path d="M50 6V21M50 79V94M6 50H21M79 50H94"/></g><path d="M50 22Q54 46 77 50Q54 54 50 78Q46 54 23 50Q46 46 50 22Z"/>',
   blitz:'<path d="M58 6 22 55 46 54 37 94 79 41 54 43 70 6Z"/>',
   bowl:'<path d="M9 45C18 51 82 51 91 45A41 41 0 0 1 9 45Z" fill-opacity=".26" stroke-width="5"/><path d="M28 66Q32 72 41 75" stroke-width="4" fill="none"/><circle cx="31" cy="33" r="9"/><circle cx="53" cy="19" r="6"/><circle cx="66" cy="34" r="10"/>'

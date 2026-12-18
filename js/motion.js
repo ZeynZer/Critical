@@ -130,7 +130,7 @@ export async function reveal() {
 
 // Ne proposer le geste que si le panneau a une sortie sans validation.
 const dismissButtons = [
-  '#o-close','#rk-close','#rk-later','#pf-close','#ed-cancel','#flame-close',
+  '.pr-back','#o-close','#rk-close','#rk-later','#pf-close','#ed-cancel','#flame-close',
   '#cl-x','#mn-hok','#mn-cxok','#mn-thok','#dl-x','#qs-close','#gl-x','#ad-x2',
   '.co-cr [data-x]','.ps-x','.ev-x','.im-x','.ob-x','.shx-top > button','.bowl-close'
 ].join(',');
@@ -272,7 +272,7 @@ export function dive(slot, mode) {
   const root = document.documentElement;
   if (root.classList.contains('entering') || root.classList.contains('mn-open')) return;
   // Duel ouvre d'abord un choix de salon, pas une partie.
-  if (reduced.matches || mode.id==='duel' || !CSS.supports('clip-path','circle(1px)')) {
+  if (reduced.matches || mode.id==='duel' || mode.id==='problem' || !CSS.supports('clip-path','circle(1px)')) {
     mode.btn.click();
     return;
   }
