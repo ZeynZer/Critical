@@ -159,17 +159,19 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #splash canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 #splash b{white-space:nowrap;color:#eef4ff;font:400 clamp(14px,4.4vw,20px)/1.6 var(--font);letter-spacing:.42em;padding-left:.42em}
 @media(prefers-reduced-motion:no-preference){
-  @supports (background-clip:text) or (-webkit-background-clip:text){
-    #splash b{
-      background:linear-gradient(110deg,#a4acbd 40%,#ccd6e7 46%,#fff 49% 51%,#ccd6e7 54%,#a4acbd 60%) 100% 50% / 280% 100% no-repeat;
-      -webkit-background-clip:text;background-clip:text;color:transparent;
-      animation:studio-shine 1.65s linear infinite;
-    }
+  /* L’opacité de chaque lettre peut avancer sur le compositeur pendant le chargement. */
+  #splash b span{
+    display:inline-block;color:white;will-change:opacity;
+    animation:studio-shine 1.2s linear calc(var(--i) * 120ms) infinite;
   }
   #splash.dissolve{animation:studio-reveal .9s linear both}
 }
-@media(forced-colors:active){#splash b{background:none;color:CanvasText;animation:none}}
-@keyframes studio-shine{0%{background-position-x:100%}84%,100%{background-position-x:0%}}
+@media(forced-colors:active){#splash b span{color:CanvasText;animation:none}}
+@keyframes studio-shine{
+  0%,100%{opacity:1}
+  10%,90%{opacity:.83}
+  23%,77%{opacity:.65}
+}
 @keyframes studio-reveal{0%,36%{opacity:1}100%{opacity:0}}
 .flight,.finger-light{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}
 .flight{z-index:99997;pointer-events:auto;touch-action:none}

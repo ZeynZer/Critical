@@ -26,21 +26,21 @@ try {
     const label=page.locator('#splash b');
     const box=await label.boundingBox();
     assert.ok(box.width<=width && Math.abs(box.y+box.height/2-height/2)<1);
-    const shine=await label.evaluate(el=>{
-      const a=el.getAnimations()[0];
-      if (!a) return null;
-      const duration=a.effect.getTiming().duration;
-      const positions=[0,.42,.84,1.42].map(t=>{
-        a.currentTime=t*duration;
-        return parseFloat(getComputedStyle(el).backgroundPositionX);
-      });
-      return {name:a.animationName,positions};
-    });
-    if (reduced) assert.equal(shine,null);
+    if (reduced) assert.equal(await label.evaluate(el=>el.getAnimations({subtree:true}).length),0);
     else {
-      assert.equal(shine.name,'studio-shine');
-      const [start,mid,end,repeat]=shine.positions;
-      assert.ok(start>mid && mid>end && Math.abs(repeat-mid)<1);
+      await label.locator('span').first().waitFor();
+      // Vérifier le déplacement jusqu’à la dernière lettre et la reprise immédiate.
+      const peaks=await label.evaluate(el=>{
+        const spans=[...el.querySelectorAll('span')];
+        const animations=spans.map(s=>s.getAnimations()[0]);
+        const period=animations[0].effect.getTiming().duration;
+        return Array.from({length:spans.length+1},(_,i)=>{
+          for(const a of animations) a.currentTime=i*period/spans.length;
+          const values=spans.map(s=>Number(getComputedStyle(s).opacity));
+          return values.indexOf(Math.max(...values));
+        });
+      });
+      assert.deepEqual(peaks,[0,1,2,3,4,5,6,7,8,9,0]);
     }
     // Immobiliser le fondu pour contrôler la dispersion même sur un appareil lent.
     await page.evaluate(()=>{

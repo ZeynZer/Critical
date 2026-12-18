@@ -20,7 +20,7 @@ try {
         name: label.textContent,
         black: getComputedStyle(e.target).backgroundColor === 'rgb(0, 0, 0)',
         centered: Math.hypot(r.left+r.width/2-innerWidth/2, r.top+r.height/2-innerHeight/2) < 1,
-        shine: getComputedStyle(label).animationName === 'studio-shine',
+        shine: getComputedStyle(label.querySelector('span')).animationName === 'studio-shine',
         ready: !!document.querySelector('.hm-deck')
       };
     });

@@ -41,6 +41,16 @@ function stamp(g, sprite, x, y, radius, alpha, ry = radius) {
   g.drawImage(sprite, x-radius, y-ry, radius*2, ry*2);
 }
 
+let preparedDust;
+export function beginLoading() {
+  const sp = document.getElementById('splash');
+  if (!sp || reduced.matches) return;
+  requestAnimationFrame(() => {
+    if (!sp.isConnected || sp.classList.contains('dissolve') || reduced.matches) return;
+    try { preparedDust = studioDust(sp); } catch { /* Fondu simple si nécessaire. */ }
+  });
+}
+
 // Les grains partent des traits du texte affiché, avec sa police et son espacement.
 function studioDust(sp) {
   const label = sp.querySelector('b'), style = getComputedStyle(label);
@@ -78,8 +88,7 @@ function studioDust(sp) {
   g.scale(scale,scale);
   g.translate(72,152);
   g.fillStyle = '#f6f5ff';
-  sp.append(canvas);
-  return t => {
+  function draw(t) {
     const edge = (t-.025)/.28*w;
     const mask = 'linear-gradient(90deg,transparent '+(edge-28)+'px,black '+(edge+28)+'px)';
     label.style.webkitMaskImage = label.style.maskImage = mask;
@@ -91,20 +100,26 @@ function studioDust(sp) {
       g.globalAlpha = .95*smooth(a*12)*(1-smooth((a-.25)/.75));
       g.fillRect(p.x+p.dx*travel,p.y+p.dy*travel,p.size,p.size);
     }
-  };
+  }
+  return { canvas, draw, w, h };
 }
 
 // Le reflet tourne en boucle. Seul le fondu de sortie doit se terminer.
 export async function reveal() {
   const sp = document.getElementById('splash');
+  let dust = preparedDust, frame;
+  preparedDust = null;
   if (!sp?.getAnimations || reduced.matches) return;
-  let draw, frame;
-  try { draw = studioDust(sp); } catch { /* Fondu seul si le canvas est indisponible. */ }
+  const label = sp.querySelector('b');
+  if (!dust || dust.w !== label.offsetWidth || dust.h !== label.offsetHeight) {
+    try { dust = studioDust(sp); } catch { dust = null; }
+  }
+  if (dust) sp.append(dust.canvas);
   sp.classList.add('dissolve');
   const fade = sp.getAnimations().find(a => a.animationName === 'studio-reveal');
-  if (fade && draw) {
+  if (fade && dust) {
     const render = () => {
-      draw(fade.currentTime/1000);
+      dust.draw(fade.currentTime/1000);
       frame = requestAnimationFrame(render);
     };
     render();
