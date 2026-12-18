@@ -35,6 +35,8 @@ alter table public.players alter column level set default 0;
 alter table public.players add column if not exists is_admin boolean not null default false;
 -- Atelier d'astres : l'admin peut l'ouvrir à des joueurs choisis (ils créent, ne publient rien en boutique)
 alter table public.players add column if not exists can_craft boolean not null default false;
+-- badges spéciaux donnés par l'administrateur (ex. « Championne ») : [{k, n, d, at}], affichés sur le profil
+alter table public.players add column if not exists honors jsonb not null default '[]'::jsonb;
 alter table public.players add column if not exists banned boolean not null default false;
 -- reprise de compte après un changement de domaine : ouverte à la main, par pseudo, pour une durée limitée (voir claim_player)
 alter table public.players add column if not exists claim_until timestamptz;
@@ -202,7 +204,7 @@ language sql stable security definer set search_path = public as $$
     'wins', (select count(*) from scores d where d.player_id = p.id and d.board like 'day:%'),
     'likes', (select count(*) from likes l where l.to_id = p.id),
     'liked', exists (select 1 from likes l join players me on me.id = l.from_id where l.to_id = p.id and me.secret_hash = critical_hash(p_secret)),
-    'online', coalesce(p.seen_at > now() - interval '100 seconds', false), 'duel', not p.no_duel, 'level', p.level, 'old_level', coalesce(p.old_level, 0), 'admin', p.is_admin, 'accent', p.accent, 'frame', p.frame, 'title', p.title, 'elo', p.elo, 'elo_games', p.elo_games)
+    'online', coalesce(p.seen_at > now() - interval '100 seconds', false), 'duel', not p.no_duel, 'level', p.level, 'old_level', coalesce(p.old_level, 0), 'admin', p.is_admin, 'accent', p.accent, 'frame', p.frame, 'title', p.title, 'elo', p.elo, 'elo_games', p.elo_games, 'honors', p.honors)
   from players p left join scores s on s.player_id = p.id and s.board = 'all'
   where lower(p.name) = lower(btrim(p_name))
 $$;
@@ -1059,3 +1061,33 @@ end $$;
 
 revoke all on function public.craft_sync(text, jsonb), public.admin_craft_grant(text, text, boolean), public.admin_crafters(text), public.admin_crafted(text) from public, anon, authenticated;
 grant execute on function public.craft_sync(text, jsonb), public.admin_craft_grant(text, text, boolean), public.admin_crafters(text), public.admin_crafted(text) to anon, authenticated;
+
+-- ===== Badges spéciaux (admin) =====
+-- p_on = true : ajoute ou remplace le badge p_key ; false : le retire. Au plus 6 badges par joueur.
+create or replace function public.admin_honor(p_secret text, p_name text, p_key text, p_label text, p_detail text, p_on boolean) returns json
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_name text; v_h jsonb;
+begin
+  perform admin_id(p_secret);
+  if p_key is null or p_key !~ '^[a-z0-9_]{1,20}$' then raise exception 'invalid_key'; end if;
+  select id, name, honors into v_id, v_name, v_h from players where lower(name) = lower(btrim(coalesce(p_name, '')));
+  if v_id is null then raise exception 'not_found'; end if;
+  v_h := coalesce((select jsonb_agg(e) from jsonb_array_elements(v_h) e where e->>'k' <> p_key), '[]'::jsonb);
+  if coalesce(p_on, false) then
+    if p_label is null or length(btrim(p_label)) not between 1 and 24 or p_label ~ '[<>]' or length(coalesce(p_detail, '')) > 60 or coalesce(p_detail, '') ~ '[<>]' then raise exception 'invalid_label'; end if;
+    if jsonb_array_length(v_h) >= 6 then raise exception 'too_many'; end if;
+    v_h := v_h || jsonb_build_array(jsonb_build_object('k', p_key, 'n', btrim(p_label), 'd', btrim(coalesce(p_detail, '')), 'at', now()));
+  end if;
+  update players set honors = v_h where id = v_id;
+  return json_build_object('name', v_name, 'honors', v_h);
+end $$;
+
+create or replace function public.admin_honors(p_secret text) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_id(p_secret);
+  return coalesce((select json_agg(json_build_object('name', p.name, 'honors', p.honors) order by p.name) from players p where jsonb_array_length(p.honors) > 0), '[]'::json);
+end $$;
+
+revoke all on function public.admin_honor(text, text, text, text, text, boolean), public.admin_honors(text) from public, anon, authenticated;
+grant execute on function public.admin_honor(text, text, text, text, text, boolean), public.admin_honors(text) to anon, authenticated;

@@ -108,6 +108,15 @@ const NEWCSS = `
 .pf-in{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 18px 18px;margin-top:-54px}
 #pf-av{--s:108px}#pf-name{margin:2px 0 0;font:900 25px var(--disp);text-align:center;text-shadow:0 0 22px rgba(var(--a),.7)}
 #pf-title{margin:-2px 0 0;font:800 10.5px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:rgb(var(--a))}#pf-title:empty{display:none}
+#pf-hon{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:2px 0}#pf-hon:empty{display:none}
+.pf-h{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:18px;background:linear-gradient(135deg,#5a3a08,#2a1a04 60%,#4a3008);border:1.5px solid #ffd76a;box-shadow:0 0 18px rgba(255,200,70,.35),inset 0 1px 0 rgba(255,240,190,.5)}
+.pf-h svg{flex:none;width:30px;height:30px;filter:drop-shadow(0 0 6px rgba(255,210,90,.8))}
+.pf-h b{display:block;font:900 15px var(--disp);letter-spacing:.12em;text-transform:uppercase;background:linear-gradient(180deg,#fff6d0,#ffd76a 50%,#e2a52c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pf-h small{display:block;margin-top:1px;font:600 10.5px var(--font);color:rgba(255,236,190,.8)}
+.pf-h::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,250,220,.55),transparent);transform:translateX(-120%);animation:pf-shine 5s ease-in-out 0.4s infinite;pointer-events:none}
+@keyframes pf-shine{0%{transform:translateX(-120%)}24%,100%{transform:translateX(320%)}}
+#rk-prof .card.gold .pf-ban{background:radial-gradient(90% 140% at 20% 0,rgba(255,206,90,.75),transparent 70%),radial-gradient(90% 140% at 90% 0,rgba(255,150,40,.55),transparent 70%),#1a1206}
+@media (prefers-reduced-motion:reduce){.pf-h::after{animation:none;display:none}}
 #pf-lvl{margin:0;font:800 11px var(--disp);letter-spacing:.1em;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}#pf-lvl:empty{display:none}
 #pf-motto{margin:0;font-size:13.5px;font-style:italic;color:rgba(255,255,255,.78);text-align:center;min-height:0}#pf-motto:empty{display:none}
 #pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}#pf-stats>div{padding:10px 4px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);text-align:center}#pf-stats b{display:block;font-size:17px}#pf-stats span{font-size:10px;color:rgba(255,255,255,.55)}
@@ -142,7 +151,7 @@ const HTML = INVHTML + `
 <div class="hub-tabs"><button data-b="all" class="on">Mondial</button><button data-b="day">Du jour</button><button data-b="blitz">Blitz</button><button data-b="bowl">Soupe</button><button data-b="ideas">Idées</button></div>
 <div class="hub-body" id="rk-body"><div id="rk-feed"></div><div id="rk-pod"></div><div id="rk-list"></div><div id="rk-ideas" hidden></div></div>
 <div class="hub-dock"><div id="rk-me"></div><button id="rk-name"></button></div></div></div>
-<div class="modal" id="rk-prof"><div class="card glass"><div class="pf-ban" id="pf-ban"></div><div class="pf-in"><div id="pf-av"></div><h2 id="pf-name"></h2><p id="pf-title"></p><p id="pf-lvl"></p><p id="pf-motto"></p>
+<div class="modal" id="rk-prof"><div class="card glass"><div class="pf-ban" id="pf-ban"></div><div class="pf-in"><div id="pf-av"></div><h2 id="pf-name"></h2><p id="pf-title"></p><div id="pf-hon"></div><p id="pf-lvl"></p><p id="pf-motto"></p>
 <div id="pf-soc"><button class="pf-like" id="pf-like" aria-label="Liker ce profil"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8 3.4 5 6.6 5c2 0 3.6 1.1 5.4 3.2C13.8 6.100 15.400 5 17.400 5c3.200 0 4.900 3 3.800 6.200-1.700 4.700-9.200 9.300-9.200 9.300z"/></svg><b id="pf-lk">0</b></button><span id="pf-on"></span></div>
 <div id="pf-stats" hidden><div><b id="pf-rank">–</b><span>rang</span></div><div><b id="pf-score">–</b><span>meilleur score</span></div><div><b id="pf-tier" style="font-size:14px">–</b><span>plus gros astre</span></div><div><b id="pf-wins">0</b><span>défis réussis</span></div><div><b id="pf-time" style="font-size:14px">–</b><span>temps de jeu</span></div><div><b id="pf-cdx">0</b><span>astres découverts</span></div></div>
 <p class="pf-lab" id="pf-lab" hidden>Vitrine</p><div id="pf-show"></div><p id="pf-meta"></p>
@@ -288,9 +297,16 @@ export const whenProfile = (f) => { onProf = f; };
 const closeProfile = () => { clearInterval(pfTimer); $('#rk-prof').classList.remove('on'); pfName = ''; };
 const evTitles = () => { try { return JSON.parse(localStorage.getItem('critical.ev.v1') || '{}').titles || []; } catch (e) { return []; } };
 const myStats = () => { const l = H.local() || {}; return { ev: evTitles(), level: H.level() || 1, codex: H.codexN() || 0, sector: l.sector || 0, tier: l.tier == null ? -1 : l.tier, score: l.score || 0, playtime: l.playtime || 0, admin: !!st.admin }; };
+// badges spéciaux donnés par l'administrateur (players.honors) : médaille dorée sous le nom ; « champion » dore aussi la bannière
+const HCROWN = '<svg viewBox="0 0 32 32"><defs><linearGradient id="pfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#ffcf4a"/><stop offset="1" stop-color="#c98612"/></linearGradient></defs><path d="M4 24 2.5 9l7.5 6L16 5l6 10 7.5-6L28 24Z" fill="url(#pfg)" stroke="#7a4a06" stroke-width="1.2" stroke-linejoin="round"/><rect x="4" y="25" width="24" height="3.5" rx="1.5" fill="url(#pfg)" stroke="#7a4a06" stroke-width="1"/><circle cx="16" cy="18" r="2.3" fill="#ff5a8a"/><circle cx="9.5" cy="19.5" r="1.5" fill="#5ad8ff"/><circle cx="22.5" cy="19.5" r="1.5" fill="#5ad8ff"/></svg>';
+function honors(list, card) {
+  const box = $('#pf-hon'); box.textContent = ''; list = Array.isArray(list) ? list : [];
+  for (const h of list) { const d = document.createElement('div'); d.className = 'pf-h'; d.innerHTML = HCROWN + `<span><b>${esc(h.n || '')}</b>${h.d ? `<small>${esc(h.d)}</small>` : ''}</span>`; box.append(d); }
+  if (card) card.classList.toggle('gold', list.some((h) => h.k === 'champion'));
+}
 function renderProfile(p, me, offline) {
   const keys = (p.featured || []).filter((k) => H.astreInfo(k)), card = $('#rk-prof .card'); card.style.setProperty('--a', rgbOf(p.accent));
-  $('#pf-lvl').textContent = (p.level != null ? 'NIVEAU ' + p.level : '') + (p.old_level > 1 ? ' · ANCIEN NIV. ' + p.old_level : ''); $('#pf-name').textContent = p.name; $('#pf-title').textContent = titleName(p.title); $('#pf-motto').textContent = p.motto ? '« ' + p.motto + ' »' : '';
+  $('#pf-lvl').textContent = (p.level != null ? 'NIVEAU ' + p.level : '') + (p.old_level > 1 ? ' · ANCIEN NIV. ' + p.old_level : ''); $('#pf-name').textContent = p.name; $('#pf-title').textContent = titleName(p.title); honors(p.honors, card); $('#pf-motto').textContent = p.motto ? '« ' + p.motto + ' »' : '';
   avOf($('#pf-av'), keys[0], 108, p.accent, p.frame, false);
   const show = $('#pf-show'); show.innerHTML = '';
   for (const key of keys.slice(1)) {
@@ -313,7 +329,7 @@ const localProfile = () => ({ name: st.name, motto: st.prof.motto, featured: st.
 async function openProfile(name) {
   const m = $('#rk-prof'); pfName = name; m.classList.add('on'); clearInterval(pfTimer);
   const me = !!st.name && name.toLowerCase() === st.name.toLowerCase();
-  $('#pf-name').textContent = name; $('#pf-title').textContent = ''; $('#pf-motto').textContent = ''; $('#pf-av').innerHTML = ''; $('#pf-show').innerHTML = ''; $('#pf-lab').hidden = true; $('#pf-stats').hidden = true; $('#pf-lvl').textContent = ''; $('#pf-meta').textContent = 'Chargement…'; m.querySelector('.card').style.setProperty('--a', rgbOf(0)); $('#pf-edit').hidden = true; $('#pf-duel').hidden = $('#pf-duel2').hidden = true; $('#pf-replay').hidden = true; $('#pf-on').textContent = ''; $('#pf-lk').textContent = '0'; $('#pf-like').classList.remove('on'); $('#pf-soc').hidden = true;
+  $('#pf-name').textContent = name; $('#pf-title').textContent = ''; honors(null, m.querySelector('.card')); $('#pf-motto').textContent = ''; $('#pf-av').innerHTML = ''; $('#pf-show').innerHTML = ''; $('#pf-lab').hidden = true; $('#pf-stats').hidden = true; $('#pf-lvl').textContent = ''; $('#pf-meta').textContent = 'Chargement…'; m.querySelector('.card').style.setProperty('--a', rgbOf(0)); $('#pf-edit').hidden = true; $('#pf-duel').hidden = $('#pf-duel2').hidden = true; $('#pf-replay').hidden = true; $('#pf-on').textContent = ''; $('#pf-lk').textContent = '0'; $('#pf-like').classList.remove('on'); $('#pf-soc').hidden = true;
   let p = null;
   try { p = await rpc('get_profile', { p_name: name, p_secret: st.secret || null }); }
   catch (e) {
