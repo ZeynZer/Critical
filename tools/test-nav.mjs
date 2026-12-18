@@ -77,6 +77,43 @@ try {
   await panel('.hm-lv', '.ps', '.ps-x');
   await panel('.hm-cv', '.modal.on:has(.vd-card)', '.vd-card button');
   await panel('.hm-flame', '#flame-panel', '#flame-close');
+  // Vrai flux tactile : la poignée suit le doigt, le contenu conserve son défilement.
+  const touch = await page.context().newCDPSession(page);
+  async function swipe(selector, dy, cancel=false) {
+    const box = await page.locator(selector).boundingBox();
+    const x = box.x+box.width/2, y = box.y+box.height/2;
+    const send = (type,offset) => touch.send('Input.dispatchTouchEvent',{
+      type, touchPoints:offset==null?[]:[{x,y:y+offset}]
+    });
+    await send('touchStart',0);
+    for (let i=1;i<=5;i++) await send('touchMove',dy*i/5);
+    await send(cancel?'touchCancel':'touchEnd');
+  }
+  await page.locator('#b-set2').tap();
+  const settings = page.locator('#m-settings.on');
+  await settings.locator('.swipe-grip').waitFor();
+  await page.waitForTimeout(500);
+  await swipe('.settings-head',18);
+  await page.waitForTimeout(300);
+  assert.ok(await settings.isVisible());
+  await swipe('.settings-scroll',-140);
+  await page.waitForFunction(()=>document.querySelector('.settings-scroll').scrollTop>0);
+  await swipe('#m-settings .swipe-grip',128,true);
+  await page.waitForTimeout(300);
+  assert.ok(await settings.isVisible());
+  await swipe('.settings-head',130);
+  await settings.waitFor({state:'hidden',timeout:2500});
+  await page.locator('.hm-pf').tap();
+  await page.locator('#rk-edit.on .swipe-grip').waitFor();
+  await page.waitForTimeout(520);
+  await swipe('#rk-edit .swipe-grip',120);
+  await page.locator('#rk-edit.on').waitFor({state:'hidden',timeout:2500});
+  await page.waitForTimeout(500); // Laisser finir la séquence tactile avant le prochain tap.
+  await page.locator('.hm-flame').tap();
+  await page.locator('#flame-panel .swipe-grip').waitFor({timeout:3000});
+  await page.waitForTimeout(520);
+  await swipe('#flame-panel .swipe-grip',-112);
+  await page.locator('#flame-panel').waitFor({state:'detached',timeout:2500});
   const deck = page.locator('button.hm-deck');
   assert.equal(await deck.locator('.hm-cta svg').isVisible(), false);
   assert.equal(await deck.locator('.hm-cta span').textContent(), 'Toucher pour jouer');

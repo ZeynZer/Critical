@@ -74,7 +74,16 @@ try {
   await tap('#mn-help');
   assert.equal(await page.locator('#mn-lad canvas').count(), 13);
   await tap('#mn-cxb');
-  await tap('#mn-cxok');
+  // Fermer seulement le Codex, même lorsque les animations sont réduites.
+  const grip = page.locator('#mn-m-codex .swipe-grip');
+  await grip.waitFor();
+  const box = await grip.boundingBox();
+  await page.mouse.move(box.x+box.width/2, box.y+10);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width/2, box.y+140, {steps:5});
+  await page.mouse.up();
+  await page.locator('#mn-m-codex').waitFor({state:'hidden',timeout:2500});
+  assert.ok(await page.locator('#mn-m-help').isVisible());
   await tap('#mn-hok');
   assert.equal(await page.locator('#mn-m-help').isVisible(), false);
   await page.evaluate(() => window.__mine.F.drop(window.__mine.G, 5));

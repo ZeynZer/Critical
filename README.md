@@ -67,6 +67,8 @@ Les panneaux Profil, Réglages, Pass astral, Voidium, Flamme et Événement se d
 
 Au démarrage, ZEYN STUDIO apparaît immédiatement sur fond noir. Un reflet traverse les lettres sans pause pendant que le jeu prépare les grains de poussière. Dès que l’accueil est prêt, les lettres se dispersent en poussière blanche pendant un fondu de 0,9 s. Avec la réduction des animations, le nom reste fixe et la transition est immédiate.
 
+Sur les fenêtres munies d’une poignée, glisse le haut du panneau vers le bas ou vers le haut pour le fermer. Un geste court et lent laisse le panneau ouvert. Le contenu reste défilable et les boutons de fermeture restent accessibles.
+
 Le trou noir sert à lancer ou reprendre une partie. L’indication « Toucher pour jouer » disparaît après deux parties Univers terminées. Une sauvegarde affiche « Reprendre » sous le trou noir. La cuve apparaît au cœur de l’astre et s’ouvre en 730 ms. La simulation et le chrono attendent la fin de la transition. Un glissement horizontal change de page.
 
 Le sillage lumineux suit chaque doigt puis s’efface en 255 ms. Le rendu s’arrête après le dernier point. La réduction des animations du système désactive le sillage, l’intro animée, le glissement automatique et le zoom vers la cuve.

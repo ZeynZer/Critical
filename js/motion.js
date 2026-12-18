@@ -128,6 +128,78 @@ export async function reveal() {
   cancelAnimationFrame(frame);
 }
 
+// Ne proposer le geste que si le panneau a une sortie sans validation.
+const dismissButtons = [
+  '#o-close','#rk-close','#rk-later','#pf-close','#ed-cancel','#flame-close',
+  '#cl-x','#mn-hok','#mn-cxok','#mn-thok','#dl-x','#qs-close','#gl-x','#ad-x2',
+  '.co-cr [data-x]','.ps-x','.ev-x','.im-x','.ob-x','.shx-top > button','.bowl-close'
+].join(',');
+
+export function enableDismiss(root) {
+  const panel = root.matches('.modal') ? root.firstElementChild : root;
+  if (!panel || panel.classList.contains('swipe-panel')) return;
+  const close = root.querySelector(dismissButtons) ||
+    [...panel.querySelectorAll('.btns > button')].find(b => b.textContent.trim() === 'Fermer');
+  if (!close) return;
+
+  panel.classList.add('swipe-panel');
+  const grip = document.createElement('div');
+  grip.className = 'swipe-grip';
+  grip.setAttribute('aria-hidden','true');
+  panel.append(grip);
+  const title = panel.querySelector(':scope > :is(.settings-head,.ps-top,.shx-top,.hub-hd,.ad-hd,.ev-hd,.ob-top,.ed-prev,.pf-ban,.vd-hero,h2)');
+  title?.classList.add('swipe-title');
+
+  let drag, settling = false;
+  function start(e) {
+    if (settling || drag || root.classList.contains('out') || !e.isPrimary || e.button !== 0 || close.disabled ||
+        close.hidden || e.target.closest('button,input,select,textarea,a,[role=button]')) return;
+    const rect = panel.getBoundingClientRect();
+    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,dy:0,rect};
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function move(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dy = e.clientY-drag.y;
+    if (!drag.dy && (Math.abs(dy)<6 || Math.abs(dy)<Math.abs(e.clientX-drag.x))) return;
+    drag.dy = dy;
+    if (!reduced.matches) panel.style.translate = '0 '+dy+'px';
+  }
+  async function end(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    const {dy,time,rect} = drag;
+    drag = null;
+    if (!dy) return;
+    const distance = Math.abs(dy);
+    const flick = distance>34 && distance/(e.timeStamp-time)>.65;
+    const dismiss = e.type==='pointerup' && (flick || distance>Math.min(96,rect.height*.22));
+    const exit = dy>0 ? innerHeight-rect.top : -rect.bottom;
+    settling = true;
+    const effects = [];
+    if (!reduced.matches && panel.animate) {
+      const timing = {duration:dismiss?210:260,easing:'cubic-bezier(.2,.8,.25,1)',fill:'forwards'};
+      effects.push(panel.animate([{translate:'0 '+dy+'px'},{translate:'0 '+(dismiss?exit:0)+'px'}],timing));
+      if (dismiss) effects.push(root.animate([{opacity:1},{opacity:0}],timing));
+      await Promise.allSettled(effects.map(a=>a.finished));
+    }
+    panel.style.removeProperty('translate');
+    if (dismiss && root.isConnected && !close.disabled && close.getClientRects().length) {
+      // Un geste délibéré peut finir pendant la protection contre les taps accidentels.
+      close.dataset.swipeClose = '';
+      try { close.click(); } finally { delete close.dataset.swipeClose; }
+      if (root.classList.contains('out')) root.style.visibility = 'hidden';
+    }
+    effects.forEach(a=>a.cancel());
+    settling = false;
+  }
+  for (const zone of [grip,title]) {
+    if (!zone) continue;
+    zone.addEventListener('pointerdown',start);
+    zone.addEventListener('pointermove',move);
+    for (const type of ['pointerup','pointercancel','lostpointercapture']) zone.addEventListener(type,end);
+  }
+}
+
 // Les actions de l'accueil montent leur panneau pendant le clic. À la
 // remontée de l'événement, il est prêt mais n'a pas encore été peint.
 export function installPanelMotion(home) {

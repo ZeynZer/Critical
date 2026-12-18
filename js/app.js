@@ -1,4 +1,4 @@
-import { reveal } from './motion.js';
+import { reveal, enableDismiss } from './motion.js';
 import { skyDecoded } from './scenery.js';
 // Critical — coquille de l'application : écran de démarrage, réglages, messages, et branchement des modules.
 import * as A from './audio.js';
@@ -181,14 +181,27 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 // (on martèle l'écran, la fenêtre « Partie terminée » surgit sous le doigt : le tap ne doit rien déclencher)
 {
   const ARM = 750, isPanel = (el) => el.nodeType === 1 && (el.classList.contains('modal') || el.id === 'rk-inv');
-  const arm = (el) => { el.classList.add('arming'); clearTimeout(el._ar); el._ar = setTimeout(() => el.classList.remove('arming'), ARM); };
+  const arm = (el) => {
+    if (el.matches('.modal')) enableDismiss(el);
+    el.classList.add('arming');
+    clearTimeout(el._ar);
+    el._ar = setTimeout(() => el.classList.remove('arming'), ARM);
+  };
   new MutationObserver((ms) => {
     for (const m of ms) {
-      if (m.type === 'childList') { m.addedNodes.forEach((n) => { if (isPanel(n) && n.classList.contains('on')) arm(n); }); continue; }
+      if (m.type === 'childList') {
+        for (const n of m.addedNodes) {
+          if (n.nodeType !== 1) continue;
+          if (isPanel(n) && n.classList.contains('on')) arm(n);
+          else if (n.parentNode === document.body && n.matches('.ps,.shx,#ev,#im,#obs,#bowl-news')) enableDismiss(n);
+          else if (n.parentNode?.id === 'obs' && n.matches('.ob-sheet')) enableDismiss(n);
+        }
+        continue;
+      }
       const el = m.target; if (!isPanel(el)) continue;
       if (m.attributeName === 'class' && el.classList.contains('on') && !(m.oldValue || '').split(' ').includes('on')) arm(el);
       else if (m.attributeName === 'data-s' && el.dataset.s === 'end') arm(el); // résultat d'un duel
     }
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-s'], attributeOldValue: true });
-  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.arming') && e.target.closest('button')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.arming') && e.target.closest('button:not([data-swipe-close])')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
