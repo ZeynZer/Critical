@@ -30,7 +30,7 @@ try {
   await page.goto(origin);
   await page.locator('#splash').waitFor({ state: 'detached', timeout: 8000 });
   assert.deepEqual(await page.evaluate(() => window.intro), {
-    name: 'Zeyn’s game', black: true, centered: true, dust: true, ready: true
+    name: 'ZEYN STUDIOS', black: true, centered: true, dust: true, ready: true
   });
   await page.locator('#bowl-news .bowl-close').tap();
   const tabs = page.locator('.hm-tabs .hm-tab');

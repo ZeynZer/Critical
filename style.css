@@ -156,30 +156,16 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 
 /* Le nom reste lisible sur fond noir jusqu'à ce que l'accueil soit prêt. */
 #splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:#000}
-#splash b{white-space:nowrap;color:#eef4ff;font:500 22px/1.6 var(--font);letter-spacing:.42em;padding-left:.42em} /* même police que l'ancien écran « Appuie pour jouer » : fine, lettres très espacées */
-.word-dust,.word-dust canvas{position:absolute;pointer-events:none}
-.word-dust canvas{top:0;opacity:0}
+#splash b{white-space:nowrap;color:#eef4ff;font:400 clamp(14px,4.4vw,20px)/1.6 var(--font);letter-spacing:.42em;padding-left:.42em}
+.word-dust{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:black}
+.word-dust canvas{width:min(100vw,480px,138dvh);height:auto}
 @media(prefers-reduced-motion:no-preference){
-  #splash b{animation:studio-name .82s both}
-  #splash.dissolve{animation:studio-reveal 1.06s both}
-  #splash.dissolve b{
-    -webkit-mask:linear-gradient(to right,transparent 38%,#000 62%) right / 270% 100% no-repeat;
-    mask:linear-gradient(to right,transparent 38%,#000 62%) right / 270% 100% no-repeat;
-    animation:studio-erase .47s linear both;
-  }
-  #splash.dissolve canvas{animation:studio-grains .69s var(--delay) both}
+  #splash b{animation:studio-name 1.28s both}
+  #splash.dissolve{animation:studio-reveal 1.04s both}
 }
-@keyframes studio-name{from{opacity:0}48%,100%{opacity:1}}
-@keyframes studio-erase{
-  from{-webkit-mask-position:right;mask-position:right}
-  to{-webkit-mask-position:left;mask-position:left}
-}
-@keyframes studio-grains{
-  0%{opacity:0;transform:none}
-  12%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.27,.01,.4,1)}
-  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(1.7)}
-}
-@keyframes studio-reveal{0%,41%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.word-dust{display:none}}
+@keyframes studio-name{from{opacity:0}50%,100%{opacity:1}}
+@keyframes studio-reveal{0%,36%{opacity:1}100%{opacity:0}}
 .flight,.finger-light{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}
 .flight{z-index:99997;pointer-events:auto;touch-action:none}
 .finger-light{z-index:99999}

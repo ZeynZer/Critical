@@ -12,6 +12,7 @@ Fusionne les astres, de la poussière d'étoile à la galaxie. Jeu mobile (PWA, 
 python3 -m http.server 8000      # puis ouvre http://localhost:8000
 node tools/test.mjs              # moteur : déterminisme, physique, reprise, rejeu
 node tools/test-nav.mjs          # navigation et ouverture des panneaux (Playwright et serveur local)
+node tools/test-studio.mjs       # signature de démarrage, chargement lent et mouvement réduit
 node tools/test-menus.mjs        # démarrage, migrations, défi et reprise (Playwright et serveur local)
 node tools/test-stellar.mjs      # calendrier, protection, récompenses et règles du jour
 node tools/test-sky.mjs          # décodage tardif de Nébuleuse (Playwright et serveur local)
@@ -64,7 +65,7 @@ Les fenêtres partagent un fond nébuleux sombre et des commandes lavande. Les r
 
 Les panneaux Profil, Réglages, Pass astral, Voidium, Flamme et Événement se déploient depuis le centre du bouton en 440 ms. Le navigateur anime la position, la taille et l’opacité du panneau. Si la réduction des animations est active, le panneau apparaît immédiatement.
 
-Au démarrage, « Zeyn’s game » apparaît au centre sur fond noir, dans la police fine aux lettres très espacées de l’ancien écran « Appuie pour jouer ». Dès que l’accueil est prêt, les lettres se dispersent en poussière et la page Jouer apparaît en fondu. Le navigateur anime les grains préparés au chargement.
+Au démarrage, la signature ZEYN STUDIOS apparaît sur fond noir. Une comète trace une orbite autour du Z et le nom se dessine en capitales espacées. Le tracé vectoriel de `js/studio.js` est indépendant des polices du téléphone. Après 1,28 s, la signature reste fixe si le jeu charge encore. Une fois le jeu prêt, elle se disperse en poussière pendant un fondu de 1,04 s. Le rendu utilise un seul canvas visible et limite la poussière à 420 grains sur les appareils à quatre cœurs ou moins. Avec la réduction des animations, le nom reste fixe pendant le chargement.
 
 Le trou noir sert à lancer ou reprendre une partie. L’indication « Toucher pour jouer » disparaît après deux parties Univers terminées. Une sauvegarde affiche « Reprendre » sous le trou noir. La cuve apparaît au cœur de l’astre et s’ouvre en 730 ms. La simulation et le chrono attendent la fin de la transition. Un glissement horizontal change de page.
 
@@ -191,7 +192,7 @@ Les tables sont fermées (RLS sans policy) : la clé publique ne peut appeler qu
 ## Application Android (Google Play)
 - Paquet `zeynzer.critical`, construit avec PWABuilder (Trusted Web Activity) à partir de zeynzer.com. `.well-known/assetlinks.json` (+ `.nojekyll`) prouve que le site appartient à l'appli : sans lui, une barre d'adresse s'affiche. L'empreinte est celle de la clé de signature Google Play (Console › Intégrité de l'appli).
 - Plein écran : le manifeste demande `display: fullscreen` (pris en compte à la prochaine génération de l'appli) ; en attendant, dans l'appli Android, le jeu passe en plein écran (sans barre d'état) au premier appui et y revient après un retour d'arrière-plan.
-- Fluidité : pendant l'écran « Zeyn’s game », le moteur est préchauffé et les polices chargées ; à l'ouverture d'une partie, tous les astres sont préparés d'avance ; l'accueil (Défis, Collection) n'est plus reconstruit pendant une partie, seulement à la sortie (c'était la cause des gros à-coups en jeu). Aucun gel à la première ouverture d'un panneau (profil, réglages, Pass…) : l'ouverture n'anime que la position, la taille et la transparence (plus de découpe en cercle) ; les astres du profil se dessinent par petits paquets ; les pièces ZN montrent d'abord une image fixe puis tournent quand leur bande est prête (calculée pendant les temps morts) ; les cartes de surface des vignettes (Pass, Boutique) sont calculées dans un fil à part ; l'écho du son est préparé à l'avance et posé au repos.
+- Fluidité : pendant l'écran « ZEYN STUDIOS », le moteur est préchauffé et les polices chargées ; à l'ouverture d'une partie, tous les astres sont préparés d'avance ; l'accueil (Défis, Collection) n'est plus reconstruit pendant une partie, seulement à la sortie (c'était la cause des gros à-coups en jeu). Aucun gel à la première ouverture d'un panneau (profil, réglages, Pass…) : l'ouverture n'anime que la position, la taille et la transparence (plus de découpe en cercle) ; les astres du profil se dessinent par petits paquets ; les pièces ZN montrent d'abord une image fixe puis tournent quand leur bande est prête (calculée pendant les temps morts) ; les cartes de surface des vignettes (Pass, Boutique) sont calculées dans un fil à part ; l'écho du son est préparé à l'avance et posé au repos.
 
 ## Logo et icônes
 `icons/logo.png` est le logo (1024 px) ; toutes les tailles (`icons/icon-*.png`, versions maskable, `favicon.ico`, `assets/social.png`) en sont dérivées, et `assets/hole.webp` (le trou noir de l'accueil) en est l'anneau détouré.

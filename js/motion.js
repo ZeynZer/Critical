@@ -1,3 +1,4 @@
+import {studio} from './studio.js';
 // Les trois séquences utilisent le temps réel et s'arrêtent dès la dernière image.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const light = (navigator.hardwareConcurrency || 4) <= 4;
@@ -42,76 +43,40 @@ function stamp(g, sprite, x, y, radius, alpha, ry = radius) {
   g.drawImage(sprite, x-radius, y-ry, radius*2, ry*2);
 }
 
-// Un masque de la taille du nom, dessiné une seule fois. Chaque point
-// appartient à un seul groupe de poussière et conserve sa position de départ.
-function splitName(label) {
-  const style = getComputedStyle(label);
-  const bands = light ? 5 : 7, count = light ? 4 : 6;
-  const mask = document.createElement('canvas');
-  const ctx = mask.getContext('2d', {willReadFrequently:true});
-  if (!ctx) return;
-  if (!('letterSpacing' in ctx)) label.style.letterSpacing = 'normal';
-  const width = Math.ceil(label.offsetWidth / bands), height = label.offsetHeight;
-  if (!width || !height) return;
-  mask.width = bands * width;
-  mask.height = height;
-  ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
-  ctx.letterSpacing = style.letterSpacing;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = style.color;
-  ctx.fillText(label.textContent, (mask.width + parseFloat(style.paddingLeft))/2, height/2);
-  const pixels = new Uint32Array(ctx.getImageData(0,0,mask.width,height).data.buffer);
-  const dust = document.createElement('div');
-  dust.className = 'word-dust';
-  dust.setAttribute('aria-hidden','true');
-  dust.style.width = mask.width+'px';
-  dust.style.height = height+'px';
-  for (let b=0; b<bands; b++) {
-    const layers = Array.from({length:count}, () => new ImageData(width,height));
-    const bits = layers.map(layer => new Uint32Array(layer.data.buffer));
-    for (let y=0; y<height; y++) {
-      for (let x=0; x<width; x++) {
-        const pixel = pixels[y*mask.width + b*width + x];
-        if (pixel) bits[Math.floor(Math.random()*count)][y*width+x] = pixel;
-      }
-    }
-    for (const layer of layers) {
-      const c = document.createElement('canvas');
-      c.width = width;
-      c.height = height;
-      c.style.left = b*width+'px';
-      c.getContext('2d').putImageData(layer,0,0);
-      // Le souffle emporte les lettres de gauche à droite, par filets décalés.
-      const speed = .45 + Math.random()*.75;
-      c.style.setProperty('--delay', (b*280/bands + Math.random()*65)+'ms');
-      c.style.setProperty('--dx', (Math.random()*106-25)*speed+'px');
-      c.style.setProperty('--dy', (Math.random()*144-113)*speed+'px');
-      c.style.setProperty('--turn', (Math.random()*100-50)+'deg');
-      dust.append(c);
-    }
-  }
-  return dust;
-}
-
+// Pendant un chargement long, le logo reste fixe après sa formation.
+let drawStudio, studioFrame;
 export function beginLoading() {
-  const label = document.querySelector('#splash b');
-  if (!label || reduced.matches) return;
-  // Le texte HTML et le fondu restent disponibles si le canvas est indisponible.
+  const sp = document.getElementById('splash');
+  if (!sp || reduced.matches || !sp.getAnimations) return;
   try {
-    const dust = splitName(label);
-    if (dust) label.after(dust);
-  } catch { /* Accès aux pixels restreint. */ }
+    drawStudio = studio(sp, light);
+    const intro = sp.querySelector('b').getAnimations()[0];
+    const render = () => {
+      const t = intro ? (intro.currentTime || 0)/1000 : 1.28;
+      drawStudio(t);
+      if (t < 1.28 && !reduced.matches) studioFrame=requestAnimationFrame(render);
+    };
+    render();
+  } catch { sp.querySelector('.word-dust')?.remove(); drawStudio=null; }
 }
 
 export async function reveal() {
   const sp = document.getElementById('splash');
-  if (!sp?.getAnimations || reduced.matches) return;
+  if (!sp?.getAnimations || reduced.matches) { cancelAnimationFrame(studioFrame); drawStudio=null; return; }
   const wait = animation => animation?.finished.catch(() => {});
   await wait(sp.querySelector('b').getAnimations()[0]);
-  if (reduced.matches) return;
+  cancelAnimationFrame(studioFrame);
+  if (reduced.matches) { drawStudio=null; return; }
   sp.classList.add('dissolve');
-  await wait(sp.getAnimations()[0]);
+  const fade = sp.getAnimations()[0];
+  const render = () => {
+    drawStudio(1.28,(fade.currentTime || 0)/1000);
+    studioFrame=requestAnimationFrame(render);
+  };
+  if (fade && drawStudio) render();
+  await wait(fade);
+  cancelAnimationFrame(studioFrame);
+  drawStudio=null;
 }
 
 // Les actions de l'accueil montent leur panneau pendant le clic. À la
