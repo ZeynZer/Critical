@@ -52,9 +52,9 @@ export function beginLoading() {
     drawStudio = studio(sp, light);
     const intro = sp.querySelector('b').getAnimations()[0];
     const render = () => {
-      const t = intro ? (intro.currentTime || 0)/1000 : 1.10;
+      const t = intro ? (intro.currentTime || 0)/1000 : 2.15;
       drawStudio(t);
-      if (t < 1.10 && !reduced.matches) studioFrame=requestAnimationFrame(render);
+      if (t < 2.15 && !reduced.matches) studioFrame=requestAnimationFrame(render);
     };
     render();
   } catch { sp.querySelector('.word-dust')?.remove(); drawStudio=null; }
@@ -70,7 +70,7 @@ export async function reveal() {
   sp.classList.add('dissolve');
   const fade = sp.getAnimations()[0];
   const render = () => {
-    drawStudio(1.10,(fade.currentTime || 0)/1000);
+    drawStudio(2.15,(fade.currentTime || 0)/1000);
     studioFrame=requestAnimationFrame(render);
   };
   if (fade && drawStudio) render();

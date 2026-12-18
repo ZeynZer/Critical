@@ -47,6 +47,26 @@ try {
         return [first/c.height,last/c.height];
       });
       assert.ok(bounds[0]>.47 && bounds[0]<.49 && bounds[1]>.51 && bounds[1]<.53);
+      // Échantillonner la transition indépendamment de la cadence de la machine.
+      const [silver,white,opening,full]=await page.evaluate(async ()=>{
+        const {studio}=await import('/js/studio.js');
+        const host=document.createElement('div');
+        host.append(document.querySelector('#splash b').cloneNode(true));
+        const draw=studio(host,true), c=host.querySelector('canvas');
+        return [.55,.98,1.63,1.95].map(t=>{
+          draw(t);
+          const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+          let min=255,max=0,left=c.width,right=0;
+          for(let i=0;i<data.length;i+=4) if(data[i+3]>200) {
+            min=Math.min(min,data[i]); max=Math.max(max,data[i]);
+            const x=(i/4)%c.width;
+            left=Math.min(left,x); right=Math.max(right,x);
+          }
+          return {contrast:max-min,width:(right-left)/c.width};
+        });
+      });
+      assert.ok(silver.contrast>90 && white.contrast<5 && white.width>.28);
+      assert.ok(opening.width>white.width && opening.width<full.width && full.width>.64);
       await page.waitForTimeout(100);
       assert.equal(await pixels(),a);
     }

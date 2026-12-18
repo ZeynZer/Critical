@@ -65,7 +65,7 @@ Les fenêtres partagent un fond nébuleux sombre et des commandes lavande. Les r
 
 Les panneaux Profil, Réglages, Pass astral, Voidium, Flamme et Événement se déploient depuis le centre du bouton en 440 ms. Le navigateur anime la position, la taille et l’opacité du panneau. Si la réduction des animations est active, le panneau apparaît immédiatement.
 
-Au démarrage, seul le nom ZEYN STUDIOS apparaît en lettres fines au centre du fond noir. Le jeu charge en parallèle. Après 1,1 s, le nom reste fixe si le chargement continue. Une fois le jeu prêt, quelques grains blancs se détachent des lettres pendant un fondu de 0,9 s. Avec la réduction des animations, le nom reste fixe pendant le chargement.
+Au démarrage, un reflet parcourt le Z argenté sur fond noir. Le Z se pose, devient blanc et se décale pour laisser apparaître les autres lettres de ZEYN STUDIOS. Le jeu charge en parallèle. Après 2,15 s, le nom reste fixe si le chargement continue. Une fois le jeu prêt, quelques grains blancs se détachent des lettres pendant un fondu de 0,9 s. Avec la réduction des animations, le nom reste fixe pendant le chargement.
 
 Le trou noir sert à lancer ou reprendre une partie. L’indication « Toucher pour jouer » disparaît après deux parties Univers terminées. Une sauvegarde affiche « Reprendre » sous le trou noir. La cuve apparaît au cœur de l’astre et s’ouvre en 730 ms. La simulation et le chrono attendent la fin de la transition. Un glissement horizontal change de page.
 
