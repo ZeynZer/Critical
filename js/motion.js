@@ -1,5 +1,3 @@
-import {studio} from './studio.js';
-// Les trois séquences utilisent le temps réel et s'arrêtent dès la dernière image.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const light = (navigator.hardwareConcurrency || 4) <= 4;
 const tau = 2 * Math.PI;
@@ -43,40 +41,13 @@ function stamp(g, sprite, x, y, radius, alpha, ry = radius) {
   g.drawImage(sprite, x-radius, y-ry, radius*2, ry*2);
 }
 
-// Pendant un chargement long, le nom reste fixe après sa formation.
-let drawStudio, studioFrame;
-export function beginLoading() {
-  const sp = document.getElementById('splash');
-  if (!sp || reduced.matches || !sp.getAnimations) return;
-  try {
-    drawStudio = studio(sp, light);
-    const intro = sp.querySelector('b').getAnimations()[0];
-    const render = () => {
-      const t = intro ? (intro.currentTime || 0)/1000 : 2.15;
-      drawStudio(t);
-      if (t < 2.15 && !reduced.matches) studioFrame=requestAnimationFrame(render);
-    };
-    render();
-  } catch { sp.querySelector('.word-dust')?.remove(); drawStudio=null; }
-}
-
+// Le reflet tourne en boucle. Seul le fondu de sortie doit se terminer.
 export async function reveal() {
   const sp = document.getElementById('splash');
-  if (!sp?.getAnimations || reduced.matches) { cancelAnimationFrame(studioFrame); drawStudio=null; return; }
-  const wait = animation => animation?.finished.catch(() => {});
-  await wait(sp.querySelector('b').getAnimations()[0]);
-  cancelAnimationFrame(studioFrame);
-  if (reduced.matches) { drawStudio=null; return; }
+  if (!sp?.getAnimations || reduced.matches) return;
   sp.classList.add('dissolve');
-  const fade = sp.getAnimations()[0];
-  const render = () => {
-    drawStudio(2.15,(fade.currentTime || 0)/1000);
-    studioFrame=requestAnimationFrame(render);
-  };
-  if (fade && drawStudio) render();
-  await wait(fade);
-  cancelAnimationFrame(studioFrame);
-  drawStudio=null;
+  const fade = sp.getAnimations().find(a => a.animationName === 'studio-reveal');
+  await fade?.finished.catch(() => {});
 }
 
 // Les actions de l'accueil montent leur panneau pendant le clic. À la

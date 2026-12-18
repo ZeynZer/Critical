@@ -20,7 +20,7 @@ try {
         name: label.textContent,
         black: getComputedStyle(e.target).backgroundColor === 'rgb(0, 0, 0)',
         centered: Math.hypot(r.left+r.width/2-innerWidth/2, r.top+r.height/2-innerHeight/2) < 1,
-        dust: !!e.target.querySelector('.word-dust canvas'),
+        shine: getComputedStyle(label).animationName === 'studio-shine',
         ready: !!document.querySelector('.hm-deck')
       };
     });
@@ -30,7 +30,7 @@ try {
   await page.goto(origin);
   await page.locator('#splash').waitFor({ state: 'detached', timeout: 8000 });
   assert.deepEqual(await page.evaluate(() => window.intro), {
-    name: 'ZEYN STUDIOS', black: true, centered: true, dust: true, ready: true
+    name: 'ZEYN STUDIO', black: true, centered: true, shine: true, ready: true
   });
   await page.locator('#bowl-news .bowl-close').tap();
   const tabs = page.locator('.hm-tabs .hm-tab');
