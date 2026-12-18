@@ -42,7 +42,29 @@ try {
       const [start,mid,end,repeat]=shine.positions;
       assert.ok(start>mid && mid>end && Math.abs(repeat-mid)<1);
     }
+    // Immobiliser le fondu pour contrôler la dispersion même sur un appareil lent.
+    await page.evaluate(()=>{
+      document.addEventListener('animationstart',e=>{
+        if (e.animationName!=='studio-reveal') return;
+        const fade=e.target.getAnimations()[0];
+        fade.pause();
+        fade.currentTime=360;
+      });
+    });
     release();
+    if (!reduced) {
+      const dust=page.locator('#splash canvas');
+      await dust.waitFor({timeout:8500});
+      const spread=await dust.evaluate(async c=>{
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        const band=Math.floor(c.height*.4)*c.width*4;
+        const visible=data=>data.some((v,i)=>i%4===3 && v>80);
+        return visible(pixels.subarray(0,band)) && visible(pixels.subarray(-band));
+      });
+      assert.ok(spread);
+      await page.evaluate(()=>document.querySelector('#splash').getAnimations()[0].play());
+    }
     await page.locator('#splash').waitFor({state:'detached',timeout:8500});
     assert.deepEqual(errors,[]);
     console.log('Signature OK',width,height,reduced?'fixe':'animée');

@@ -41,13 +41,76 @@ function stamp(g, sprite, x, y, radius, alpha, ry = radius) {
   g.drawImage(sprite, x-radius, y-ry, radius*2, ry*2);
 }
 
+// Les grains partent des traits du texte affiché, avec sa police et son espacement.
+function studioDust(sp) {
+  const label = sp.querySelector('b'), style = getComputedStyle(label);
+  const w = label.offsetWidth, h = label.offsetHeight;
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden','true');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d');
+  if (!g || !w || !h) return;
+  g.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+  g.textBaseline = 'middle';
+  const spacing = parseFloat(style.letterSpacing) || 0;
+  let left = parseFloat(style.paddingLeft) || 0;
+  for (const letter of label.textContent) {
+    g.fillText(letter,left,h/2);
+    left += g.measureText(letter).width + spacing;
+  }
+  const pixels = g.getImageData(0,0,w,h).data, origins = [];
+  for (let i=3;i<pixels.length;i+=4) if (pixels[i]>60) origins.push(i>>2);
+  if (!origins.length) return;
+  const rand = Math.random;
+  const points = Array.from({length:light?520:1050},()=>{
+    const index = origins[Math.floor(rand()*origins.length)];
+    const x = index%w + rand(), y = Math.floor(index/w) + rand();
+    const angle = rand()*tau, radius = 18+rand()**1.5*116;
+    return {x,y,delay:x/w*.28+rand()*.05,life:.42+rand()*.15,
+      size:.65+rand()**2*1.1,dx:Math.cos(angle)*radius*.48,dy:Math.sin(angle)*radius-9};
+  });
+  const scale = Math.min(light?1.5:2, devicePixelRatio);
+  canvas.width = Math.ceil((w+144)*scale);
+  canvas.height = Math.ceil((h+304)*scale);
+  canvas.style.width = (w+144)+'px';
+  canvas.style.height = (h+304)+'px';
+  g.scale(scale,scale);
+  g.translate(72,152);
+  g.fillStyle = '#f6f5ff';
+  sp.append(canvas);
+  return t => {
+    const edge = (t-.025)/.28*w;
+    const mask = 'linear-gradient(90deg,transparent '+(edge-28)+'px,black '+(edge+28)+'px)';
+    label.style.webkitMaskImage = label.style.maskImage = mask;
+    g.clearRect(-72,-152,w+144,h+304);
+    for (const p of points) {
+      const a = (t-p.delay)/p.life;
+      if (a<=0 || a>=1) continue;
+      const travel = a*(2-a);
+      g.globalAlpha = .95*smooth(a*12)*(1-smooth((a-.25)/.75));
+      g.fillRect(p.x+p.dx*travel,p.y+p.dy*travel,p.size,p.size);
+    }
+  };
+}
+
 // Le reflet tourne en boucle. Seul le fondu de sortie doit se terminer.
 export async function reveal() {
   const sp = document.getElementById('splash');
   if (!sp?.getAnimations || reduced.matches) return;
+  let draw, frame;
+  try { draw = studioDust(sp); } catch { /* Fondu seul si le canvas est indisponible. */ }
   sp.classList.add('dissolve');
   const fade = sp.getAnimations().find(a => a.animationName === 'studio-reveal');
+  if (fade && draw) {
+    const render = () => {
+      draw(fade.currentTime/1000);
+      frame = requestAnimationFrame(render);
+    };
+    render();
+  }
   await fade?.finished.catch(() => {});
+  cancelAnimationFrame(frame);
 }
 
 // Les actions de l'accueil montent leur panneau pendant le clic. À la

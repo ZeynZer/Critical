@@ -156,6 +156,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 
 /* Le nom reste lisible sur fond noir jusqu'à ce que l'accueil soit prêt. */
 #splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:#000}
+#splash canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 #splash b{white-space:nowrap;color:#eef4ff;font:400 clamp(14px,4.4vw,20px)/1.6 var(--font);letter-spacing:.42em;padding-left:.42em}
 @media(prefers-reduced-motion:no-preference){
   @supports (background-clip:text) or (-webkit-background-clip:text){
@@ -165,11 +166,11 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
       animation:studio-shine 1.65s linear infinite;
     }
   }
-  #splash.dissolve{animation:studio-reveal .42s ease-in-out both}
+  #splash.dissolve{animation:studio-reveal .9s linear both}
 }
 @media(forced-colors:active){#splash b{background:none;color:CanvasText;animation:none}}
 @keyframes studio-shine{0%{background-position-x:100%}84%,100%{background-position-x:0%}}
-@keyframes studio-reveal{from{opacity:1}to{opacity:0}}
+@keyframes studio-reveal{0%,36%{opacity:1}100%{opacity:0}}
 .flight,.finger-light{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}
 .flight{z-index:99997;pointer-events:auto;touch-action:none}
 .finger-light{z-index:99999}
