@@ -36,7 +36,17 @@ try {
       assert.equal(await logo.evaluate(c=>c.width),cores===4?600:800);
       const pixels=()=>logo.evaluate(c=>c.toDataURL());
       const a=await pixels();
-      assert.ok(a.length>15000);
+      // Les seuls pixels visibles doivent former la ligne centrale du nom.
+      const bounds=await logo.evaluate(c=>{
+        const rgba=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        let first=c.height,last=0;
+        for(let i=3;i<rgba.length;i+=4) if (rgba[i]>32) {
+          const y=Math.floor(i/(4*c.width));
+          first=Math.min(first,y); last=Math.max(last,y);
+        }
+        return [first/c.height,last/c.height];
+      });
+      assert.ok(bounds[0]>.47 && bounds[0]<.49 && bounds[1]>.51 && bounds[1]<.53);
       await page.waitForTimeout(100);
       assert.equal(await pixels(),a);
     }

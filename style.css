@@ -160,8 +160,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .word-dust{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:black}
 .word-dust canvas{width:min(100vw,480px,138dvh);height:auto}
 @media(prefers-reduced-motion:no-preference){
-  #splash b{animation:studio-name 1.28s both}
-  #splash.dissolve{animation:studio-reveal 1.04s both}
+  #splash b{animation:studio-name 1.10s both}
+  #splash.dissolve{animation:studio-reveal .90s both}
 }
 @media(prefers-reduced-motion:reduce){.word-dust{display:none}}
 @keyframes studio-name{from{opacity:0}50%,100%{opacity:1}}

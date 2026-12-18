@@ -43,7 +43,7 @@ function stamp(g, sprite, x, y, radius, alpha, ry = radius) {
   g.drawImage(sprite, x-radius, y-ry, radius*2, ry*2);
 }
 
-// Pendant un chargement long, le logo reste fixe après sa formation.
+// Pendant un chargement long, le nom reste fixe après sa formation.
 let drawStudio, studioFrame;
 export function beginLoading() {
   const sp = document.getElementById('splash');
@@ -52,9 +52,9 @@ export function beginLoading() {
     drawStudio = studio(sp, light);
     const intro = sp.querySelector('b').getAnimations()[0];
     const render = () => {
-      const t = intro ? (intro.currentTime || 0)/1000 : 1.28;
+      const t = intro ? (intro.currentTime || 0)/1000 : 1.10;
       drawStudio(t);
-      if (t < 1.28 && !reduced.matches) studioFrame=requestAnimationFrame(render);
+      if (t < 1.10 && !reduced.matches) studioFrame=requestAnimationFrame(render);
     };
     render();
   } catch { sp.querySelector('.word-dust')?.remove(); drawStudio=null; }
@@ -70,7 +70,7 @@ export async function reveal() {
   sp.classList.add('dissolve');
   const fade = sp.getAnimations()[0];
   const render = () => {
-    drawStudio(1.28,(fade.currentTime || 0)/1000);
+    drawStudio(1.10,(fade.currentTime || 0)/1000);
     studioFrame=requestAnimationFrame(render);
   };
   if (fade && drawStudio) render();
