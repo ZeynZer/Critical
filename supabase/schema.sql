@@ -37,6 +37,10 @@ alter table public.players add column if not exists is_admin boolean not null de
 alter table public.players add column if not exists can_craft boolean not null default false;
 -- badges spéciaux donnés par l'administrateur (ex. « Championne ») : [{k, n, d, at}], affichés sur le profil
 alter table public.players add column if not exists honors jsonb not null default '[]'::jsonb;
+-- Bannières créées par l'admin (js/banner.js). def : réglages d'affichage (nettoyés aussi par le jeu) ; pages : où elle s'affiche pour tous ; until : fin d'affichage sur les pages.
+create table if not exists public.banners (id text primary key check (id ~ '^[a-z0-9]{4,16}$'), def jsonb not null, pages text[] not null default '{}', until timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+alter table public.banners enable row level security;
+alter table public.players add column if not exists banner text references public.banners(id) on delete set null; -- bannière portée par le joueur (profil, podium)
 alter table public.players add column if not exists banned boolean not null default false;
 -- reprise de compte après un changement de domaine : ouverte à la main, par pseudo, pour une durée limitée (voir claim_player)
 alter table public.players add column if not exists claim_until timestamptz;
@@ -149,12 +153,12 @@ revoke all on public.gifts, public.announcements from anon, authenticated;
 revoke all on sequence public.gifts_id_seq, public.announcements_id_seq from anon, authenticated;
 
 -- Lire une page du classement (50 lignes par défaut, 100 au plus). badge = premier astre de la vitrine du joueur.
-drop function if exists public.leaderboard(text, integer, integer); -- le type de retour a changé (colonnes badge, honors)
+drop function if exists public.leaderboard(text, integer, integer); -- le type de retour a changé (colonnes badge, honors, banner)
 create or replace function public.leaderboard(p_board text, p_offset integer default 0, p_limit integer default 50)
-returns table (rank bigint, name text, score integer, sector integer, tier integer, badge text, online boolean, level integer, accent smallint, frame smallint, title text, honors jsonb)
+returns table (rank bigint, name text, score integer, sector integer, tier integer, badge text, online boolean, level integer, accent smallint, frame smallint, title text, honors jsonb, banner jsonb)
 language sql stable security definer set search_path = public as $$
-  select r.rank, r.name, r.score, r.sector, r.tier, r.badge, r.online, r.level, r.accent, r.frame, r.title, r.honors from (
-    select row_number() over (order by s.score desc, s.updated_at asc) as rank, p.name, s.score, s.sector, s.tier, p.featured[1] as badge, coalesce(p.seen_at > now() - interval '100 seconds', false) as online, p.level, p.accent, p.frame, p.title, p.honors
+  select r.rank, r.name, r.score, r.sector, r.tier, r.badge, r.online, r.level, r.accent, r.frame, r.title, r.honors, case when r.rank = 1 then (select b.def from banners b where b.id = r.banner) end from (
+    select row_number() over (order by s.score desc, s.updated_at asc) as rank, p.name, s.score, s.sector, s.tier, p.featured[1] as badge, coalesce(p.seen_at > now() - interval '100 seconds', false) as online, p.level, p.accent, p.frame, p.title, p.honors, p.banner
     from scores s join players p on p.id = s.player_id where s.board = p_board and not p.banned
   ) r order by r.rank offset greatest(p_offset, 0) limit least(greatest(p_limit, 1), 100)
 $$;
@@ -204,7 +208,7 @@ language sql stable security definer set search_path = public as $$
     'wins', (select count(*) from scores d where d.player_id = p.id and d.board like 'day:%'),
     'likes', (select count(*) from likes l where l.to_id = p.id),
     'liked', exists (select 1 from likes l join players me on me.id = l.from_id where l.to_id = p.id and me.secret_hash = critical_hash(p_secret)),
-    'online', coalesce(p.seen_at > now() - interval '100 seconds', false), 'duel', not p.no_duel, 'level', p.level, 'old_level', coalesce(p.old_level, 0), 'admin', p.is_admin, 'accent', p.accent, 'frame', p.frame, 'title', p.title, 'elo', p.elo, 'elo_games', p.elo_games, 'honors', p.honors)
+    'online', coalesce(p.seen_at > now() - interval '100 seconds', false), 'duel', not p.no_duel, 'level', p.level, 'old_level', coalesce(p.old_level, 0), 'admin', p.is_admin, 'accent', p.accent, 'frame', p.frame, 'title', p.title, 'elo', p.elo, 'elo_games', p.elo_games, 'honors', p.honors, 'banner', (select b.def from banners b where b.id = p.banner))
   from players p left join scores s on s.player_id = p.id and s.board = 'all'
   where lower(p.name) = lower(btrim(p_name))
 $$;
@@ -1091,3 +1095,50 @@ end $$;
 
 revoke all on function public.admin_honor(text, text, text, text, text, boolean), public.admin_honors(text) from public, anon, authenticated;
 grant execute on function public.admin_honor(text, text, text, text, text, boolean), public.admin_honors(text) to anon, authenticated;
+
+-- ===== Bannières (admin) =====
+create or replace function public.banners_get() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce((select json_agg(json_build_object('id', b.id, 'def', b.def, 'pages', to_json(b.pages), 'v', extract(epoch from b.updated_at)::bigint) order by b.updated_at desc)
+    from banners b where cardinality(b.pages) > 0 and (b.until is null or b.until > now())), '[]'::json);
+$$;
+
+create or replace function public.admin_banners(p_secret text) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_id(p_secret);
+  return coalesce((select json_agg(json_build_object('id', b.id, 'def', b.def, 'pages', to_json(b.pages), 'until', b.until, 'at', b.updated_at,
+    'who', coalesce((select json_agg(p.name order by p.name) from players p where p.banner = b.id), '[]'::json)) order by b.created_at desc) from banners b), '[]'::json);
+end $$;
+
+-- p_def null : supprime. p_hours null : sans limite de durée. Au plus 60 bannières.
+create or replace function public.admin_banner_set(p_secret text, p_id text, p_def jsonb, p_pages text[], p_hours integer) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_pages text[] := coalesce(p_pages, '{}');
+begin
+  perform admin_id(p_secret);
+  if p_id is null or p_id !~ '^[a-z0-9]{4,16}$' then raise exception 'invalid_key'; end if;
+  if p_def is null then delete from banners where id = p_id; return true; end if;
+  if jsonb_typeof(p_def) <> 'object' or length(p_def::text) > 8000 then raise exception 'invalid_def'; end if;
+  if not v_pages <@ array['play', 'social', 'shop', 'codex', 'goals'] or cardinality(v_pages) > 5 then raise exception 'invalid_page'; end if;
+  if p_hours is not null and p_hours not between 1 and 8760 then raise exception 'invalid_hours'; end if;
+  if not exists (select 1 from banners where id = p_id) and (select count(*) from banners) >= 60 then raise exception 'too_many'; end if;
+  insert into banners (id, def, pages, until) values (p_id, p_def, v_pages, now() + make_interval(hours => p_hours))
+    on conflict (id) do update set def = excluded.def, pages = excluded.pages, until = excluded.until, updated_at = now();
+  return true;
+end $$;
+
+create or replace function public.admin_banner_give(p_secret text, p_id text, p_name text, p_on boolean) returns json
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_name text;
+begin
+  perform admin_id(p_secret);
+  select id, name into v_id, v_name from players where lower(name) = lower(btrim(coalesce(p_name, '')));
+  if v_id is null or not exists (select 1 from banners where id = p_id) then raise exception 'not_found'; end if;
+  if coalesce(p_on, false) then update players set banner = p_id where id = v_id;
+  else update players set banner = null where id = v_id and banner = p_id; end if;
+  return json_build_object('name', v_name);
+end $$;
+
+revoke all on function public.banners_get(), public.admin_banners(text), public.admin_banner_set(text, text, jsonb, text[], integer), public.admin_banner_give(text, text, text, boolean) from public, anon, authenticated;
+grant execute on function public.banners_get(), public.admin_banners(text), public.admin_banner_set(text, text, jsonb, text[], integer), public.admin_banner_give(text, text, text, boolean) to anon, authenticated;

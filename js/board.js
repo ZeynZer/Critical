@@ -176,7 +176,7 @@ export function mount(api) {
     const f = (t) => { if (!node.isConnected) return; const k = Math.max(0, Math.min(1, (t - t0) / D)), e = 1 - (1 - k) ** 4; node.textContent = fmt(v * (0.72 + 0.28 * e)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f);
   }
   function podium(rows) {
-    pod.className = 'bd-pod'; pod.textContent = ''; if (!rows.length) return;
+    pod.className = 'bd-pod'; pod.textContent = ''; pod.style.height = ''; if (!rows.length) return;
     pod.insertAdjacentHTML('beforeend', '<div class="bd-halo"></div><div class="bd-rays"></div><div class="bd-dust"></div>');
     const W = Math.min(420, (el.clientWidth || 360) + 40), side = (W - 28) / 3 - 10, go = seen && !played[board];
     for (const i of [1, 2, 0]) {
@@ -186,7 +186,9 @@ export function mount(api) {
       if (n === 1) { who.innerHTML = crown(); who.firstChild.classList.add('top'); }
       const nm = make('b', 'bd-n', esc(r.name)); nm.style.fontSize = (n === 1 ? fit(r.name, W - 70, 34, 17) : fit(r.name, side, 16.5, 10.5)) + 'px';
       who.append(av, nm); const h = champ(r.honors);
-      if (n === 1) who.insertAdjacentHTML('beforeend', plaque(1, h && board === 'all' ? h.n : board === 'all' ? 'Numéro 1 mondial' : 'Numéro 1'));
+      const bn = n === 1 && r.banner && api.banner ? api.banner(r.banner, { width: Math.min(350, W - 60), maxH: 74, nested: true }) : null; // bannière offerte par l'admin : elle remplace la plaque
+      if (bn) { bn.el.style.marginTop = '5px'; who.append(bn.el); pod.style.height = Math.round(532 + Math.max(0, bn.h - 24)) + 'px'; }
+      else if (n === 1) who.insertAdjacentHTML('beforeend', plaque(1, h && board === 'all' ? h.n : board === 'all' ? 'Numéro 1 mondial' : 'Numéro 1'));
       const sc = make('span', 'bd-s' + (n === 1 && String(r.score).length > 8 ? ' lg' : ''), pts(r.score)); who.append(sc); if (go) count(sc, r.score);
       const info = n === 1 && board !== 'day' ? `<small>Secteur ${r.sector}<br>${esc(api.tierName(r.tier))}</small>` : '';
       p.append(who, make('div', 'bd-b', `<i><b>${n}</b>${info}</i>`)); pod.append(p);
@@ -244,7 +246,7 @@ export function mount(api) {
   }
   // l'astre de la première place tourne (≈ 10 images/s, une seule petite toile), seulement quand le podium est à l'écran
   function live() { clearInterval(liveT); const c = pod.querySelector('.m1 .av canvas[data-key]'); if (!c || !podSeen || reduced.matches) return; liveT = setInterval(() => { if (!document.hidden) api.paint(c, c.dataset.key, parseInt(c.style.width, 10) || 96, true); }, 100); }
-  new IntersectionObserver((e) => { const x = e[e.length - 1]; podSeen = x.isIntersecting; podBig = x.intersectionRatio > 0.55 && pod.children.length > 0; me.classList.toggle('off', podBig && me.isConnected); live(); }, { threshold: [0, 0.55] }).observe(pod); // « ma place » s'efface tant que le podium occupe l'écran
+  new IntersectionObserver((e) => { const x = e[e.length - 1]; podSeen = x.isIntersecting; podBig = x.isIntersecting && x.boundingClientRect.top > -150 && pod.children.length > 0; me.classList.toggle('off', podBig && me.isConnected); live(); }, { threshold: [0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }).observe(pod); // « ma place » s'efface tant que le podium occupe l'écran
   new IntersectionObserver((e) => { // page affichée : premier passage = entrée du podium ; ensuite, données rafraîchies si elles ont plus d'une minute
     const on = e[e.length - 1].intersectionRatio >= 0.5; if (on === seen) return; seen = on; if (!on) return;
     if (cache[board] && !played[board] && board !== 'ideas') podium(cache[board].rows.slice(0, 3)); load();

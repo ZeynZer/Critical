@@ -148,6 +148,7 @@ const boardApi = {
   rows: (b, off, n) => { if (!ready()) throw new Error('network'); return rpc('leaderboard', { p_board: boardId(b), p_offset: off, p_limit: n }).then((r) => r || []); },
   me: async (b) => { await flush(); return rpc('my_rank', { p_secret: secret(), p_board: boardId(b) }); },
   feed: () => feed(), name: () => st.name, paint: (...a) => H.paint(...a), tierName: (t) => H.tierName(t), open: (n) => openProfile(n), askName: () => askName(), vib: (x) => H.vib(x),
+  banner: (def, o) => H.banner(def, o),
   ideas: (el) => mountIdeas(el, { call: (fn, args) => rpc(fn, { p_secret: secret(), ...args }).catch((e) => { throw new Error(ERR[e.message] || ERR.network); }), name: () => st.name, askName, isAdmin: () => !!st.admin, toast: (x) => H.toast(x), vib: (x) => H.vib(x) }),
 };
 export function mount(el) { // page Social de l'accueil
@@ -236,6 +237,10 @@ let pfTimer = 0, pfName = '', onProf = () => {}, openAfterName = false;
 export const avatarKey = () => (st.prof.featured || [])[0] || '';
 export const whenProfile = (f) => { onProf = f; };
 const closeProfile = () => { clearInterval(pfTimer); $('#rk-prof').classList.remove('on'); pfName = ''; };
+export const banners = () => rpc('banners_get', {}); // bannières affichées sur les pages (public)
+export const visit = (n) => openProfile(n);
+export const leave = () => { closeProfile(); if ($('#rk').classList.contains('on')) closeHub(); }; // referme profil et classement avant de changer de page
+export const refreshBoard = () => { if (hub) hub.refresh(); };
 const evTitles = () => { try { return JSON.parse(localStorage.getItem('critical.ev.v1') || '{}').titles || []; } catch (e) { return []; } };
 const myStats = () => { const l = H.local() || {}; return { ev: evTitles(), level: H.level() || 1, codex: H.codexN() || 0, sector: l.sector || 0, tier: l.tier == null ? -1 : l.tier, score: l.score || 0, playtime: l.playtime || 0, admin: !!st.admin }; };
 // badges spéciaux donnés par l'administrateur (players.honors) : médaille dorée sous le nom ; « champion » dore aussi la bannière
@@ -244,6 +249,7 @@ function honors(p, card) { // place mondiale (1, 2, 3) : lauriers, nom en métal
   const box = $('#pf-hon'), list = p && Array.isArray(p.honors) ? p.honors : [], n = p && p.rank >= 1 && p.rank <= 3 ? +p.rank : 0, c = champ(list); box.textContent = '';
   card.classList.remove('m1', 'm2', 'm3'); if (n) card.classList.add('m' + n); else if (c) card.classList.add('m1');
   const pts = p && p.score ? fmt(p.score) + ' points' : '';
+  if (p && p.banner && H.banner) box.append(H.banner(p.banner, { width: Math.min(350, innerWidth - 80), maxH: 220 }).el);
   if (n || c) box.insertAdjacentHTML('beforeend', c ? plaque(1, c.n, [c.d, n === 1 && !/\d/.test(c.d || '') ? pts : ''].filter(Boolean).join(' · ')) : plaque(n, PLACE[n], n === 1 ? 'Record mondial · ' + pts : `${n}e mondial · ${pts}`));
   if (c && n > 1) box.insertAdjacentHTML('beforeend', plaque(n, PLACE[n], `${n}e mondial · ${pts}`));
   for (const h of list) { if (h === c) continue; const d = document.createElement('div'); d.className = 'pf-h'; d.innerHTML = HCROWN + `<span><b>${esc(h.n || '')}</b>${h.d ? `<small>${esc(h.d)}</small>` : ''}</span>`; box.append(d); }
