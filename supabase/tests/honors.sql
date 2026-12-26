@@ -11,6 +11,8 @@ begin
   r := admin_honor(z, 'Assya', 'champion', 'Championne', 'Record mondial · 2,3 M', true); -- remplace, ne double pas
   r := get_profile('Assya'); assert json_array_length(r->'honors') = 1 and r->'honors'->0->>'d' = 'Record mondial · 2,3 M', r::text;
   assert json_array_length(admin_honors(z)) = 1, 'liste admin';
+  r := submit_score(a, 'all', 4000, 2, 3, 1, '[1,5000,60,5000]'::jsonb, 400);
+  assert (select l.honors->0->>'n' from leaderboard('all', 0, 10) l where l.name = 'Assya') = 'Championne', 'badge dans le classement';
   r := admin_honor(z, 'Assya', 'champion', '', '', false); assert json_array_length(get_profile('Assya')->'honors') = 0, 'retiré';
   raise notice 'honors OK';
 end $$;

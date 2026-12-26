@@ -4,8 +4,9 @@ const DUELS = false;
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { avatar, accentRgb, ACCENTS, FRAMES, TITLES, titleName } from './style.js';
 import { mount as mountIdeas } from './ideas.js';
+import { mount as mountBoard, style as boardStyle, plaque, laurel, crown, champ, PLACE } from './board.js';
 
-const KEY = 'critical.rank.v1', PAGE = 50;
+const KEY = 'critical.rank.v1';
 const $ = (s, r = document) => r.querySelector(s);
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); // les pseudos viennent d'autres joueurs
@@ -75,32 +76,6 @@ const ASKHTML = `<div class="modal" id="rk-ask"><div class="card glass"><h2>Ton 
 <input id="rk-in" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pseudo" enterkeyhint="done">
 <p id="rk-err"></p><div class="btns"><button class="big primary" id="rk-ok">Valider</button><button class="big glass" id="rk-later">Plus tard</button><button class="big glass" id="rk-claim">J'avais déjà un compte</button></div></div></div>`;
 const NEWCSS = `
-#rk{padding:0;align-items:stretch;justify-content:center;background:rgba(3,4,14,.9)}
-.hub-in{position:relative;display:flex;flex-direction:column;width:100%;max-width:460px;height:100%;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;box-sizing:border-box}
-.hub-in::before{content:'';position:absolute;left:-10%;right:-10%;top:0;height:260px;background:radial-gradient(60% 100% at 25% 0,rgba(77,243,255,.2),transparent 70%),radial-gradient(60% 100% at 80% 0,rgba(255,79,216,.18),transparent 70%);pointer-events:none}
-.hub-hd{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:12px}.hub-t{flex:1;min-width:0}
-.hub-t h2{margin:0;font:900 26px var(--disp);letter-spacing:.02em;background:linear-gradient(90deg,#fff,#9ff9ff 45%,#ff9ae8);-webkit-background-clip:text;background-clip:text;color:transparent}.hub-t p{margin:2px 0 0;font-size:12px;color:rgba(255,255,255,.55)}
-.hub-x{flex:none;width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:18px}
-.hub-tabs{position:relative;display:flex;gap:4px;padding:4px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
-.hub-tabs button{flex:1;height:38px;border-radius:18px;font:700 11.5px var(--disp);letter-spacing:.02em;padding:0 2px;color:rgba(255,255,255,.58);transition:background .25s,color .25s}
-.hub-tabs button.on{color:#fff;background:var(--selected)}
-.hub-body{position:relative;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;padding:12px 0 18px}.hub-body::-webkit-scrollbar{display:none}
-.hub-dock{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px);margin:0 -14px;background:linear-gradient(180deg,rgba(6,8,24,0),rgba(6,8,24,.97) 38%)}
-#rk-me{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.8)}#rk-me b{font:800 15px var(--disp);color:#5dffc0}#rk-me em{display:block;font-style:normal;font-size:11px;color:rgba(255,255,255,.5)}
-#rk-name{flex:none;height:44px;padding:0 16px;border-radius:22px;font:800 12px var(--disp);letter-spacing:.05em;color:#fff;background:linear-gradient(135deg,#5b8cff,#b46bff);border:0}
-#rk-feed{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}#rk-feed:empty{display:none}.rf-c{padding:9px 12px;border-radius:16px;font-size:11.5px;line-height:1.45;color:rgba(255,255,255,.72);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}.rf-c b{color:#fff}.rf-c.s{color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.07)}
-#rk-pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:8px 0 16px}#rk-pod:empty{display:none}
-.pd{flex:1;min-width:0;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;animation:pd-in .7s cubic-bezier(.2,1.2,.3,1) backwards}.pd.p1{animation-delay:.12s}.pd.p3{animation-delay:.24s}@keyframes pd-in{from{opacity:0;transform:translateY(24px) scale(.9)}}
-.pd .crown{height:26px;width:26px;color:#ffc247;filter:drop-shadow(0 0 8px rgba(255,194,71,.8));animation:pd-fl 2.6s ease-in-out infinite}.pd .crown svg{width:100%;height:100%;fill:currentColor}@keyframes pd-fl{50%{transform:translateY(-4px)}}
-.pd .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 12.5px var(--font)}.pd .tt{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:rgba(255,255,255,.55)}.pd .sc{font:800 12.5px var(--disp);color:#fff}
-.pd .blk{width:100%;margin-top:4px;border-radius:16px 16px 6px 6px;display:grid;place-items:start center;padding-top:7px;font:900 22px var(--disp);color:rgba(0,0,0,.5);background:linear-gradient(180deg,var(--g1),var(--g2));box-shadow:0 -6px 24px color-mix(in srgb,var(--g1) 35%,transparent)}
-.pd.p1 .blk{height:88px;--g1:#ffd86b;--g2:#a8741c}.pd.p2 .blk{height:64px;--g1:#e6edf9;--g2:#7d889c}.pd.p3 .blk{height:48px;--g1:#f0b184;--g2:#8a5230}
-.rk-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:18px;margin-bottom:6px;cursor:pointer;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);transition:background .2s,transform .15s}.rk-row:active{transform:scale(.98);background:rgba(255,255,255,.1)}
-.rk-row>i{flex:none;width:28px;font:900 12.5px var(--disp);font-style:normal;color:rgba(255,255,255,.5);text-align:center}
-.rk-row .who{flex:1;min-width:0;display:flex;flex-direction:column}.rk-row .who b{font:700 14px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk-row .who small{font-size:10.5px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lv{flex:none;font:800 9.5px var(--disp);padding:3px 7px;border-radius:9px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.8)}.rk-row .sc{flex:none;font:800 13px var(--disp);min-width:54px;text-align:right}
-.rk-row.me{background:linear-gradient(90deg,rgba(77,243,255,.2),rgba(255,79,216,.16));border-color:rgba(255,255,255,.32)}
-#rk-msg{padding:40px 16px;text-align:center;color:rgba(255,255,255,.6);font-size:14px;line-height:1.5}
 .on-dot{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:#5dffc0;box-shadow:0 0 8px #5dffc0;vertical-align:middle}
 /* profil */
 #rk-prof .card{max-width:420px;padding:0;overflow-x:hidden;gap:0;align-items:stretch}.pf-ban{position:relative;height:104px;flex:none;background:radial-gradient(90% 140% at 20% 0,rgba(var(--a),.7),transparent 70%),radial-gradient(90% 140% at 90% 0,rgba(var(--a),.35),transparent 70%),linear-gradient(180deg,rgba(var(--a),.25),rgba(0,0,0,0))}
@@ -115,7 +90,6 @@ const NEWCSS = `
 .pf-h small{display:block;margin-top:1px;font:600 10.5px var(--font);color:rgba(255,236,190,.8)}
 .pf-h::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,250,220,.55),transparent);transform:translateX(-120%);animation:pf-shine 5s ease-in-out 0.4s infinite;pointer-events:none}
 @keyframes pf-shine{0%{transform:translateX(-120%)}24%,100%{transform:translateX(320%)}}
-#rk-prof .card.gold .pf-ban{background:radial-gradient(90% 140% at 20% 0,rgba(255,206,90,.75),transparent 70%),radial-gradient(90% 140% at 90% 0,rgba(255,150,40,.55),transparent 70%),#1a1206}
 @media (prefers-reduced-motion:reduce){.pf-h::after{animation:none;display:none}}
 #pf-lvl{margin:0;font:800 11px var(--disp);letter-spacing:.1em;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}#pf-lvl:empty{display:none}
 #pf-motto{margin:0;font-size:13.5px;font-style:italic;color:rgba(255,255,255,.78);text-align:center;min-height:0}#pf-motto:empty{display:none}
@@ -144,13 +118,9 @@ const NEWCSS = `
 .ed-ft{flex:none;display:flex;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(180deg,rgba(6,8,24,0),rgba(6,8,24,.97) 30%)}.ed-ft button{height:50px;border-radius:25px;font:800 13px var(--disp);letter-spacing:.05em;color:#fff;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08)}.ed-ft #ed-ok{flex:2;border:0;background:linear-gradient(135deg,#5b8cff,#b46bff)}.ed-ft button:not(#ed-ok){flex:1}
 @media (prefers-reduced-motion:reduce){.pd,.pd .crown{animation:none}}`;
 const CSS = KEEPCSS + NEWCSS;
-const CROWN = '<svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
 const HTML = INVHTML + `
 <div class="modal hub" id="rk"><div class="hub-in">
-<div class="hub-hd"><div class="hub-t"><h2>Communauté</h2><p id="hub-sub"></p></div><button class="hub-x" id="rk-close" aria-label="Fermer">✕</button></div>
-<div class="hub-tabs"><button data-b="all" class="on">Mondial</button><button data-b="day">Du jour</button><button data-b="blitz">Blitz</button><button data-b="bowl">Soupe</button><button data-b="ideas">Idées</button></div>
-<div class="hub-body" id="rk-body"><div id="rk-feed"></div><div id="rk-pod"></div><div id="rk-list"></div><div id="rk-ideas" hidden></div></div>
-<div class="hub-dock"><div id="rk-me"></div><button id="rk-name"></button></div></div></div>
+<div class="hub-hd"><button class="hub-x" id="rk-close" aria-label="Fermer">✕</button></div><div class="hub-body" id="rk-body"></div></div></div>
 <div class="modal" id="rk-prof"><div class="card glass"><div class="pf-ban" id="pf-ban"></div><div class="pf-in"><div id="pf-av"></div><h2 id="pf-name"></h2><p id="pf-title"></p><div id="pf-hon"></div><p id="pf-lvl"></p><p id="pf-motto"></p>
 <div id="pf-soc"><button class="pf-like" id="pf-like" aria-label="Liker ce profil"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8 3.4 5 6.6 5c2 0 3.6 1.1 5.4 3.2C13.8 6.100 15.400 5 17.400 5c3.200 0 4.900 3 3.800 6.200-1.700 4.700-9.200 9.300-9.200 9.300z"/></svg><b id="pf-lk">0</b></button><span id="pf-on"></span></div>
 <div id="pf-stats" hidden><div><b id="pf-rank">–</b><span>rang</span></div><div><b id="pf-score">–</b><span>meilleur score</span></div><div><b id="pf-tier" style="font-size:14px">–</b><span>plus gros astre</span></div><div><b id="pf-wins">0</b><span>défis réussis</span></div><div><b id="pf-time" style="font-size:14px">–</b><span>temps de jeu</span></div><div><b id="pf-cdx">0</b><span>astres découverts</span></div></div>
@@ -163,63 +133,33 @@ const HTML = INVHTML + `
 <h3>Devise</h3><input id="ed-motto" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Ta devise (facultatif)" enterkeyhint="done"><p id="ed-err"></p></div>
 <div class="ed-ft"><button id="ed-cancel">Annuler</button><button id="ed-name">Pseudo</button><button id="ed-ok">Enregistrer</button></div></div></div>
 ` + ASKHTML;
-const pts = (v) => (board === 'all' || board === 'blitz' || board === 'bowl' || board === 'elo' ? fmt(v) : (v / 100).toLocaleString('fr-FR') + ' s d\'avance'); // défi : temps restant
 const fmtTime = (sec) => (sec < 60 ? '< 1 min' : sec < 3600 ? `${Math.floor(sec / 60)} min` : `${Math.floor(sec / 3600)} h ${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`);
 const fmtMonth = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
-let board = 'all', off = 0, done = false, busy = false, token = 0, ideasUi = null, inIdeas = false;
-const boardId = () => (board === 'all' || board === 'blitz' || board === 'bowl' ? board : 'day:' + H.today());
-const eloRows = (rows) => rows.map((r) => ({ ...r, score: r.elo, _sub: `${r.games} duel${r.games > 1 ? 's' : ''} · ${r.wins} victoire${r.wins > 1 ? 's' : ''}` }));
+let hub = null, hubHome = null; // le bloc classement (js/board.js) et la page qui le contient
+const boardId = (b) => (b === 'day' ? 'day:' + H.today() : b);
 // dessins des listes (astres, cadres) : quelques-uns par image, après le départ de l'animation d'ouverture — jamais tous d'un bloc
 const LQ = []; let lqOn = false;
 function lazy(f) { LQ.push(f); if (!lqOn) { lqOn = true; requestAnimationFrame(() => requestAnimationFrame(lqRun)); } }
 function lqRun() { const t0 = performance.now(); while (LQ.length && performance.now() - t0 < 4) { try { LQ.shift()(); } catch (e) { /* ignore */ } } if (LQ.length) requestAnimationFrame(lqRun); else lqOn = false; }
-const avOf = (box, key, px, a, f, still) => avatar(box, { key, px, accent: a, frame: f, still, paint: H.paint });
+const avOf = (box, key, px, a, f, still, name) => avatar(box, { key, px, accent: a, frame: f, still, paint: H.paint, name });
 const rgbOf = (i) => accentRgb(i);
-function rowEl(r) {
-  const d = document.createElement('div'); d.className = 'rk-row' + (r.name === st.name ? ' me' : ''); d.dataset.name = r.name; const av = document.createElement('div'); avOf(av, r.badge, 38, r.accent, r.frame, true);
-  d.innerHTML = `<i>${r.rank}</i>`; d.append(av); const t = titleName(r.title);
-  d.insertAdjacentHTML('beforeend', `<div class="who"><b>${esc(r.name)}${r.online ? '<u class="on-dot" title="En ligne"></u>' : ''}</b><small style="${t ? `color:rgb(${rgbOf(r.accent)})` : ''}">${r._sub ? esc(r._sub) : t ? esc(t) : 'Secteur ' + (r.sector + 0) + ' · ' + esc(H.tierName(r.tier))}</small></div>${r.level ? `<span class="lv">NIV ${r.level}</span>` : ''}<span class="sc">${pts(r.score)}</span>`);
-  return d;
-}
-function podium(rows) { // les trois premiers : 2 · 1 · 3, la couronne pour le premier
-  const pod = $('#rk-pod'); pod.textContent = ''; if (!rows.length) return;
-  for (const idx of [1, 0, 2]) {
-    const r = rows[idx]; if (!r) continue; const d = document.createElement('div'); d.className = 'pd p' + (idx + 1); d.dataset.name = r.name; const av = document.createElement('div'); avOf(av, r.badge, idx === 0 ? 84 : 66, r.accent, r.frame, false);
-    d.innerHTML = idx === 0 ? `<div class="crown">${CROWN}</div>` : ''; d.append(av); const t = titleName(r.title);
-    d.insertAdjacentHTML('beforeend', `<div class="nm">${esc(r.name)}${r.online ? '<u class="on-dot"></u>' : ''}</div><div class="tt" style="color:rgb(${rgbOf(r.accent)})">${r._sub ? esc(r._sub) : t ? esc(t) : r.level ? 'Niveau ' + r.level : ''}</div><div class="sc">${pts(r.score)}</div><div class="blk">${idx + 1}</div>`); pod.append(d);
-  }
-}
-async function more() { // charge la page suivante (défilement infini)
-  if (busy || done) return; busy = true; const t = token, list = $('#rk-list');
-  try {
-    let rows = board === 'elo' ? eloRows(await rpc('elo_board', { p_offset: off, p_limit: PAGE })) : await rpc('leaderboard', { p_board: boardId(), p_offset: off, p_limit: PAGE });
-    if (t !== token) return;
-    if (!off && !rows.length) list.innerHTML = '<div id="rk-msg">Personne ici pour l\'instant.<br>Sois le premier à y entrer.</div>';
-    let rest = rows; if (!off) { podium(rows.slice(0, 3)); rest = rows.slice(3); }
-    for (const r of rest) list.append(rowEl(r)); off += rows.length; done = rows.length < PAGE;
-  } catch (e) { if (t === token && !off) list.innerHTML = `<div id="rk-msg">${ERR.network}</div>`; done = true; }
-  finally { if (t === token) busy = false; }
-}
-async function show(b) {
-  const tab = b === 'ideas'; inIdeas = tab; if (!tab) board = b; off = 0; done = false; busy = false; token++; const t = token;
-  document.querySelectorAll('.hub-tabs button').forEach((x) => x.classList.toggle('on', x.dataset.b === b));
-  $('#rk-list').textContent = ''; $('#rk-pod').textContent = ''; $('#rk-body').scrollTop = 0; $('#rk-me').innerHTML = ''; $('#rk-ideas').hidden = !tab; $('#rk-list').hidden = tab; $('#rk-pod').hidden = tab; $('#rk-feed').hidden = tab;
-  $('#rk-name').textContent = st.name ? 'Mon profil' : 'Choisir un pseudo';
-  $('#hub-sub').textContent = tab ? 'Propose, soutiens, façonne le jeu' : b === 'day' ? 'Le défi du jour, tous contre la montre' : b === 'blitz' ? 'Cuve étroite, chrono, tempo : le plus rapide gagne' : b === 'bowl' ? 'Soupe astrale : les astres roulent au fond du bol' : b === 'elo' ? 'Duel de cuve : celui qui fait déborder perd' : 'Les meilleurs univers du monde';
-  if (tab) { if (!ideasUi) ideasUi = mountIdeas($('#rk-ideas'), { call: (fn, args) => rpc(fn, { p_secret: secret(), ...args }).catch((e) => { throw new Error(ERR[e.message] || ERR.network); }), name: () => st.name, askName, isAdmin: () => !!st.admin, toast: (x) => H.toast(x), vib: (x) => H.vib(x) }); ideasUi.refresh(); $('#rk-me').innerHTML = st.name ? `Connecté : <b style="font-size:13px">${esc(st.name)}</b><em>Les idées les plus soutenues passent en premier</em>` : 'Choisis un pseudo pour proposer et soutenir des idées'; return; }
-  more(); feed(t);
-  if (!st.name) { $('#rk-me').innerHTML = 'Choisis un pseudo pour entrer dans le classement'; return; }
-  if (board === 'elo') { try { const e = await rpc('elo_sync', { p_secret: secret() }); if (t !== token || !e) return; $('#rk-me').innerHTML = e.games ? `<b>n° ${fmt(e.rank)}</b> sur ${fmt(e.total)}<em>Elo ${fmt(e.elo)} · ${e.games} duel${e.games > 1 ? 's' : ''}</em>` : 'Pas encore de duel classé.<em>Défie un joueur en ligne : « Duel de cuve » depuis son profil</em>'; const seen = st.eloSeen || []; for (const x of e.recent || []) if (!seen.includes(x.match) && x.delta) { H.toast(`Duel ${x.won ? 'gagné' : 'perdu'} : Elo ${x.delta > 0 ? '+' : ''}${x.delta}`); seen.push(x.match); } st.eloSeen = seen.slice(-30); save(); } catch (e) { /* l'Elo s'affichera au prochain passage */ } return; }
-  try { await flush(); const me = await rpc('my_rank', { p_secret: secret(), p_board: boardId() }); if (t === token) $('#rk-me').innerHTML = me ? `<b>n° ${fmt(me.rank)}</b> sur ${fmt(me.total)}<em>Top ${Math.max(1, Math.ceil((me.rank / me.total) * 100))} % · ${pts(me.score)}${board === 'day' ? '' : ' points'}</em>` : 'Tu n\'as pas encore de score ici.<em>Lance une partie pour entrer au classement</em>'; } catch (e) { /* le classement s'affiche quand même */ }
+// ce que le bloc classement demande au serveur
+const boardApi = {
+  rows: (b, off, n) => { if (!ready()) throw new Error('network'); return rpc('leaderboard', { p_board: boardId(b), p_offset: off, p_limit: n }).then((r) => r || []); },
+  me: async (b) => { await flush(); return rpc('my_rank', { p_secret: secret(), p_board: boardId(b) }); },
+  feed: () => feed(), name: () => st.name, paint: (...a) => H.paint(...a), tierName: (t) => H.tierName(t), open: (n) => openProfile(n), askName: () => askName(), vib: (x) => H.vib(x),
+  ideas: (el) => mountIdeas(el, { call: (fn, args) => rpc(fn, { p_secret: secret(), ...args }).catch((e) => { throw new Error(ERR[e.message] || ERR.network); }), name: () => st.name, askName, isAdmin: () => !!st.admin, toast: (x) => H.toast(x), vib: (x) => H.vib(x) }),
+};
+export function mount(el) { // page Social de l'accueil
+  hubHome = el; hub = hub || mountBoard(boardApi); el.append(hub.el);
+  if (ready()) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => hub.prefetch()), 2500); // déjà prêt quand on glisse vers la page
+  return hub;
 }
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 1 ? 'à l\'instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
-async function feed(t) { // faits réels uniquement : dernières parties classées, part des joueurs ayant atteint les gros astres
-  const box = $('#rk-feed'); box.innerHTML = ''; if (board !== 'all') return;
-  try {
-    const [a, r] = await Promise.all([rpc('activity', {}), rpc('rarity', {})]); if (t !== token || board !== 'all') return;
-    const pc = (n) => (r.total ? Math.max(0.1, Math.round((n / r.total) * 1000) / 10).toLocaleString('fr-FR') : '0');
-    box.innerHTML = (r.total >= 3 ? `<div class="rf-c s">${pc(r.hole)} % des joueurs ont atteint un trou noir · ${pc(r.galaxy)} % une galaxie (sur ${fmt(r.total)})</div>` : '') + (a || []).slice(0, 2).map((x) => `<div class="rf-c"><b>${esc(x.name)}</b> · ${fmt(x.score)} pts · ${esc(H.tierName(x.tier))} · ${ago(x.at)}</div>`).join('');
-  } catch (e) { /* le fil est un bonus : pas d'erreur affichée */ }
+async function feed() { // faits réels uniquement : dernière partie classée, part des joueurs ayant atteint les gros astres
+  const [a, r] = await Promise.all([rpc('activity', {}), rpc('rarity', {})]), x = (a || [])[0];
+  const pc = (n) => Math.max(0.1, Math.round((n / r.total) * 1000) / 10).toLocaleString('fr-FR');
+  return (x ? `<b>${esc(x.name)}</b> vient de marquer <b>${fmt(x.score)}</b> · ${ago(x.at)}` : '') + (r && r.total >= 3 ? `<br>Trou noir : ${pc(r.hole)} % des joueurs · Galaxie : ${pc(r.galaxy)} %` : '');
 }
 export async function eloReport(match, won, opp) { // fin d'un duel de cuve : compte rendu au serveur (l'Elo est réglé quand les deux joueurs concordent)
   if (!ready() || !st.name) return null; try { return await rpc('duel_report', { p_secret: secret(), p_match: match, p_won: !!won, p_opp: opp }); } catch (e) { return null; }
@@ -265,10 +205,11 @@ export const noDuel = () => !!st.noDuel;
 export function setNoDuel(v) { st.noDuel = !!v; save(); if (st.name && ready()) rpc('set_no_duel', { p_secret: secret(), p_value: !!v }).catch(() => {}); }
 export async function challenge(name, code) { try { await rpc('challenge', { p_secret: secret(), p_name: name, p_code: code }); } catch (e) { throw new Error(ERR[e.message] || ERR.network); } }
 export const challengeCancel = () => { if (st.name && ready()) rpc('challenge_cancel', { p_secret: secret() }).catch(() => {}); };
-export function open(initial = 'all') {
+export function open(initial = 'all') { // en fenêtre, depuis une fin de partie : le bloc de la page Social y est déplacé le temps de la visite
   if (!ready()) return H.toast('Le classement en ligne n\'est pas encore activé');
-  $('#rk').classList.add('on'); show(typeof initial === 'string' ? initial : 'all');
+  hub = hub || mountBoard(boardApi); const b = $('#rk-body'); b.append(hub.el); b.scrollTop = 0; $('#rk').classList.add('on'); hub.show(typeof initial === 'string' ? initial : 'all', true);
 }
+const closeHub = () => { $('#rk').classList.remove('on'); if (hubHome) setTimeout(() => { if (!$('#rk').classList.contains('on')) hubHome.append(hub.el); }, 260); };
 export function askName() {
   if (!ready()) return H.toast('Le classement en ligne n\'est pas encore activé');
   $('#rk-in').value = st.name; $('#rk-err').textContent = ''; $('#rk-ask').classList.add('on'); setTimeout(() => $('#rk-in').focus(), 50);
@@ -286,7 +227,7 @@ async function confirmName() {
   const v = $('#rk-in').value.trim(), ok = $('#rk-ok'); if (ok.disabled) return;
   if (!/^[\p{L}\p{N} ._-]{3,16}$/u.test(v)) { $('#rk-err').textContent = ERR.invalid_name; return; }
   ok.disabled = true; $('#rk-err').textContent = '';
-  try { await rpc('register', { p_secret: secret(), p_name: v }); st.name = v; save(); startPulse(); $('#rk-ask').classList.remove('on'); H.toast('Bienvenue dans le classement, ' + v); const r = await flush(); onName(r); if (openAfterName) { openAfterName = false; openProfile(st.name); } if ($('#rk').classList.contains('on')) show(board); }
+  try { await rpc('register', { p_secret: secret(), p_name: v }); st.name = v; save(); startPulse(); $('#rk-ask').classList.remove('on'); H.toast('Bienvenue dans le classement, ' + v); const r = await flush(); onName(r); if (openAfterName) { openAfterName = false; openProfile(st.name); } if (hub) hub.refresh(); }
   catch (e) { $('#rk-err').textContent = ERR[e.message] || ERR.network; }
   finally { ok.disabled = false; }
 }
@@ -299,15 +240,19 @@ const evTitles = () => { try { return JSON.parse(localStorage.getItem('critical.
 const myStats = () => { const l = H.local() || {}; return { ev: evTitles(), level: H.level() || 1, codex: H.codexN() || 0, sector: l.sector || 0, tier: l.tier == null ? -1 : l.tier, score: l.score || 0, playtime: l.playtime || 0, admin: !!st.admin }; };
 // badges spéciaux donnés par l'administrateur (players.honors) : médaille dorée sous le nom ; « champion » dore aussi la bannière
 const HCROWN = '<svg viewBox="0 0 32 32"><defs><linearGradient id="pfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#ffcf4a"/><stop offset="1" stop-color="#c98612"/></linearGradient></defs><path d="M4 24 2.5 9l7.5 6L16 5l6 10 7.5-6L28 24Z" fill="url(#pfg)" stroke="#7a4a06" stroke-width="1.2" stroke-linejoin="round"/><rect x="4" y="25" width="24" height="3.5" rx="1.5" fill="url(#pfg)" stroke="#7a4a06" stroke-width="1"/><circle cx="16" cy="18" r="2.3" fill="#ff5a8a"/><circle cx="9.5" cy="19.5" r="1.5" fill="#5ad8ff"/><circle cx="22.5" cy="19.5" r="1.5" fill="#5ad8ff"/></svg>';
-function honors(list, card) {
-  const box = $('#pf-hon'); box.textContent = ''; list = Array.isArray(list) ? list : [];
-  for (const h of list) { const d = document.createElement('div'); d.className = 'pf-h'; d.innerHTML = HCROWN + `<span><b>${esc(h.n || '')}</b>${h.d ? `<small>${esc(h.d)}</small>` : ''}</span>`; box.append(d); }
-  if (card) card.classList.toggle('gold', list.some((h) => h.k === 'champion'));
+function honors(p, card) { // place mondiale (1, 2, 3) : lauriers, nom en métal et plaque gravée ; badges donnés par l'admin en dessous
+  const box = $('#pf-hon'), list = p && Array.isArray(p.honors) ? p.honors : [], n = p && p.rank >= 1 && p.rank <= 3 ? +p.rank : 0, c = champ(list); box.textContent = '';
+  card.classList.remove('m1', 'm2', 'm3'); if (n) card.classList.add('m' + n); else if (c) card.classList.add('m1');
+  const pts = p && p.score ? fmt(p.score) + ' points' : '';
+  if (n || c) box.insertAdjacentHTML('beforeend', c ? plaque(1, c.n, [c.d, n === 1 && !/\d/.test(c.d || '') ? pts : ''].filter(Boolean).join(' · ')) : plaque(n, PLACE[n], n === 1 ? 'Record mondial · ' + pts : `${n}e mondial · ${pts}`));
+  if (c && n > 1) box.insertAdjacentHTML('beforeend', plaque(n, PLACE[n], `${n}e mondial · ${pts}`));
+  for (const h of list) { if (h === c) continue; const d = document.createElement('div'); d.className = 'pf-h'; d.innerHTML = HCROWN + `<span><b>${esc(h.n || '')}</b>${h.d ? `<small>${esc(h.d)}</small>` : ''}</span>`; box.append(d); }
 }
+const crownAv = (card) => { const n = card.classList.contains('m1') ? 1 : card.classList.contains('m2') ? 2 : card.classList.contains('m3') ? 3 : 0; if (n) $('#pf-av').insertAdjacentHTML('beforeend', laurel(n) + (n === 1 ? crown() : '')); };
 function renderProfile(p, me, offline) {
   const keys = (p.featured || []).filter((k) => H.astreInfo(k)), card = $('#rk-prof .card'); card.style.setProperty('--a', rgbOf(p.accent));
-  $('#pf-lvl').textContent = (p.level != null ? 'NIVEAU ' + p.level : '') + (p.old_level > 1 ? ' · ANCIEN NIV. ' + p.old_level : ''); $('#pf-name').textContent = p.name; $('#pf-title').textContent = titleName(p.title); honors(p.honors, card); $('#pf-motto').textContent = p.motto ? '« ' + p.motto + ' »' : '';
-  avOf($('#pf-av'), keys[0], 108, p.accent, p.frame, false);
+  $('#pf-lvl').textContent = (p.level != null ? 'NIVEAU ' + p.level : '') + (p.old_level > 1 ? ' · ANCIEN NIV. ' + p.old_level : ''); $('#pf-name').textContent = p.name; $('#pf-title').textContent = titleName(p.title); honors(p, card); $('#pf-motto').textContent = p.motto ? '« ' + p.motto + ' »' : '';
+  avOf($('#pf-av'), keys[0], 108, p.accent, /m[123]/.test(card.className) ? 0 : p.frame, false, p.name); crownAv(card);
   const show = $('#pf-show'); show.innerHTML = '';
   for (const key of keys.slice(1)) {
     const info = H.astreInfo(key), d = document.createElement('div'), c = document.createElement('canvas');
@@ -395,36 +340,30 @@ async function saveProfile() {
     st.prof = prof; st.dirty = true; H.toast('Profil enregistré sur cet appareil, envoyé dès que possible'); // pas de connexion, ou serveur pas encore à jour
   }
   save(); onProf(); $('#rk-edit').classList.remove('on'); ok.disabled = false;
-  if ($('#rk-prof').classList.contains('on')) openProfile(st.name); if ($('#rk').classList.contains('on')) show(board);
+  if ($('#rk-prof').classList.contains('on')) openProfile(st.name); if (hub) hub.refresh();
 }
 let onName = () => {};
 export const whenNamed = (f) => { onName = f; };
 
 export function init(opts) {
   Object.assign(H, opts);
-  const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
+  const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); boardStyle();
   const d = document.createElement('div'); d.innerHTML = HTML; document.body.append(...d.children);
-  const menu = $('#s-title .menu');
-  if (menu) { const b = document.createElement('button'); b.className = 'big glass'; b.id = 'b-rank'; b.innerHTML = '<span>Communauté</span><small>Classement · Idées</small>'; menu.appendChild(b); b.addEventListener('click', open); } // home.js le range dans la barre du bas
-  $('#rk-close').addEventListener('click', () => $('#rk').classList.remove('on'));
-  $('#rk-name').addEventListener('click', () => (st.name ? openProfile(st.name) : askName()));
-  $('#rk-body').addEventListener('click', (e) => { const r = e.target.closest('.rk-row,.pd'); if (r && r.dataset.name) { H.vib(6); openProfile(r.dataset.name); } });
+  $('#rk-close').addEventListener('click', closeHub);
   $('#pf-close').addEventListener('click', closeProfile); $('#pf-edit').addEventListener('click', openEditor);
   $('#pf-like').addEventListener('click', async () => {
     if (!st.name) return H.toast(ERR.no_profile); const b = $('#pf-like'); if (b.disabled) return; b.disabled = true;
     try { const r = await rpc('like_player', { p_secret: secret(), p_name: pfName }); b.classList.toggle('on', r.liked); $('#pf-lk').textContent = fmt(r.likes); H.vib(r.liked ? [10, 30, 10] : 6); if (r.liked) H.track('likes', 1); }
     catch (e) { H.toast(ERR[e.message] || ERR.network); } b.disabled = false;
   });
-  $('#pf-duel').addEventListener('click', () => { if (!st.name) return H.toast(ERR.no_profile); const n = pfName; closeProfile(); $('#rk').classList.remove('on'); H.invite(n); });
-  $('#pf-duel2').addEventListener('click', () => { if (!st.name) return H.toast(ERR.no_profile); const n = pfName; closeProfile(); $('#rk').classList.remove('on'); H.invite(n, 'shared'); });
+  $('#pf-duel').addEventListener('click', () => { if (!st.name) return H.toast(ERR.no_profile); const n = pfName; closeProfile(); closeHub(); H.invite(n); });
+  $('#pf-duel2').addEventListener('click', () => { if (!st.name) return H.toast(ERR.no_profile); const n = pfName; closeProfile(); closeHub(); H.invite(n, 'shared'); });
   $('#inv-no').addEventListener('click', () => answer(false)); $('#inv-ok').addEventListener('click', () => answer(true));
   if (ready() && st.name) startPulse();
-  $('#pf-replay').addEventListener('click', async () => { const b = $('#pf-replay'); b.disabled = true; try { const run = await rpc('get_run', { p_name: pfName }); if (!run || !Array.isArray(run.log)) H.toast('Aucune rediffusion disponible'); else { closeProfile(); H.replay(run); } } catch (e) { H.toast(ERR.network); } b.disabled = false; });
+  $('#pf-replay').addEventListener('click', async () => { const b = $('#pf-replay'); b.disabled = true; try { const run = await rpc('get_run', { p_name: pfName }); if (!run || !Array.isArray(run.log)) H.toast('Aucune rediffusion disponible'); else { closeProfile(); if ($('#rk').classList.contains('on')) closeHub(); H.replay(run); } } catch (e) { H.toast(ERR.network); } b.disabled = false; });
   $('#ed-ok').addEventListener('click', saveProfile); $('#ed-cancel').addEventListener('click', () => $('#rk-edit').classList.remove('on')); $('#ed-name').addEventListener('click', askName);
   $('#ed-motto').addEventListener('input', () => { $('#ed-err').textContent = ''; renderPreview(); });
   $('#ed-motto').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveProfile(); }); $('#rk-ok').addEventListener('click', confirmName); $('#rk-claim').addEventListener('click', claimAccount); $('#rk-later').addEventListener('click', () => { openAfterName = false; $('#rk-ask').classList.remove('on'); });
   $('#rk-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmName(); });
-  document.querySelectorAll('.hub-tabs button').forEach((x) => x.addEventListener('click', () => show(x.dataset.b)));
-  $('#rk-body').addEventListener('scroll', (e) => { const l = e.currentTarget; if (!inIdeas && l.scrollTop + l.clientHeight > l.scrollHeight - 160) more(); }, { passive: true });
   onProf(); flush(); // scores et profil restés en attente (hors connexion la dernière fois)
 }

@@ -53,7 +53,7 @@ export function init() {
     requestAnimationFrame(sample);
   }, true);
   // écrans ouverts : un seul écouteur sur la page, aucun module à modifier
-  const MAP = [['.hm-tab', (b) => 'tab:' + (b.textContent || '').trim().toLowerCase()], ['.hub-tabs [data-b]', (b) => 'hub:' + b.dataset.b], ['.co-tabs button', (b) => 'coll:' + (b.textContent || '').trim().toLowerCase()], ['.hm-ev', () => 'event_open'], ['#ev-cl', () => 'event_claim'],
+  const MAP = [['.hm-tab', (b) => 'tab:' + (b.textContent || '').trim().toLowerCase()], ['.bd-tabs [data-b]', (b) => 'hub:' + b.dataset.b], ['.co-tabs button', (b) => 'coll:' + (b.textContent || '').trim().toLowerCase()], ['.hm-ev', () => 'event_open'], ['#ev-cl', () => 'event_claim'],
     ['.hm-pf', () => 'profile_open'], ['.hm-pill', () => 'voidium_open'], ['#b-set2', () => 'settings_open'], ['#o-install', () => 'install_guide'], ['.id-send', () => 'idea_send'], ['.ad-tabs button', () => '']];
   document.addEventListener('click', (e) => { for (const [sel, f] of MAP) { const b = e.target.closest && e.target.closest(sel); if (b) { const n = f(b); if (n) ev(n.replace(/\s+/g, '_').slice(0, 40), 1); return; } } }, true);
   setTimeout(() => flush(), 2500);

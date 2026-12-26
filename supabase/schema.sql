@@ -149,12 +149,12 @@ revoke all on public.gifts, public.announcements from anon, authenticated;
 revoke all on sequence public.gifts_id_seq, public.announcements_id_seq from anon, authenticated;
 
 -- Lire une page du classement (50 lignes par défaut, 100 au plus). badge = premier astre de la vitrine du joueur.
-drop function if exists public.leaderboard(text, integer, integer); -- le type de retour a changé (colonne badge)
+drop function if exists public.leaderboard(text, integer, integer); -- le type de retour a changé (colonnes badge, honors)
 create or replace function public.leaderboard(p_board text, p_offset integer default 0, p_limit integer default 50)
-returns table (rank bigint, name text, score integer, sector integer, tier integer, badge text, online boolean, level integer, accent smallint, frame smallint, title text)
+returns table (rank bigint, name text, score integer, sector integer, tier integer, badge text, online boolean, level integer, accent smallint, frame smallint, title text, honors jsonb)
 language sql stable security definer set search_path = public as $$
-  select r.rank, r.name, r.score, r.sector, r.tier, r.badge, r.online, r.level, r.accent, r.frame, r.title from (
-    select row_number() over (order by s.score desc, s.updated_at asc) as rank, p.name, s.score, s.sector, s.tier, p.featured[1] as badge, coalesce(p.seen_at > now() - interval '100 seconds', false) as online, p.level, p.accent, p.frame, p.title
+  select r.rank, r.name, r.score, r.sector, r.tier, r.badge, r.online, r.level, r.accent, r.frame, r.title, r.honors from (
+    select row_number() over (order by s.score desc, s.updated_at asc) as rank, p.name, s.score, s.sector, s.tier, p.featured[1] as badge, coalesce(p.seen_at > now() - interval '100 seconds', false) as online, p.level, p.accent, p.frame, p.title, p.honors
     from scores s join players p on p.id = s.player_id where s.board = p_board and not p.banned
   ) r order by r.rank offset greatest(p_offset, 0) limit least(greatest(p_limit, 1), 100)
 $$;

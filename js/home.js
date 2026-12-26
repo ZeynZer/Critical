@@ -209,7 +209,7 @@ const CSS = `
 .hm-pg.hm-scr>.sh,.hm-pg.hm-scr>.co,.hm-pg.hm-scr>.chp{flex:none;min-height:auto}
 .hm-pg.hm-scr .sh-body,.hm-pg.hm-scr .co-body,.hm-pg.hm-scr .chp-body{flex:none;min-height:auto;overflow:visible}
 #s-title.hm .hm-tb{transition:transform .38s cubic-bezier(.2,.9,.2,1),opacity .28s}
-#s-title.hm.hm-up .hm-tb{transform:translate3d(0,-86px,0);opacity:0;pointer-events:none}
+#s-title.hm.hm-up .hm-tb{transform:translate3d(0,-86px,0);opacity:0;pointer-events:none}#s-title.hm .hm-toolbar .hm-flame{transition:opacity .25s}#s-title.hm.hm-up .hm-toolbar .hm-flame{animation:none;opacity:0;visibility:hidden}
 .hm-fade{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 92px);z-index:5;pointer-events:none;background:linear-gradient(rgba(3,5,14,.94) 35%,rgba(3,5,14,0));opacity:0;transition:opacity .3s,transform .38s cubic-bezier(.2,.9,.2,1);will-change:transform}
 #s-title.hm>.hm-fade{z-index:5}.hm-fade.b{top:auto;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 120px);background:linear-gradient(rgba(3,5,14,0),rgba(3,5,14,.9) 62%);transition:opacity .3s}#s-title.hm>.hm-fade.b{z-index:1}#s-title.hm.hm-cp .hm-fade.b{opacity:1}#s-title.hm.hm-up .hm-fade.b{transform:none}#s-title.hm.hm-sc .hm-fade{opacity:1}#s-title.hm.hm-up .hm-fade{transform:translate3d(0,-62px,0)}
 #s-title.hm .hm-tabs{background-color:#101124bf;border-color:#cbcaff40;box-shadow:inset 0 1px 0 #ffffff2b,0 6px 26px #0005}
@@ -457,11 +457,9 @@ export function init(o = {}) {
   // pages
   pager = make('div', 'hm-pager'); const pg = PAGES.map(() => make('section', 'hm-pg')); pager.append(...pg);
   const head = (p, t, s) => p.append(make('div', 'hm-hd', `<h2>${t}</h2><p>${s}</p>`));
-  head(pg[0], 'Social', 'Classements et idées');
+  if (opts.social) opts.social(pg[0]); // le classement, directement dans la page (js/board.js)
   head(pg[2], 'Boutique', 'Astres uniques, aperçus dans ta cuve'); head(pg[3], 'Codex', 'Chaque astre, du plus commun au plus rare'); head(pg[4], 'Défis', 'Missions, objectifs, récompenses');
   if (opts.shop) shop = opts.shop(pg[2]); if (opts.collection) col = opts.collection(pg[3]); if (opts.challenges) chp = opts.challenges(pg[4]);
-  const place = (id, icon) => { const b = $(id); if (b) pg[0].append(row(b, icon)); };
-  place('#b-rank', ICONS.rank);
   const profile = $('#b-profile');
   if (profile) profile.hidden = true; // déjà présent dans la barre du haut
 
@@ -847,7 +845,7 @@ function doUpdate({ dust = 0, daily = null, codex = 0, themes = null, level = nu
   if (col) col.refresh(); if (shop) shop.refresh(); if (chp) { chp.refresh(); const t = qa('.hm-tabs > .hm-tab').pop(); if (t) t.classList.toggle('dot', chp.count() > 0); }
   const lv = $('.hm-lv'); if (lv && level) { lv.setAttribute('aria-label', 'Niveau ' + level.level + ', Pass astral'); lv.style.setProperty('--p', Math.round(level.pct * 100)); lv.style.setProperty('--c', `rgb(${level.col.join(',')})`); $('b', lv).textContent = level.level; lv.classList.toggle('hm-lvd', !!level.pass); }
   const sub = (id, t) => { const e = $(id + ' small'); if (e && t) e.textContent = t; };
-  sub('#b-codex', codex ? `${codex} découverte${codex > 1 ? 's' : ''}` : 'Fusionne pour découvrir'); if (themes) sub('#b-themes', `${themes[0]} sur ${themes[1]} possédés`); sub('#b-rank', 'Classements et idées des joueurs'); sub('#b-profile', 'Ta vitrine et tes astres favoris');
+  sub('#b-codex', codex ? `${codex} découverte${codex > 1 ? 's' : ''}` : 'Fusionne pour découvrir'); if (themes) sub('#b-themes', `${themes[0]} sur ${themes[1]} possédés`); sub('#b-profile', 'Ta vitrine et tes astres favoris');
   const p = $('#t-stars');
   if (p) {
     if (!p.querySelector('.hm-znb')) { // deux monnaies : Voidium (toucher = « Mon Voidium ») et ZN (toucher = Boutique) ; un seul écouteur

@@ -39,6 +39,7 @@ const CSS = `
 .av{--a:77,243,255;--s:56px;position:relative;flex:none;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center}
 .av .core{position:absolute;inset:7%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 28%,rgba(var(--a),.3),rgba(255,255,255,.04) 70%),#0a0c22}
 .av .core canvas{display:block;max-width:none}.av .core svg{width:50%;height:50%;opacity:.4;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+.av .core.mono{font:900 calc(var(--s)*.42)/1 var(--disp);color:#fff;background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.4),transparent 46%),radial-gradient(circle at 50% 40%,rgba(var(--a),.75),rgba(var(--a),.22) 78%),#0a0c22;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 .av::before,.av::after{content:'';position:absolute;pointer-events:none;border-radius:50%}
 .av::before{inset:0;border:2px solid rgba(var(--a),.95);box-shadow:0 0 calc(var(--s)*.22) rgba(var(--a),.55)}
 .av.f1::before{box-shadow:0 0 0 calc(var(--s)*.035) rgba(0,0,0,.4),0 0 0 calc(var(--s)*.06) rgba(var(--a),.6),0 0 calc(var(--s)*.4) rgba(var(--a),.85)}
@@ -62,6 +63,7 @@ const USER = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4
 export function avatar(box, o) {
   injectStyle(); const px = o.px || 56; box.className = ('av f' + ((o.frame | 0) % 6) + (accentOf(o.accent).rb ? ' rb' : '') + (o.still ? ' still' : '')); box.style.setProperty('--s', px + 'px'); box.style.setProperty('--a', accentRgb(o.accent)); box.textContent = '';
   const core = document.createElement('div'); core.className = 'core';
-  if (o.key && o.paint) { const c = document.createElement('canvas'); c.dataset.key = o.key; o.paint(c, o.key, Math.round(px * 0.86), !o.still); core.append(c); } else core.innerHTML = USER;
+  if (o.key && o.paint) { const c = document.createElement('canvas'); c.dataset.key = o.key; o.paint(c, o.key, Math.round(px * 0.86), !o.still); core.append(c); } else if (o.name) { core.classList.add('mono'); core.textContent = [...o.name.replace(/[^\p{L}\p{N}]/gu, '') || '?'][0].toUpperCase(); } // sans astre choisi : l'initiale du pseudo
+  else core.innerHTML = USER;
   box.append(core); return box;
 }
